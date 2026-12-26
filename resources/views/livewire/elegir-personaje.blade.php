@@ -4,9 +4,13 @@
     <div class="container mx-auto p-6">
 
     {{-- Mostrar personajes base si no tiene ninguno o si es admin --}}
-@if ($personajesUsuario->isEmpty() || auth()->user()->isAdmin())
+@php $rondaPersonaje = $rondaPersonajeId ? $personajesUsuario->firstWhere('id', $rondaPersonajeId) : null; @endphp
+@if ($personajesUsuario->isEmpty() || $rondaPersonaje || auth()->user()->isAdmin())
     <p class="mb-6 text-gray-400 text-center text-lg">
-        @if ($personajesUsuario->isEmpty())
+        @if ($rondaPersonaje)
+            <b class="mb-1 block text-2xl text-yellow-300">¡Empieza una nueva ronda!</b>
+            Todos arrancan de cero. Elegí el set inicial de <b class="text-white">{{ $rondaPersonaje->nombre }}</b>. Conservás tus esmeraldas.
+        @elseif ($personajesUsuario->isEmpty())
             No tenés personajes creados aún. Elegí uno para comenzar tu aventura:
         @else
             Como administrador, podés crear más personajes base:
@@ -95,11 +99,12 @@
     @endif
 @endif
 
-       @if ($personajesUsuario->isNotEmpty())
+       {{-- Los que todavía tienen que elegir su set no se muestran: aparecen arriba --}}
+       @if (($personajesListos = $personajesUsuario->where('elegir_set', false))->isNotEmpty())
     <p class="mb-6 text-gray-400 text-center text-lg">Tus personajes creados:</p>
 
     <div class="flex flex-wrap justify-center gap-6 mb-12">
-        @foreach ($personajesUsuario as $personaje)
+        @foreach ($personajesListos as $personaje)
             <div class="metal-panel border-yellow-500 p-2 w-72 rounded-lg text-center transition transform hover:scale-105 duration-200 relative text-sm">
                 @php
                     $imagenFinal = $personaje->imagen;
@@ -160,6 +165,10 @@
         @if ($mostrarFormularioNombre)
         <div class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50" wire:click.self="cancelarCrearPersonaje">
             <div class="metal-panel p-6 rounded-xl w-80">
+                @if ($rondaPersonaje)
+                <h2 class="text-xl font-bold mb-2 text-yellow-400">¿Empezar con {{ $personajesBase->get($personajeBaseSeleccionado)?->titulo }}?</h2>
+                <p class="mb-4 text-sm text-gray-300">Va a ser el set inicial de {{ $rondaPersonaje->nombre }} en esta ronda.</p>
+                @else
                 <h2 class="text-xl font-bold mb-4 text-yellow-400">Nombre para tu personaje</h2>
 
                 <input type="text" wire:model.defer="nuevoNombre" placeholder="Escribe un nombre"
@@ -169,6 +178,7 @@
                 <span class="text-red-500 text-sm text-center">{{ $message }}</span>
                 @enderror
 
+                @endif
                 <div class="flex justify-end space-x-3 mt-2">
                     <button wire:click="cancelarCrearPersonaje"
                         class="uppercase metal-boton bg-gradient-to-b from-gray-600 to-gray-800 text-white font-semibold px-4 py-2 rounded-lg text-sm animate-fade-in delay-300">
@@ -177,7 +187,7 @@
 
                     <button wire:click="confirmarCrearPersonaje" class="uppercase metal-boton !border-[3px] bg-gradient-to-r from-red-600 to-yellow-500
                 text-white font-bold py-2 px-6 rounded-lg text-sm shadow-[0_0_15px_rgba(255,69,0,0.8)]
-                transition transform hover:scale-105 animate-fade-in delay-300">Crear</button>
+                transition transform hover:scale-105 animate-fade-in delay-300">{{ $rondaPersonaje ? 'Empezar' : 'Crear' }}</button>
                 </div>
             </div>
         </div>

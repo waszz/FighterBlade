@@ -102,10 +102,10 @@ public function forzarActualizacion()
 
 
 
-// Nivel máximo de lo que se vende: el del mejor jugador (sin contar admins) menos 5
+// Nivel máximo de lo que se vende: el del mejor jugador (sin contar admins ni bots) menos 5
 public static function nivelMaximoMercado(): int
 {
-    $nivelTop = Personaje::sinAdmins()->max('nivel') ?? 1;
+    $nivelTop = Personaje::sinAdmins()->sinBots()->max('nivel') ?? 1;
     return max(5, $nivelTop - 5);
 }
 

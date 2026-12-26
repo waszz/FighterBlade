@@ -59,6 +59,7 @@ protected $casts = [
     'foto_chat_post_id' => 'integer', // null = automática, 0 = imagen subida, >0 = set elegido
     'stats' => 'array',
     'comerciante_oferta' => 'array', // lo que le está ofreciendo el comerciante (ver App\Support\Comerciante)
+    'elegir_set' => 'boolean', // hubo un reset: tiene que elegir otra vez su set inicial (ver App\Livewire\ElegirPersonaje)
     'comerciante_reciente' => 'boolean', // el comerciante salió en la última exploración (no sale dos veces seguidas)
     'stats_base' => 'array',
     'stats_modificados' => 'array',
@@ -389,6 +390,12 @@ protected $casts = [
     public function scopeSinAdmins($query)
     {
         return $query->whereDoesntHave('user', fn ($q) => $q->where('role', 'admin'));
+    }
+
+    // Excluye a los bots: en los rankings solo compiten jugadores
+    public function scopeSinBots($query)
+    {
+        return $query->whereDoesntHave('user', fn ($q) => $q->withTrashed()->where('email', 'like', '%@' . \Database\Seeders\BotsSeeder::DOMINIO));
     }
 
     public function ciudadActual()

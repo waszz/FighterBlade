@@ -26,6 +26,10 @@ class ElegirPersonaje extends Component
     public $nombrePost = null;
     public $poderesPersonaje;
 
+    // Personaje que tiene que elegir otra vez su set inicial porque hubo un reset (null = ninguno)
+    #[\Livewire\Attributes\Locked]
+    public $rondaPersonajeId = null;
+
 public function mount()
 {
     $userId = Auth::id();
@@ -37,8 +41,12 @@ public function mount()
     // Personajes ya creados por el usuario
     $this->personajesUsuario = Personaje::where('user_id', $userId)->get();
 
+    // Con ?personaje= se elige para ese; si no, para el primero que falte
+    $pendientes = $this->personajesUsuario->where('elegir_set', true);
+    $this->rondaPersonajeId = ($pendientes->firstWhere('id', request()->integer('personaje')) ?? $pendientes->first())?->id;
+
     // Si el usuario NO es admin y ya tiene al menos 1 personaje, ocultar personajes base
-    if (!$user->isAdmin() && $this->personajesUsuario->count() > 0) {
+    if (!$this->rondaPersonajeId && !$user->isAdmin() && $this->personajesUsuario->count() > 0) {
         $this->personajesBase = collect();
     }
 }
@@ -72,8 +80,31 @@ public function mount()
         $this->personajeBaseSeleccionado = null;
     }
 
+    // Nueva ronda: el mismo personaje (nombre, esmeraldas y cofre de bienvenida) con el set inicial que eligió
+    public function confirmarSetInicial()
+    {
+        $personaje = Personaje::where('user_id', Auth::id())->where('elegir_set', true)->find($this->rondaPersonajeId);
+        $set = Post::personajesBase()->limit(5)->get()->firstWhere('id', (int) $this->personajeBaseSeleccionado);
+        if (! $personaje || ! $set) {
+            return redirect()->route('personajes.elegir');
+        }
+        $personaje->forceFill([
+            'post_id'    => $set->id,
+            'tipo'       => in_array($set->tipo, ['fisico', 'elemental', 'hibrido']) ? $set->tipo : 'fisico',
+            'imagen'     => $set->imagen,
+            'gif'        => $set->gif,
+            'elegir_set' => false,
+        ])->save();
+
+        return redirect()->route('juego.mostrar', ['personajeId' => $personaje->id]);
+    }
+
     public function confirmarCrearPersonaje()
     {
+        if ($this->rondaPersonajeId) {
+            return $this->confirmarSetInicial();
+        }
+
             $userId = Auth::id();
             $user = Auth::user();
 

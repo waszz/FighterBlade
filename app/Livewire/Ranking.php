@@ -79,13 +79,13 @@ public function render()
         'pvp' => Personaje::select('personajes.*',
                 DB::raw('COALESCE(pvp_ganadas,0) as ganadas'),
                 DB::raw('(COALESCE(pvp_ganadas,0) - COALESCE(pvp_perdidas,0)) as puntaje'))
-            ->sinAdmins()->orderByDesc('puntaje')->orderByDesc('ganadas')->take(50)->get(),
+            ->sinAdmins()->sinBots()->orderByDesc('puntaje')->orderByDesc('ganadas')->take(50)->get(),
 
         // PvE: solo exploraciones (misiones y torre tienen su pestaña)
         'pve' => Personaje::select('personajes.*',
                 DB::raw('COALESCE(pve_ganadas,0) as ganadas'),
                 DB::raw('(COALESCE(pve_ganadas,0) - COALESCE(pve_perdidas,0)) as puntaje'))
-            ->sinAdmins()->orderByDesc('puntaje')->orderByDesc('ganadas')->take(50)->get(),
+            ->sinAdmins()->sinBots()->orderByDesc('puntaje')->orderByDesc('ganadas')->take(50)->get(),
 
         // Misiones completadas (solo los que completaron al menos una)
         // (primero la vuelta en la que van; después las completadas en esa vuelta)
@@ -94,10 +94,10 @@ public function render()
                 'mp', 'mp.personaje_id', '=', 'personajes.id')
             ->select('personajes.*')
             ->where(fn ($q) => $q->where('mp.misiones', '>', 0)->orWhere('personajes.misiones_vuelta', '>', 0))
-            ->sinAdmins()->orderByDesc('personajes.misiones_vuelta')->orderByDesc('mp.misiones')->orderBy('mp.ultima')->take(50)->get(),
+            ->sinAdmins()->sinBots()->orderByDesc('personajes.misiones_vuelta')->orderByDesc('mp.misiones')->orderBy('mp.ultima')->take(50)->get(),
 
         // Piso más alto superado de la Torre
-        'torre' => Personaje::sinAdmins()->where(fn ($q) => $q->where('torre_piso', '>', 0)->orWhere('torre_vuelta', '>', 0))
+        'torre' => Personaje::sinAdmins()->sinBots()->where(fn ($q) => $q->where('torre_piso', '>', 0)->orWhere('torre_vuelta', '>', 0))
             ->orderByDesc('torre_vuelta')->orderByDesc('torre_piso')->orderByDesc('nivel')->take(50)->get(),
 
         'clanes' => Clan::orderBy('prestigio', 'desc')->take(50)->get(),
@@ -105,9 +105,9 @@ public function render()
         // Últimos campeones: los últimos en llegar al nivel 100 (tabla campeones)
         'campeones' => Personaje::join('campeones', 'campeones.personaje_id', '=', 'personajes.id')
             ->select('personajes.*', 'campeones.alcanzado_en as campeon_desde')
-            ->sinAdmins()->orderByDesc('campeones.alcanzado_en')->take(20)->get(),
+            ->sinAdmins()->sinBots()->orderByDesc('campeones.alcanzado_en')->take(20)->get(),
 
-        default => Personaje::sinAdmins()->orderBy('nivel', 'desc')->orderBy('experiencia', 'desc')->take(50)->get(),
+        default => Personaje::sinAdmins()->sinBots()->orderBy('nivel', 'desc')->orderBy('experiencia', 'desc')->take(50)->get(),
     };
 
     return view('livewire.ranking', [

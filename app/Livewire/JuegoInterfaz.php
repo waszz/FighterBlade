@@ -74,6 +74,14 @@ public function toggleChat()
         $this->reloadCounters['peleas']++;
     }
 
+    // Si el reset lo agarra con el juego abierto, también va a elegir su set
+    public function hydrate()
+    {
+        if ($this->personaje?->elegir_set) {
+            $this->redirectRoute('personajes.elegir', ['personaje' => $this->personaje->id]);
+        }
+    }
+
     public function mount($personajeId)
     {
         // El torneo avanza cuando alguien entra al juego (no hay tareas programadas): cierra la inscripción,
@@ -102,6 +110,11 @@ public function toggleChat()
 
         if (!$this->personaje) {
             abort(404, 'Personaje no encontrado o no pertenece al usuario.');
+        }
+
+        // Después de un reset, primero elige su set inicial
+        if ($this->personaje->elegir_set) {
+            abort(new \Illuminate\Http\RedirectResponse(route('personajes.elegir', ['personaje' => $this->personaje->id])));
         }
 
         $this->ciudadActual = $this->personaje->ciudadActual ?? null;

@@ -10,9 +10,9 @@
             <h2 class="mb-2 font-extrabold text-green-400">Se conserva</h2>
             <ul class="list-disc space-y-1 pl-5 text-sm text-gray-200">
                 <li><b>Las esmeraldas de cada jugador</b></li>
-                <li>Su cuenta, el nombre y la foto de su personaje</li>
+                <li>Su cuenta y el nombre de su personaje</li>
                 <li>Sets, ciudades, misiones, torre, anuncios y calendario</li>
-                <li>Los bots, con su nivel y sus partes</li>
+                <li>Los bots, con su nivel y sus partes (no aparecen en los rankings)</li>
             </ul>
         </section>
         <section class="metal-panel rounded-xl border-red-600 p-4">
@@ -22,7 +22,9 @@
                 <li>Oro, también el del banco, y gemas</li>
                 <li>Inventario completo, mercado y cosméticos</li>
                 <li>Avance en misiones, torre, mazmorra y pase (también el premium comprado)</li>
-                <li>Clanes, rankings, torneos, peleas, avisos y chat</li>
+                <li><b>Todos los rankings</b>: nivel, PvP, expedición, misiones, torre, clanes y campeones</li>
+                <li><b>El set de cada jugador</b>: al entrar elige de nuevo un set inicial</li>
+                <li>Clanes, torneos, peleas, avisos y chat</li>
             </ul>
         </section>
     </div>

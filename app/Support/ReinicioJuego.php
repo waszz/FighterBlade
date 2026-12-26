@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-// Reset del juego (Administración → Reset): todos los jugadores vuelven al nivel 1 y solo conservan sus esmeraldas.
+// Reset del juego (Administración → Reset): todos los jugadores vuelven al nivel 1, eligen de nuevo su set inicial y solo conservan sus esmeraldas.
 // Las cuentas, los sets, las ciudades, las misiones y los anuncios no se tocan; los bots conservan su nivel y sus partes.
 // Antes de borrar guarda un respaldo en storage/app/respaldos, que se puede restaurar desde la misma pantalla
 class ReinicioJuego
@@ -59,6 +59,7 @@ class ReinicioJuego
 
             // Primero los personajes sueltan todo; después se borra
             $inicial = ['nivel' => 1, 'stats' => json_encode(self::STATS_INICIALES), 'ciudad_id' => Ciudad::orderBy('nivel')->value('id'), 'updated_at' => now(),
+                'elegir_set' => true,
                 // 0 = usa la foto que subió; si había elegido la de un set, vuelve a la automática
                 'foto_chat_post_id' => DB::raw('CASE WHEN foto_chat_post_id = 0 THEN 0 ELSE NULL END')];
             foreach (Schema::getColumnListing('personajes') as $columna) {
