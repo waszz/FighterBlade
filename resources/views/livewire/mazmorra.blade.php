@@ -1,9 +1,9 @@
 @php
     use App\Models\Mazmorra as M;
 
-    $panel3d = 'bg-gradient-to-b from-[#1c2533] to-[#0a0e14] shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000,0_6px_10px_rgba(0,0,0,0.6)]';
-    $boton3d = 'font-bold rounded-lg border border-black shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-none transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:active:translate-y-0';
-    $etiqueta3d = 'border border-black rounded bg-gradient-to-b from-[#2f5470] to-[#0a1a26] shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_2px_2px_rgba(0,0,0,0.6)]';
+    $panel3d = 'metal-panel';
+    $boton3d = 'metal-boton font-bold rounded-lg disabled:opacity-40 disabled:cursor-not-allowed';
+    $etiqueta3d = 'metal-etiqueta rounded bg-gradient-to-b from-[#2f5470] to-[#0a1a26]';
     $colorDificultad = ['normal' => 'from-emerald-500 to-emerald-800', 'dificil' => 'from-orange-500 to-orange-800', 'pesadilla' => 'from-red-600 to-red-900'];
     $bordeDificultad = ['normal' => 'border-emerald-500', 'dificil' => 'border-orange-500', 'pesadilla' => 'border-red-600'];
     $puedeEntrar = ($personaje->nivel ?? 0) >= M::NIVEL_MINIMO;
@@ -19,7 +19,7 @@
     {{-- Encabezado: qué es, energía y compra --}}
     <div class="{{ $panel3d }} rounded-xl border border-rose-700 p-4 space-y-3">
         <div>
-            <h2 class="text-2xl font-bold text-rose-300 [text-shadow:0_2px_0_#000]">🕳️ Mazmorra</h2>
+            <h2 class="text-2xl font-bold text-rose-300 [text-shadow:0_2px_0_#000]"><x-icono-seccion nombre="mazmorra" class="align-middle" /> Mazmorra</h2>
             <p class="text-sm text-gray-300">Elegí la dificultad, vencé a {{ M::ENEMIGOS }} enemigos y enfrentá al <b class="text-rose-300">jefe</b>. Si perdés, seguís en el mismo rival y lo podés volver a intentar.</p>
             <p class="text-xs text-rose-200 mt-1">Los enemigos dan oro y a veces una poción. El jefe da oro, <b>esmeraldas</b> ({{ collect(M::DIFICULTADES)->map(fn ($d) => $d['esmeraldas'] . ' en ' . $d['nombre'])->join(', ', ' y ') }}) y <b>un cofre o un anillo</b>.</p>
         </div>
@@ -98,7 +98,7 @@
                     $esJefe = $mazmorra->esJefe($r['paso']);
                 @endphp
                 <div wire:key="rival-mazmorra-{{ $r['paso'] }}"
-                     class="relative overflow-hidden rounded-xl border-2
+                     class="metal-etiqueta !border-[3px] relative overflow-hidden rounded-xl
                             {{ $actual ? ($esJefe ? 'border-rose-500 shadow-[0_0_16px_rgba(244,63,94,0.7)]' : 'border-amber-400 shadow-[0_0_14px_rgba(251,191,36,0.45)]') : ($vencido ? 'border-emerald-600' : 'border-black') }}">
                     @if ($r['escenario'])
                         <img src="{{ asset('storage/posts/' . $r['escenario']) }}" alt="" loading="lazy"
@@ -125,9 +125,12 @@
                             <p class="font-bold truncate [text-shadow:0_1px_0_#000] {{ $oculto ? 'text-gray-400' : 'text-white' }}">{{ $oculto ? '???' : ($post->titulo ?? 'Rival') }}</p>
                             <div class="flex items-center gap-1.5 flex-wrap">
                                 <span class="px-1.5 py-px rounded-full text-[10px] font-bold text-yellow-300 {{ $etiqueta3d }}">Nv {{ $post->nivel ?? '?' }}</span>
+                                @unless ($oculto)
+                                    <x-poder-rival :forja="$r['forja']" :stats="$r['stats']" />
+                                @endunless
                                 @if ($actual && $post)
                                     <x-icono-tipo :tipo="$post->tipo" tam="w-6 h-6" class="cursor-pointer" />
-                                    @foreach ($post->poderes as $poder)
+                                    @foreach (\App\Support\PoderRival::poderes($post, (int) $post->nivel) as $poder)
                                         <x-icono-poder :poder="$poder" tam="w-6 h-6" class="cursor-pointer" />
                                     @endforeach
                                 @endif

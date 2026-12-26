@@ -59,6 +59,7 @@ Route::get('/atacar/{personajeId}/{objetivoId}', [\App\Http\Controllers\PvpContr
 Route::get('/poderes', Poderes::class)->name('poderes');
 Route::get('/personajes-especiales', \App\Livewire\PersonajesEspeciales::class)->middleware(['auth', \App\Http\Middleware\RoleMiddleware::class . ':admin'])->name('personajes.especiales');
 Route::get('/admin/anuncios', \App\Livewire\AdminAnuncios::class)->middleware(['auth', \App\Http\Middleware\RoleMiddleware::class . ':admin'])->name('admin.anuncios');
+Route::get('/admin/reset', \App\Livewire\AdminReset::class)->middleware(['auth', \App\Http\Middleware\RoleMiddleware::class . ':admin'])->name('admin.reset');
 Route::get('/personajes-especiales/{post}/editar', \App\Livewire\EditarEspecial::class)->middleware(['auth', \App\Http\Middleware\RoleMiddleware::class . ':admin'])->name('personajes.especiales.editar');
 
 require __DIR__.'/auth.php';

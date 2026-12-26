@@ -6,8 +6,7 @@
 @php
     $nombrePoder = data_get($poder, 'nombre', '');
     $descripcionPoder = data_get($poder, 'descripcion');
-    $archivo = data_get($poder, 'imagen') ?: \Illuminate\Support\Str::slug(\Illuminate\Support\Str::ascii($nombrePoder), '_') . '.png';
-    $tieneIcono = is_file(public_path('images/poderes/' . $archivo));
+    $archivo = \App\Models\Poder::archivoIcono($nombrePoder, data_get($poder, 'imagen'));
 @endphp
 <span tabindex="0" {{ $attributes->merge(['class' => 'relative inline-flex items-center gap-1.5 align-middle outline-none group']) }}
       x-data="{ ver: false, listo: false, x: 0, y: 0, tip: null,
@@ -27,7 +26,7 @@
                 } }"
       x-on:mouseenter="abrir()" x-on:mouseleave="ver = false" x-on:focus="abrir()" x-on:blur="ver = false"
       x-on:scroll.window.capture="ver = false">
-    @if ($tieneIcono)
+    @if ($archivo)
         <img src="{{ asset('images/poderes/' . $archivo) }}" alt="{{ $nombrePoder }}" loading="lazy"
              class="{{ $tam }} shrink-0 object-contain drop-shadow-[0_2px_2px_rgba(0,0,0,0.7)] transition-transform group-hover:scale-110">
     @else
@@ -41,8 +40,7 @@
     {{-- Tooltip --}}
     <template x-teleport="body">
     <span x-init="tip = $el" x-show="ver" x-cloak :class="listo ? 'opacity-100' : 'opacity-0'" :style="`left:${x}px;top:${y}px`"
-          class="pointer-events-none fixed z-[9999] w-44 rounded border border-black bg-gradient-to-b from-gray-800 to-black px-2 py-1 text-center text-[11px] leading-snug text-white normal-case not-italic font-normal
-                 shadow-[inset_1px_1px_0_rgba(255,255,255,0.2),0_3px_0_#000]">
+          class="metal-etiqueta pointer-events-none fixed z-[9999] w-44 rounded bg-gradient-to-b from-gray-800 to-black px-2 py-1 text-center text-[11px] leading-snug text-white normal-case not-italic font-normal">
         <b class="block text-yellow-300">{{ $nombrePoder }}</b>
         @if ($descripcionPoder)<span class="text-gray-300">{{ $descripcionPoder }}</span>@endif
     </span>

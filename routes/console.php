@@ -164,7 +164,8 @@ Artisan::command('bots:nivel {nivel=3}', function () {
     $nivel = max(1, min(100, (int) $this->argument('nivel')));
     $random = new \Random\Randomizer();
     $bots = \App\Models\Personaje::with('post')
-        ->whereHas('user', fn ($q) => $q->where('email', 'like', '%@' . \Database\Seeders\BotsSeeder::DOMINIO))
+        // Los de las ciudades (bots:ciudades) quedan con el nivel de la suya
+        ->whereHas('user', fn ($q) => $q->where('email', 'like', '%@' . \Database\Seeders\BotsSeeder::DOMINIO)->where('email', 'not like', 'zona%'))
         ->get();
     foreach ($bots as $bot) {
         $stats = \Database\Seeders\BotsSeeder::statsParaNivel($bot->post?->tipo ?? $bot->tipo, $nivel);
@@ -179,6 +180,15 @@ Artisan::command('bots:nivel {nivel=3}', function () {
     }
     $this->info("Bots actualizados: " . $bots->count());
 })->purpose('Sube los bots a un nivel (por defecto 3) con exp y stats de ese nivel');
+
+// Bots en todas las ciudades, del nivel de cada una, para el PvP (ver App\Support\BotsZona). --quitar los borra
+Artisan::command('bots:ciudades {--quitar}', function () {
+    if ($this->option('quitar')) {
+        $this->info('Bots de ciudades borrados: ' . \App\Support\BotsZona::quitar());
+        return;
+    }
+    $this->info('Bots de ciudades creados: ' . \App\Support\BotsZona::crear());
+})->purpose('Pone bots para el PvP en todas las ciudades, del nivel de cada una');
 
 // Permiso para ver el oro, las esmeraldas y los stats de los demás en los modales de jugador.
 // Se da a la cuenta del personaje: php artisan jugadores:ver-datos Vanger   (--quitar para sacarlo)

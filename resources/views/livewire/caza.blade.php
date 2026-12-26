@@ -2,9 +2,9 @@
     use App\Models\Caza as CazaModel;
     use App\Models\Post;
 
-    $panel3d = 'bg-gradient-to-b from-[#1c2533] to-[#0a0e14] shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000,0_6px_10px_rgba(0,0,0,0.6)]';
-    $card3d  = 'bg-gradient-to-b from-[#2a3240] to-[#10141b] shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_6px_rgba(0,0,0,0.6)]';
-    $boton3d = 'font-bold rounded border border-black shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-[inset_1px_1px_0_rgba(255,255,255,0.2),inset_-1px_-1px_0_rgba(0,0,0,0.6)] transition-all duration-100 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:brightness-100 disabled:active:translate-y-0';
+    $panel3d = 'metal-panel';
+    $card3d  = 'metal-caja';
+    $boton3d = 'metal-boton font-bold rounded disabled:opacity-50 disabled:cursor-not-allowed';
     $numDiamante = 'font-bold bg-gradient-to-r from-[#6ee7b7] via-[#34d399] to-[#10b981] bg-clip-text text-transparent [filter:drop-shadow(1px_1px_0_#000)]';
 
     $estiloRareza = [
@@ -37,7 +37,7 @@
     <div class="{{ $panel3d }} rounded-xl border border-emerald-600 p-4">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div class="text-center sm:text-left">
-                <h2 class="text-2xl font-bold text-emerald-300 [text-shadow:0_2px_0_#000]"><span class="inline-block w-7 h-7 bg-current align-[-0.15em]" style="-webkit-mask: url({{ asset('images/iconos/caza.svg') }}) center / contain no-repeat; mask: url({{ asset('images/iconos/caza.svg') }}) center / contain no-repeat;"></span> Caza</h2>
+                <h2 class="text-2xl font-bold text-emerald-300 [text-shadow:0_2px_0_#000]"><x-icono-seccion nombre="caza" class="align-middle" /> Caza</h2>
                 <p class="text-sm text-gray-300">
                     Presas de <span class="font-bold text-white">{{ $ciudad->nombre ?? 'tu ciudad' }}</span>
                     · el tablero cambia en
@@ -52,10 +52,10 @@
             <div class="flex flex-col items-center sm:items-end gap-1">
                 <div class="flex items-center gap-1" title="Cargas de caza">
                     @for ($i = 0; $i < max(CazaModel::CARGAS_MAX, $personaje->caza_cargas); $i++)
-                        <span class="w-6 h-6 rounded-full border border-black flex items-center justify-center text-xs
+                        <span class="metal-etiqueta w-6 h-6 rounded-full flex items-center justify-center text-xs
                             {{ $i < $personaje->caza_cargas
-                                ? 'bg-gradient-to-b from-emerald-400 to-emerald-700 shadow-[inset_1px_1px_0_rgba(255,255,255,0.4),0_2px_0_#000]'
-                                : 'bg-gray-800 opacity-50' }}"><span class="inline-block w-4 h-4 bg-current" style="-webkit-mask: url({{ asset('images/iconos/caza.svg') }}) center / contain no-repeat; mask: url({{ asset('images/iconos/caza.svg') }}) center / contain no-repeat;"></span></span>
+                                ? 'bg-gradient-to-b from-emerald-400 to-emerald-700'
+                                : 'bg-gray-800 opacity-50' }}"><x-icono-seccion nombre="caza" class="!w-4 !h-4" /></span>
                     @endfor
                     <span class="ml-1 font-bold text-emerald-200">{{ $personaje->caza_cargas }}/{{ CazaModel::CARGAS_MAX }}</span>
                 </div>
@@ -88,7 +88,7 @@
             </span>
             <h3 class="mt-2 text-2xl font-bold [text-shadow:0_2px_0_#000]">{{ $caza->post->titulo }}</h3>
             <p class="text-xs text-gray-400">
-                Nivel {{ $caza->post->nivel }} · stats ×{{ $info['stats'] }} · cazás su
+                Nivel {{ $caza->post->nivel }} <x-poder-rival :forja="$caza->forja" :stats="CazaModel::statsPresa($caza->post, $caza->rareza, $caza->forja)" /> · cazás su
                 <span class="font-bold text-emerald-300">{{ CazaModel::PARTES[$caza->parte] }}</span>
             </p>
 
@@ -122,9 +122,7 @@
                     <div x-show="confirmar" x-cloak x-transition.opacity
                          class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-3"
                          @click.self="confirmar = false" @keydown.escape.window="confirmar = false">
-                        <div class="w-full max-w-xs p-5 rounded-xl border border-black text-center
-                                    bg-gradient-to-b from-[#1c2533] to-[#0a0e14]
-                                    shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_6px_0_#000,0_12px_24px_rgba(0,0,0,0.8)]">
+                        <div class="metal-panel w-full max-w-xs p-5 rounded-xl text-center">
                             <p class="text-3xl">⚠️</p>
                             <h3 class="mt-1 text-xl font-bold text-yellow-300 [text-shadow:0_2px_0_#000]">¿Abandonar la caza?</h3>
                             <p class="mt-2 text-sm text-gray-300">La presa se escapa y <b class="text-red-300">la carga no se devuelve</b>.</p>
@@ -183,7 +181,7 @@
                             <span class="text-gray-300">Nv {{ $post->nivel }}</span> ·
                             <x-icono-tipo :tipo="$post->tipo" tam="w-4 h-4" :con-nombre="true" class="{{ $colorTipo[$post->tipo] ?? 'text-gray-300' }} font-semibold" />
                         </p>
-                        <p class="mt-1 text-[11px] text-red-300">Stats ×{{ $info['stats'] }}</p>
+                        <p class="mt-1"><x-poder-rival :forja="$presa['forja']" :stats="CazaModel::statsPresa($post, $presa['rareza'], $presa['forja'])" /></p>
                         <p class="text-[11px] text-yellow-300 flex items-center justify-center gap-1">
                             <img src="{{ asset('images/oro.png') }}" alt="Oro" class="h-3.5 w-3.5"> Oro ×{{ $info['oro'] }}
                             @if ($info['diamantes'])
@@ -191,8 +189,9 @@
                                 <span class="{{ $numDiamante }}">+{{ $info['diamantes'] }}</span>
                             @endif
                         </p>
-                        @if ($post->poderes->isNotEmpty())
-                            <p class="mt-1 text-[10px] text-sky-300 truncate">{{ $post->poderes->pluck('nombre')->join(' · ') }}</p>
+                        @php $poderesPresa = \App\Support\PoderRival::poderes($post, (int) $post->nivel); @endphp
+                        @if ($poderesPresa->isNotEmpty())
+                            <p class="mt-1 text-[10px] text-sky-300 truncate">{{ $poderesPresa->pluck('nombre')->join(' · ') }}</p>
                         @endif
                     </button>
                 @endforeach
@@ -225,7 +224,7 @@
 
                     <button wire:click="rastrear" wire:loading.attr="disabled" x-bind:disabled="recup > 0 || {{ $personaje->caza_cargas < 1 ? 'true' : 'false' }}"
                         class="{{ $boton3d }} mt-4 w-full px-4 py-2 bg-gradient-to-b from-emerald-500 to-emerald-800">
-                        <span class="inline-block w-5 h-5 bg-current align-[-0.15em]" style="-webkit-mask: url({{ asset('images/iconos/caza.svg') }}) center / contain no-repeat; mask: url({{ asset('images/iconos/caza.svg') }}) center / contain no-repeat;"></span> Rastrear ({{ $rastreoMinutos }} min) · gasta 1 carga
+                        <x-icono-seccion nombre="caza" class="!w-5 !h-5" /> Rastrear ({{ $rastreoMinutos }} min) · gasta 1 carga
                     </button>
                     <p class="mt-2 text-center text-[11px] text-gray-400">Si perdés, empatás o huís, la presa se escapa y la carga no se devuelve.</p>
                 </div>

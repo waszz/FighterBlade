@@ -21,4 +21,13 @@ class Clan extends Model
     {
         return $this->hasMany(Personaje::class);
     }
+
+    // Sus datos para una fila de x-ranking
+    public function filaRanking(bool $yo = false): array
+    {
+        return [
+            'id' => $this->id, 'nombre' => $this->nombre, 'foto' => $this->imagen, 'tag' => $this->tag, 'clase' => '', 'marca' => '', 'yo' => $yo,
+            'dato' => new \Illuminate\Support\HtmlString('<span class="text-yellow-300">' . number_format((int) $this->prestigio, 0, ',', '.') . ' de prestigio</span>'),
+        ];
+    }
 }

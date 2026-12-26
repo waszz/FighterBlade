@@ -1,8 +1,8 @@
 @php
     use App\Models\Post;
 
-    $panel3d = 'bg-gradient-to-b from-[#1c2533] to-[#0a0e14] shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000,0_6px_10px_rgba(0,0,0,0.6)]';
-    $boton3d = 'font-bold rounded border border-black shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-[inset_1px_1px_0_rgba(255,255,255,0.2),inset_-1px_-1px_0_rgba(0,0,0,0.6)] transition-all duration-100';
+    $panel3d = 'metal-panel';
+    $boton3d = 'metal-boton font-bold rounded';
     $colorTipo = ['fisico' => 'text-red-400', 'elemental' => 'text-blue-400', 'hibrido' => 'text-purple-400'];
     $hechas = count($completadas);
 @endphp
@@ -15,7 +15,7 @@
     <div class="{{ $panel3d }} rounded-xl border border-amber-600 p-4">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
-                <h2 class="text-2xl font-bold text-amber-300 [text-shadow:0_2px_0_#000]">📜 Misiones</h2>
+                <h2 class="text-2xl font-bold text-amber-300 [text-shadow:0_2px_0_#000]"><x-icono-seccion nombre="misiones" class="align-middle" /> Misiones</h2>
                 <p class="text-sm text-gray-300">Derrotá a cada rival para desbloquear el siguiente. Cada misión se gana una sola vez.</p>
             </div>
             <div class="text-right">
@@ -29,7 +29,7 @@
             <p class="mt-3 text-center font-bold text-yellow-300">🏆 ¡Completaste todas las misiones!</p>
             <div class="mt-2 text-center">
                 <button wire:click="empezarDeNuevo" wire:loading.attr="disabled"
-                    class="px-5 py-2 rounded-lg border border-black text-white font-bold bg-gradient-to-b from-amber-500 to-amber-800 shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-none transition-all">
+                    class="metal-boton px-5 py-2 rounded-lg text-white font-bold bg-gradient-to-b from-amber-500 to-amber-800">
                     <i class="fa-solid fa-rotate-right"></i> Empezar de nuevo (vuelta {{ $vuelta + 1 }}, rivales desde nivel {{ 100 * $vuelta + 1 }})
                 </button>
             </div>
@@ -49,7 +49,7 @@
                 $bloqueada = ! $hecha && ! $esSiguiente;
             @endphp
             <div wire:key="mision-{{ $mision->id }}" @if ($esSiguiente) data-siguiente @endif
-                 class="relative overflow-hidden rounded-xl border-2 flex items-stretch
+                 class="metal-etiqueta !border-[3px] relative overflow-hidden rounded-xl flex items-stretch
                         {{ $esSiguiente ? 'border-amber-400 shadow-[0_0_14px_rgba(251,191,36,0.45)]' : ($hecha ? 'border-green-700' : 'border-gray-700') }}">
                 {{-- Escenario de fondo --}}
                 <img src="{{ asset('storage/posts/' . $mision->escenario) }}" alt="" loading="lazy"
@@ -79,15 +79,17 @@
                         <p class="text-xs">
                             <span class="text-gray-300">Nivel {{ \App\Livewire\Explorar::nivelRivalVuelta($vuelta - 1, $desde + $loop->iteration) ?? $rival->nivel }}</span>
                             @unless ($bloqueada)
+                                <x-poder-rival :forja="$datosRivales[$mision->id]['forja'] ?? null" :stats="$datosRivales[$mision->id]['stats'] ?? null" />
                                 · <span class="font-semibold {{ $colorTipo[$rival->tipo] ?? 'text-gray-300' }}">{{ ucfirst($rival->tipo) }}</span>
-                                @if ($rival->poderes->isNotEmpty())
-                                    · <span class="text-sky-300">{{ $rival->poderes->pluck('nombre')->join(' · ') }}</span>
+                                @php $poderesRival = \App\Support\PoderRival::poderes($rival, \App\Livewire\Explorar::nivelRivalVuelta($vuelta - 1, $desde + $loop->iteration) ?? (int) $rival->nivel); @endphp
+                                @if ($poderesRival->isNotEmpty())
+                                    · <span class="text-sky-300">{{ $poderesRival->pluck('nombre')->join(' · ') }}</span>
                                 @endif
                             @endunless
                         </p>
                         <p class="mt-0.5 text-xs flex items-center gap-2">
                             <span class="flex items-center gap-1 text-yellow-300 font-bold">
-                                <img src="{{ asset('images/oro.png') }}" alt="" class="h-3.5 w-3.5">{{ number_format($mision->recompensa_oro, 0, ',', '.') }}
+                                <img src="{{ asset('images/oro.png') }}" alt="" class="h-3.5 w-3.5">{{ number_format($mision->recompensa_oro * (1 + \App\Support\PoderRival::premio($datosRivales[$mision->id]['forja'] ?? null) / 100), 0, ',', '.') }}
                             </span>
                             <span class="text-gray-400">+ exp</span>
                             @if (isset(\App\Support\RecompensasTorre::misionesConPremio()[$mision->id]) && ! $hecha)

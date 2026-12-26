@@ -9,7 +9,7 @@ class Caza extends Model
 {
     protected $table = 'cazas';
 
-    protected $fillable = ['personaje_id', 'post_id', 'ciudad_id', 'rareza', 'parte', 'fin_rastreo', 'estado'];
+    protected $fillable = ['personaje_id', 'post_id', 'ciudad_id', 'rareza', 'forja', 'parte', 'fin_rastreo', 'estado'];
 
     protected $casts = [
         'fin_rastreo' => 'datetime',
@@ -62,6 +62,19 @@ class Caza extends Model
         return self::RAREZAS[$this->rareza] ?? self::RAREZAS['comun'];
     }
 
+    public function lugarRival(): string
+    {
+        return 'caza-' . (isset(self::RAREZAS[$this->rareza]) ? $this->rareza : 'comun');
+    }
+
+    // Stats con los que pelea una presa, con sus poderes (los muestra el tablero)
+    public static function statsPresa(Post $post, string $rareza, ?int $forja): array
+    {
+        $stats = \App\Livewire\Explorar::multiplicarStats(Personaje::decodificarStats($post->stats), self::RAREZAS[$rareza]['stats']);
+
+        return \App\Support\PoderesStats::aplicar(\App\Support\PoderRival::aplicar($stats, "caza-{$rareza}", (int) $post->nivel, $forja), \App\Support\PoderRival::poderes($post, (int) $post->nivel));
+    }
+
     // Caza en curso (rastreando o lista para pelear)
     public static function activaDe(int $personajeId): ?self
     {
@@ -89,7 +102,7 @@ class Caza extends Model
         return now()->addSeconds($segundos)->setTimezone(self::ZONA_HORARIA)->format('H:i');
     }
 
-    // 3 presas de la ciudad para la rotación actual: [['post' => Post, 'rareza' => '...'], ...]
+    // 3 presas de la ciudad para la rotación actual: [['post' => Post, 'rareza' => '...', 'forja' => su +], ...]
     // Refrescos del tablero por día (hora local): cambian las 3 presas solo para ese jugador
     const REFRESCOS_POR_DIA = 3;
 
@@ -128,7 +141,7 @@ class Caza extends Model
             ->where('publicado', true)
             ->where('es_enemigo', '!=', 2)
             ->whereNotNull('equipo_nombre')
-            ->with('poderes')
+            ->with('poderesRival')
             ->orderBy('id')
             ->get();
 
@@ -142,10 +155,15 @@ class Caza extends Model
         $elegidos = array_slice($random->shuffleArray($sets->all()), 0, 3);
         $legendaria = $random->getInt(1, 100) <= self::CHANCE_LEGENDARIA;
 
-        return collect($elegidos)->values()->map(fn (Post $post, int $i) => [
-            'post'   => $post,
-            'rareza' => $i < 2 ? 'comun' : ($legendaria ? 'legendaria' : 'rara'),
-        ]);
+        return collect($elegidos)->values()->map(function (Post $post, int $i) use ($legendaria, $ciudad, $rotacion, $semilla) {
+            $rareza = $i < 2 ? 'comun' : ($legendaria ? 'legendaria' : 'rara');
+
+            return [
+                'post'   => $post,
+                'rareza' => $rareza,
+                'forja'  => \App\Support\PoderRival::fija("caza-{$rareza}", (int) $post->nivel, ($ciudad->id ?? 0) . "-{$rotacion}-{$semilla}-{$post->id}"),
+            ];
+        });
     }
 
     // Suma las cargas recuperadas por el tiempo transcurrido (no guarda)

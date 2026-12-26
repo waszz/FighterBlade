@@ -120,7 +120,7 @@ class Calendario extends Component
         for ($d = $desde->copy(); $d->lte($hasta); $d->addDay()) {
             if ($d->isMonday()) {
                 $agregar($d->toDateString(), ['hora' => '00:00', 'titulo' => 'Nuevo jefe de la semana', 'tipo' => 'jefe',
-                    'descripcion' => 'Aparece un jefe nuevo en una zona al azar: ' . \App\Models\JefeSemanal::INTENTOS . ' intentos para vencerlo. Premio: ' . \App\Models\JefeSemanal::PREMIO_ESMERALDAS . ' esmeraldas y un cofre o anillo.', 'id' => null]);
+                    'descripcion' => 'Aparece un jefe nuevo en una zona al azar: ' . \App\Models\JefeSemanal::INTENTOS . ' intentos para vencerlo. Premio: ' . \App\Models\JefeSemanal::PREMIO_ESMERALDAS . ' esmeraldas, un cofre o anillo y gemas para la Herrería.', 'id' => null]);
             }
             if ($d->dayOfWeek === \App\Models\GuerraClanes::DIA) {
                 $agregar($d->toDateString(), ['hora' => \App\Models\GuerraClanes::HORA_INICIO, 'titulo' => 'Guerra de clanes', 'tipo' => 'torneo',

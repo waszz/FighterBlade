@@ -1,0 +1,26 @@
+{{-- Marco 3D de una parte o de un anillo (joya): metal con relieve, nivel en la esquina, gema con el color de la ranura y 4 puntos de calidad.
+     El metal, el aura y los reflejos mejoran con la forja en +25, +50, +75 y +100 (ver App\Support\Herreria::brillo y
+     .marco-parte en app.css). Se inclina siguiendo al mouse (resources/js/app.js).
+     El tamaño lo da la clase (w-16 h-16...): todo lo de adentro se ajusta solo.
+     Lo demás (pociones, cofres) queda sin marco, salvo que se pida con marco: el dibujo de joyas, pociones y cofres
+     entra completo sobre un fondo del color de su tipo. vacio: el lugar sin nada, con lo que venga adentro (un +)
+     vitrina: además se mueve solo, para la imagen grande --}}
+@props(['tipo' => null, 'forja' => 0, 'nivel' => null, 'vitrina' => false, 'marco' => false, 'vacio' => false])
+@php
+    $forja   = (int) $forja;
+    $forjable = in_array($tipo, \App\Support\Herreria::FORJABLES, true);
+    $entero  = in_array($tipo, ['joya', 'pocion', 'recurso', 'cofre'], true);
+    $calidad = count(array_filter(\App\Support\Herreria::BRILLOS, fn ($desde) => $forja >= $desde));
+@endphp
+@if ($forjable || $marco)
+<div {{ $attributes->merge(['class' => trim("marco-parte marco-{$tipo} " . \App\Support\Herreria::brillo($forja) . ($vitrina ? ' marco-vitrina' : '') . ($vacio ? ' marco-vacio' : ($entero ? ' marco-entero' : '')))]) }}>
+    <div class="marco-cuerpo">
+        <div class="marco-foto">{{ $slot }}</div>
+        @if ($nivel)<span class="marco-nivel">{{ $nivel }}</span>@endif
+        @if ($forjable && ! $vacio)<span class="marco-calidad" aria-hidden="true">@for ($i = 1; $i <= 4; $i++)<i @class(['lleno' => $i <= $calidad])></i>@endfor</span>@endif
+        @unless ($vacio)<span class="marco-gema" aria-hidden="true"></span>@endunless
+    </div>
+</div>
+@else
+<div {{ $attributes }}>{{ $slot }}</div>
+@endif

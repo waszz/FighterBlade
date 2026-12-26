@@ -40,7 +40,7 @@ class Guerra extends Component
         if ($personaje->enemigo_actual_id || $personaje->enemigo_actual_personaje_id || $personaje->mision_activa_id || $personaje->torre_piso_activo
             || ($personaje->fin_exploracion && $personaje->exploracion_duracion > 0 && now()->lt($personaje->fin_exploracion))
             || ($personaje->viajando_hasta && now()->lt($personaje->viajando_hasta)) || $personaje->estaEntrenando()) {
-            $this->dispatch('error', ['message' => 'Terminá lo que estás haciendo (pelea, exploración, viaje o entrenamiento) antes de ir a la guerra.']);
+            $this->dispatch('error', ['message' => 'Terminá lo que estás haciendo (pelea, expedición, viaje o entrenamiento) antes de ir a la guerra.']);
             return;
         }
         GuerraViajero::firstOrCreate(['guerra_clanes_id' => $guerra->id, 'personaje_id' => $personaje->id], ['ciudad_origen_id' => $personaje->ciudad_id]);

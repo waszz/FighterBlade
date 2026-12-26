@@ -1,11 +1,15 @@
 {
   "resources/css/app.css": {
-    "file": "assets/app-Dyc1PbM4.css",
+    "file": "assets/app-D5ZTMvUC.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
+  "resources/fonts/iconos.woff": {
+    "file": "assets/iconos-BS8-3quO.woff",
+    "src": "resources/fonts/iconos.woff"
+  },
   "resources/js/app.js": {
-    "file": "assets/app-CciaK3hL.js",
+    "file": "assets/app-BMjbcszS.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

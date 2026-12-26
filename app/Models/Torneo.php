@@ -323,7 +323,7 @@ class Torneo extends Model
     {
         $pj = clone $p->personaje;
         $pj->nivel = self::NIVEL;
-        $pj->stats = self::statsBase($p->post);
+        $pj->statsFijos = self::statsBase($p->post);
         $pj->equipo_id = null;
         $pj->entrenamiento_id = null;
         $pj->accesorio_id = null;

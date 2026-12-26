@@ -66,17 +66,28 @@ public function comprarOro($cantidad)
 }
 
 
+// Gemas de la Herrería: los precios están en App\Support\Gemas
+public function comprarGemas($tipo, $cantidad)
+{
+    $gema  = \App\Support\Gemas::TIPOS[$tipo] ?? null;
+    $costo = \App\Support\Gemas::PAQUETES[(int) $cantidad] ?? null;
+    if (! $gema || ! $costo) {
+        return;
+    }
+
+    // Cobra y entrega en una sola consulta: si no le alcanza no cambia nada
+    $comprado = Personaje::whereKey($this->personaje->id)->where('user_id', auth()->id())->where('diamante', '>=', $costo)
+        ->incrementEach([$gema['columna'] => (int) $cantidad, 'diamante' => -$costo]);
+    $this->personaje->refresh();
+
+    session()->flash('mensaje', $comprado ? "¡Compraste {$cantidad} gemas! ({$gema['nombre']})" : 'No tenés suficientes esmeraldas.');
+    session()->flash('error', ! $comprado);
+    $this->dispatch('statsActualizados');
+}
+
 public function cargarSuperPociones()
 {
-    $this->superPociones = MercadoPocion::whereIn('nombre', [
-        'Poción de Super Fuerza',
-        'Poción de Super Defensa',
-        'Poción de Super Ataque',
-        'Poción de Super Energia',
-        'Poción de Super Resistencia',
-        'Poción de Super Velocidad',
-        
-    ])->get();
+    $this->superPociones = MercadoPocion::whereIn('nombre', \App\Support\PocionPoder::nombres())->orderBy('precio')->get();
 }
 
 public function cargarBuffs()
@@ -198,7 +209,7 @@ public function comprarExploracionRapida($dias)
     // Verificar si ya tiene activa
     $actual = ExploracionRapida::activaPara($this->personaje->id);
     if ($actual) {
-        session()->flash('mensaje', 'Ya tenés una exploración rápida activa.');
+        session()->flash('mensaje', 'Ya tenés una expedición rápida activa.');
         session()->flash('error', true);
         return;
     }
@@ -212,7 +223,7 @@ public function comprarExploracionRapida($dias)
     $this->personaje->diamante -= $costo;
     $this->personaje->save();
 
-    session()->flash('mensaje', "¡Exploración rápida activada por $dias días!");
+    session()->flash('mensaje', "¡Expedición rápida activada por $dias días!");
 }
 public function comprarBuff()
 {

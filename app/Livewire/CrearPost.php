@@ -94,7 +94,7 @@ class CrearPost extends Component
         'imagen1' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
         'imagen2' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
         'imagen3' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
-        'poderesSeleccionados' => 'required|array|min:1|max:3',
+        'poderesSeleccionados' => 'array|max:3',
         'poderesSeleccionados.*' => 'exists:poderes,id',
         'gifAtaque' => 'nullable|mimes:gif|max:3072',
         'gifDefensa' => 'nullable|mimes:gif|max:3072',

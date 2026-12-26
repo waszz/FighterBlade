@@ -161,17 +161,17 @@
     @php
     $nombrePersonajeUsuario = $personaje->nombre ?? 'Personaje';
 
-    // Poderes de cada uno: los del set con el que peleó (en Mis peleas, el guardado en la pelea; si no, el set
+    // Poderes de cada uno: los que tenía al pelear (en Mis peleas, los guardados en la pelea; si no, los del set
     // completo equipado o el base). En PvP la relación "poderes" de un jugador es la de su set base: no sirve
     $poderesDeCombate = fn ($pj) => $pj instanceof \App\Models\Personaje
         ? ($pj->postDeCombate()?->poderes ?? collect())
         : ($pj?->poderes ?? collect());
 
-    $poderesPersonaje = collect($postPjRep?->poderes ?? $poderesDeCombate($personaje));
+    $poderesPersonaje = collect($poderesRepPj ?? $poderesDeCombate($personaje));
     $poderPrincipalPersonaje = $poderesPersonaje->first()->nombre ?? '';
 
     $nombreEnemigo = $enemigo->nombre ?? $enemigo->titulo ?? 'Enemigo';
-    $poderesEnemigo = collect($postEnRep?->poderes ?? $poderesDeCombate($enemigo));
+    $poderesEnemigo = collect($poderesRepEn ?? $poderesDeCombate($enemigo));
     $poderPrincipalEnemigo = $poderesEnemigo->first()->nombre ?? '';
 
     // ANULACIÓN DE PODER: los poderes que cada uno no pudo usar porque el rival se los anuló (ver App\Support\AnulacionPoder)
@@ -221,7 +221,7 @@
 {{-- Anulación de poder --}}
 @foreach ([[$nombrePersonajeUsuario, $nombreEnemigo, $anuladosEnemigo], [$nombreEnemigo, $nombrePersonajeUsuario, $anuladosPersonaje]] as [$quienAnula, $anulado, $poderesAnuladosVista])
   @if ($poderesAnuladosVista)
-    <div class="flex flex-col justify-center items-center gap-1 mb-4 px-4 py-2 border border-gray-700 bg-gray-800 bg-opacity-20 rounded-lg text-center">
+    <div class="flex flex-col justify-center items-center gap-1 mb-4 px-4 py-2 metal-caja rounded-lg text-center">
       <span class="font-bold"><span class="text-yellow-400">{{ $quienAnula }}</span> <span class="text-white">anuló los poderes de</span> <span class="text-yellow-400">{{ $anulado }}</span></span>
       <span class="text-xs text-gray-400">{{ implode(' · ', $poderesAnuladosVista) }}</span>
     </div>
@@ -234,14 +234,14 @@
 @endphp
 
 @if($poderesPersonaje->contains(fn($p) => strtoupper($p->nombre) === 'COMBO VELOZ'))
-    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 border border-gray-700 bg-gray-800 bg-opacity-20 rounded-lg">
+    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 metal-caja rounded-lg">
         <span class="text-yellow-400 font-semibold">{{ $nombrePersonajeUsuario }}</span>
         <span class="text-white font-bold">Realiza un combo veloz!</span>
     </div>
 @endif
 
 @if($poderesEnemigo->contains(fn($p) => strtoupper($p->nombre) === 'COMBO VELOZ'))
-    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 border border-gray-700 bg-gray-800 bg-opacity-20 rounded-lg">
+    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 metal-caja rounded-lg">
         <span class="text-yellow-400 font-semibold">{{ $nombreEnemigo }}</span>
         <span class="text-white font-bold">Realiza un combo veloz!</span>
     </div>
@@ -249,7 +249,7 @@
 
 {{-- Para el personaje --}}
 @if($poderesPersonaje->contains(fn($p) => strtoupper($p->nombre) === 'CONTROL CLIMATICO'))
-    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 border  border-gray-700 bg-gray-800 bg-opacity-20 rounded-lg">
+    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 metal-caja rounded-lg">
         <span class="text-yellow-400 font-semibold">{{ $nombrePersonajeUsuario }}</span>
         <span class="text-white font-bold">Realiza control climático en la zona!</span>
     </div>
@@ -257,7 +257,7 @@
 
 {{-- Para el enemigo --}}
 @if($poderesEnemigo->contains(fn($p) => strtoupper($p->nombre) === 'CONTROL CLIMATICO'))
-    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 border border-gray-700 bg-gray-800 bg-opacity-20 rounded-lg">
+    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 metal-caja rounded-lg">
         <span class="text-yellow-400 font-semibold">{{ $nombreEnemigo }}</span>
         <span class="text-white font-bold">Realiza Control Climático en la Zona!</span>
     </div>
@@ -265,7 +265,7 @@
 
 {{-- Para el personaje --}}
 @if($poderesPersonaje->contains(fn($p) => strtoupper($p->nombre) === 'ENEMISTAD'))
-    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 border border-gray-700 bg-gray-800 bg-opacity-20 rounded-lg">
+    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 metal-caja rounded-lg">
         <span class="text-yellow-400 font-semibold">{{ $nombrePersonajeUsuario }}</span>
         <span class="text-white font-bold">odia a <span class="text-yellow-400">{{ $nombreEnemigo }}</span></span>
     </div>
@@ -273,7 +273,7 @@
 
 {{-- Para el enemigo --}}
 @if($poderesEnemigo->contains(fn($p) => strtoupper($p->nombre) === 'ENEMISTAD'))
-    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 border border-gray-700 bg-gray-800 bg-opacity-20 rounded-lg">
+    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 metal-caja rounded-lg">
         <span class="text-yellow-400 font-semibold">{{ $nombreEnemigo }}</span>
         <span class="text-white font-bold">odia a <span class="text-yellow-400">{{ $nombrePersonajeUsuario }}</span></span>
     </div>
@@ -281,7 +281,7 @@
 
 {{-- Para el personaje --}}
 @if($poderesPersonaje->contains(fn($p) => strtoupper($p->nombre) === 'SUPER SENTIDOS'))
-    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 border  border-gray-700 bg-gray-800 bg-opacity-20 rounded-lg">
+    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 metal-caja rounded-lg">
         <span class="text-yellow-400 font-semibold">{{ $nombrePersonajeUsuario }}</span>
         <span class="text-white font-bold">Tiene Super Sentidos</span>
     </div>
@@ -289,7 +289,7 @@
 
 {{-- Para el enemigo --}}
 @if($poderesEnemigo->contains(fn($p) => strtoupper($p->nombre) === 'SUPER SENTIDOS'))
-    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 border border-gray-700 bg-gray-800 bg-opacity-20 rounded-lg">
+    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 metal-caja rounded-lg">
         <span class="text-yellow-400 font-semibold">{{ $nombreEnemigo }}</span>
         <span class="text-white font-bold">Tiene Super Sentidos</span>
     </div>
@@ -297,7 +297,7 @@
 
 {{-- Para el personaje --}}
 @if($poderActivoFrenesiPersonaje)
-    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 border border-gray-700 bg-gray-800 bg-opacity-20 rounded-lg">
+    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 metal-caja rounded-lg">
         <span class="text-yellow-400 font-semibold">{{ $nombrePersonajeUsuario }}</span>
         <span class="text-white font-bold">entra en <span class="text-white">Frenesí</span>!</span>
     </div>
@@ -305,7 +305,7 @@
 
 {{-- Para el enemigo --}}
 @if($poderActivoFrenesiEnemigo)
-    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 border border-gray-700 bg-gray-800 bg-opacity-20 rounded-lg">
+    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 metal-caja rounded-lg">
         <span class="text-yellow-400 font-semibold">{{ $nombreEnemigo }}</span>
         <span class="text-white font-bold">entra en <span class="text-white">Frenesí</span>!</span>
     </div>
@@ -313,7 +313,7 @@
 
 {{-- Para el personaje --}}
 @if($poderActivoFuriaCiegaPersonaje)
-    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 border border-gray-700 bg-gray-800 bg-opacity-20 rounded-lg">
+    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 metal-caja rounded-lg">
         <span class="text-yellow-400 font-semibold">{{ $nombrePersonajeUsuario }}</span>
         <span class="text-white font-bold">entra en <span class="text-white">Furia Ciega</span>!</span>
     </div>
@@ -321,14 +321,14 @@
 
 {{-- Para el enemigo --}}
 @if($poderActivoFuriaCiegaEnemigo)
-    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 border border-gray-700 bg-gray-800 bg-opacity-20 rounded-lg">
+    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 metal-caja rounded-lg">
         <span class="text-yellow-400 font-semibold">{{ $nombreEnemigo }}</span>
         <span class="text-white font-bold">entra en <span class="text-white">Furia Ciega</span>!</span>
     </div>
 @endif
 
 @if($poderActivoTrancePersonaje)
-    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 border border-gray-700 bg-gray-800 bg-opacity-20 rounded-lg">
+    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 metal-caja rounded-lg">
         <span class="text-yellow-400 font-semibold">{{ $nombrePersonajeUsuario }}</span>
         <span class="text-white font-bold">entra en <span class="text-white">Trance</span>!</span>
     </div>
@@ -336,7 +336,7 @@
 
 {{-- Para el enemigo --}}
 @if($poderActivoTranceEnemigo)
-    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 border border-gray-700 bg-gray-800 bg-opacity-20 rounded-lg">
+    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 metal-caja rounded-lg">
         <span class="text-yellow-400 font-semibold">{{ $nombreEnemigo }}</span>
         <span class="text-white font-bold">entra en <span class="text-white">Trance</span>!</span>
     </div>
@@ -344,7 +344,7 @@
 
 {{-- Para el personaje --}}
 @if($poderActivoSuperNovaPersonaje)
-    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 border border-gray-700 bg-gray-800 bg-opacity-20 rounded-lg">
+    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 metal-caja rounded-lg">
         <span class="text-yellow-400 font-semibold">{{ $nombrePersonajeUsuario }}</span>
         <span class="text-white font-bold">entró en <span class="text-white">Super Nova</span>!</span>
     </div>
@@ -352,7 +352,7 @@
 
 {{-- Para el enemigo --}}
 @if($poderActivoSuperNovaEnemigo)
-    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 border border-gray-700 bg-gray-800 bg-opacity-20 rounded-lg">
+    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 metal-caja rounded-lg">
         <span class="text-yellow-400 font-semibold">{{ $nombreEnemigo }}</span>
         <span class="text-white font-bold">entró en <span class="text-white">Super Nova</span>!</span>
     </div>
@@ -360,7 +360,7 @@
 
 {{-- Para el personaje --}}
 @if($poderActivoSuperCargaPersonaje)
-    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 border border-gray-700 bg-gray-800 bg-opacity-20 rounded-lg">
+    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 metal-caja rounded-lg">
         <span class="text-yellow-400 font-semibold">{{ $nombrePersonajeUsuario }}</span>
         <span class="text-white font-bold">entra en <span class="text-white">Super Carga</span>!</span>
     </div>
@@ -368,7 +368,7 @@
 
 {{-- Para el enemigo --}}
 @if($poderActivoSuperCargaEnemigo)
-    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 border border-gray-700 bg-gray-800 bg-opacity-20 rounded-lg">
+    <div class="flex justify-center items-center gap-2 mb-4 px-4 py-2 metal-caja rounded-lg">
         <span class="text-yellow-400 font-semibold">{{ $nombreEnemigo }}</span>
         <span class="text-white font-bold">entra en <span class="text-white">Super Carga</span>!</span>
     </div>
@@ -734,7 +734,7 @@
 
 
       <div class="mt-6 max-w-md w-full mx-auto text-white font-semibold text-lg">
-        <div class="bg-gradient-to-b from-[#1c2533] to-[#0a0e14] border border-black p-4 rounded-xl mb-8 text-center space-y-2 shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000,0_6px_10px_rgba(0,0,0,0.6)]">
+        <div class="metal-panel p-4 rounded-xl mb-8 text-center space-y-2">
 
           {{-- Mostrar daño extra causado por poderes --}}
           @if($danioPoderesEnemigo > 0 || $danioPoderesPersonaje > 0)
@@ -844,7 +844,7 @@
 
           {{-- Recompensas solo si gana --}}
           @if($danioTotalPersonaje > $danioTotalEnemigo)
-          <div class="mt-4 p-3 rounded-lg border border-black bg-gradient-to-b from-[#2f5470] to-[#0a1a26] shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_6px_rgba(0,0,0,0.6)] space-y-1">
+          <div class="metal-etiqueta mt-4 p-3 rounded-lg bg-gradient-to-b from-[#2f5470] to-[#0a1a26] space-y-1">
           <p>
             <span class="font-bold">{{ $personaje->nombre }}</span> ha recibido:
           </p>
@@ -860,13 +860,30 @@
             <span style="color:#ffd700">{{ number_format($recompensas['oro'] ?? 0) }}</span>
             <span class="text-white">monedas de oro.</span>
           </p>
+          @if (! empty($recompensas['forja']))
+          <p class="text-xs font-bold text-green-400">Rival +{{ $recompensas['forja'] }}: {{ \App\Support\PoderRival::textoPremio($recompensas['forja']) }}</p>
+          @endif
           @if(!empty($recompensas['diamante']))
           <p class="text-xl font-semibold flex items-center justify-center gap-2">
             <img src="{{ asset('images/diamante.png') }}" alt="Esmeraldas" class="w-6 h-6">
             <span class="num-esmeralda">{{ number_format($recompensas['diamante'] ?? 0) }}</span>
             <span class="text-white">esmeraldas.</span>
           </p>
-        
+          @endif
+          {{-- Gemas de la Herrería (App\Support\Gemas) --}}
+          @foreach ($recompensas['gemas'] ?? [] as $tipoGema => $cantidadGema)
+          <p class="text-lg font-semibold flex items-center justify-center gap-2">
+            <x-gema :tipo="$tipoGema" class="!w-8 !h-8" />
+            <span class="{{ \App\Support\Gemas::TIPOS[$tipoGema]['texto'] }}">+{{ number_format($cantidadGema, 0, ',', '.') }}</span>
+            <span class="text-white">{{ \App\Support\Gemas::TIPOS[$tipoGema]['nombre'] }}</span>
+          </p>
+          @endforeach
+          @if (! empty($recompensas['pase']))
+          <p class="text-sm font-semibold flex items-center justify-center gap-2">
+            <x-icono-seccion nombre="pase" class="!w-6 !h-6" />
+            <span class="text-yellow-300">+{{ $recompensas['pase'] }}</span>
+            <span class="text-white">puntos del Pase</span>
+          </p>
           @endif
           </div>
          
@@ -919,7 +936,7 @@
       {{-- Escena final. Si el gif del ganador y el del perdedor son muy anchos (ej. alas o capa) y se pisan en el medio
            (pasa en el celular, con la escena angosta), se achican los dos lo justo para que cada uno quede en su lado --}}
       <div
-        class="relative border-y-2 sm:border-2 border-gray-900 sm:rounded-xl shadow-lg overflow-hidden select-none w-full sm:max-w-[650px] min-h-[300px] sm:min-h-[240px] pt-6"
+        class="metal-marco metal-ancho relative sm:rounded-xl overflow-hidden select-none w-full sm:max-w-[650px] min-h-[300px] sm:min-h-[240px] pt-6"
         x-data="{
           // Columnas con dibujo del primer cuadro del gif [primera, última] (muchos gifs tienen espacio vacío a un costado)
           bordes(img) {
@@ -1087,23 +1104,25 @@
 
     {{-- DROP solo si gana y hay drop --}}
     @if($danioTotalPersonaje > $danioTotalEnemigo && isset($recompensas['drop']) && $recompensas['drop'])
-  <div class=" -top-4 w-fit min-w-[150px] mt-2 bg-gradient-to-b from-[#1c2533] to-[#0a0e14] border border-black rounded-xl shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000,0_6px_10px_rgba(0,0,0,0.6)] px-3 pt-2 pb-10 flex flex-col items-center text-center text-yellow-100 relative text-sm leading-tight space-y-1">
+  <div class="metal-panel -top-4 w-fit min-w-[150px] mt-2 rounded-xl px-3 pt-2 pb-10 flex flex-col items-center text-center text-yellow-100 relative text-sm leading-tight space-y-1">
   <div class="font-bold">Obtuviste</div>
   {{-- Partes de set con el color de su ranura (Equipo índigo, Entrenamiento verde, Accesorio rosa); lo demás, dorado --}}
   @php
     [$bordeDrop, $textoDrop] = [
       'equipo' => ['border-indigo-500', 'text-indigo-400'],
-      'entrenamiento' => ['border-green-500', 'text-green-400'],
+      'entrenamiento' => ['border-yellow-400', 'text-yellow-300'],
       'accesorio' => ['border-pink-500', 'text-pink-400'],
     ][$recompensas['drop']['tipo'] ?? ''] ?? ['border-yellow-300', null];
   @endphp
 
   <div class="flex justify-center">
-    <img src="{{ $recompensas['drop']['tipo'] === 'pocion' 
+    <x-marco-parte :tipo="$recompensas['drop']['tipo']" :nivel="$recompensas['drop']['nivel'] ?? null" vitrina class="w-28 h-28 my-2">
+        <img src="{{ $recompensas['drop']['tipo'] === 'pocion' 
         ? asset('images/' . $recompensas['drop']['imagen']) 
         : Storage::url('posts/' . $recompensas['drop']['imagen']) }}"
       alt="{{ $recompensas['drop']['nombre'] ?? 'Objeto' }}"
       class="w-28 h-28 object-cover rounded-md border-2 {{ $bordeDrop }} shadow-[0_0_0_1px_#000,0_3px_0_#000,0_4px_8px_rgba(0,0,0,0.7)]" />
+    </x-marco-parte>
   </div>
 
   {{-- Mostrar tipo + nombre en una sola línea --}}
@@ -1136,7 +1155,7 @@
   <ul class="text-yellow-200 text-xs flex flex-wrap justify-center gap-1">
     @foreach($recompensas['drop']['stats'] as $stat => $value)
     @if($value)
-    <li class="capitalize px-2 py-0.5 mt-1 rounded whitespace-nowrap border border-black bg-gradient-to-b from-[#2f5470] to-[#0a1a26] shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_2px_0_#000]">
+    <li class="metal-etiqueta capitalize px-2 py-0.5 mt-1 rounded whitespace-nowrap bg-gradient-to-b from-[#2f5470] to-[#0a1a26]">
       {{ str_replace('_', ' ', $stat) }} +{{ $value }}
     </li>
     @endif
@@ -1150,14 +1169,14 @@
 
     {{-- Nivel --}}
     @if(isset($recompensas['drop']['nivel']))
-    <span class="px-1.5 py-0.5 rounded text-white font-semibold border border-black bg-gradient-to-b from-[#2f5470] to-[#0a1a26] shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_2px_0_#000]">
+    <span class="metal-etiqueta px-1.5 py-0.5 rounded text-white font-semibold bg-gradient-to-b from-[#2f5470] to-[#0a1a26]">
       Nivel {{ $recompensas['drop']['nivel'] }}
     </span>
     @endif
 
     {{-- Requisitos si existen --}}
     @if(!empty($recompensas['drop']['requisitos']) && is_array($recompensas['drop']['requisitos']))
-    <span class="px-1.5 py-0.5 rounded text-white font-semibold border border-black bg-gradient-to-b from-[#2f5470] to-[#0a1a26] shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_2px_0_#000]">
+    <span class="metal-etiqueta px-1.5 py-0.5 rounded text-white font-semibold bg-gradient-to-b from-[#2f5470] to-[#0a1a26]">
       @foreach($recompensas['drop']['requisitos'] as $stat => $valor)
       @if($valor > 0)
       {{ ucfirst($stat) }} {{ $valor }}
@@ -1178,8 +1197,7 @@
   @if (! empty($idPeleaCompartir))
     <div class="flex justify-center mt-4 mb-2">
       <button type="button" wire:click="compartirPelea({{ $idPeleaCompartir }})" @click.stop wire:loading.attr="disabled" title="Compartir en el chat"
-        class="px-4 py-1.5 rounded-lg border border-black text-white text-sm font-bold bg-gradient-to-b from-[#2f5470] to-[#0a1a26]
-               shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-none transition-all duration-100 disabled:opacity-50">
+        class="metal-boton px-4 py-1.5 rounded-lg text-white text-sm font-bold bg-gradient-to-b from-[#2f5470] to-[#0a1a26] disabled:opacity-50">
         💬 Compartir en el chat
       </button>
     </div>

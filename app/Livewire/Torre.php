@@ -95,7 +95,7 @@ class Torre extends Component
         }
         if ($personaje->fin_exploracion && now()->lt($personaje->fin_exploracion)) {
             return $personaje->exploracion_duracion > 0
-                ? 'Estás explorando. Terminá la exploración antes de pelear.'
+                ? 'Estás de expedición. Terminá la expedición antes de pelear.'
                 : 'Te estás recuperando. Esperá para pelear.';
         }
         if ($personaje->enemigo_actual_id || (session('combate_activo') === true && session()->has('enemigo'))) {
@@ -118,18 +118,27 @@ class Torre extends Component
         // Pisos que se ven: unos cuantos superados abajo, el actual y los próximos arriba (bloqueados)
         $desde = max(1, $actual - 3);
         $hasta = min($total, $actual + 6);
-        $pisos = TorrePiso::with('rival.poderes')->whereBetween('piso', [$desde, $hasta])->orderByDesc('piso')->get();
+        $pisos = TorrePiso::with('rival.poderesRival')->whereBetween('piso', [$desde, $hasta])->orderByDesc('piso')->get();
 
-        $pisoModal = $this->rivalModalId ? TorrePiso::with('rival.poderes')->where('piso', $this->rivalModalId)->first() : null;
+        $pisoModal = $this->rivalModalId ? TorrePiso::with('rival.poderesRival')->where('piso', $this->rivalModalId)->first() : null;
+
+        // Con qué + sale el rival de un piso y los stats con los que pelea
+        $datosRival = function (TorrePiso $piso) use ($personaje) {
+            if (! $piso->rival) {
+                return ['forja' => null, 'stats' => []];
+            }
+            $nivelVuelta = Explorar::nivelRivalVuelta((int) $personaje->torre_vuelta, (int) $piso->piso);
+            $forja = $piso->forjaRival($personaje, $nivelVuelta ?? (int) $piso->rival->nivel);
+            return ['forja' => $forja, 'stats' => Explorar::statsRivalMisionTorre($piso->rival, 'torre', $forja, 1.0, $nivelVuelta)];
+        };
 
         return view('livewire.torre', [
             'rivalModal'      => $pisoModal?->rival,
             'escenarioModal'  => $pisoModal?->escenario,
-            'statsRivalModal' => $pisoModal?->rival
-                ? ((int) $personaje->torre_vuelta > 0
-                    ? \App\Support\PoderesStats::aplicar(Explorar::statsRivalVuelta($pisoModal->rival, Explorar::nivelRivalVuelta((int) $personaje->torre_vuelta, $pisoModal->piso)), $pisoModal->rival->poderes)
-                    : Explorar::statsRivalMisionTorre($pisoModal->rival))
-                : [],
+            'nivelRivalModal' => $pisoModal ? Explorar::nivelRivalVuelta((int) $personaje->torre_vuelta, (int) $pisoModal->piso) : null,
+            'forjaRivalModal' => $pisoModal ? $datosRival($pisoModal)['forja'] : null,
+            'statsRivalModal' => $pisoModal ? $datosRival($pisoModal)['stats'] : [],
+            'datosRivales'    => $pisos->where('piso', '<=', $actual)->mapWithKeys(fn ($p) => [$p->piso => $datosRival($p)]),
             'vuelta'          => (int) $personaje->torre_vuelta + 1,
             'personaje'    => $personaje,
             'pisos'        => $pisos,

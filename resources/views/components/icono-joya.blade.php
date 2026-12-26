@@ -24,13 +24,13 @@
       x-on:mouseenter="abrir()" x-on:mouseleave="ver = false" x-on:focus="abrir()" x-on:blur="ver = false"
       x-on:scroll.window.capture="ver = false">
     <img src="{{ asset('storage/posts/' . $joya->imagen) }}" alt="{{ $joya->nombre }}"
-         class="{{ $tam }} shrink-0 object-contain drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)] transition-transform group-hover:scale-110">
+         class="{{ $tam }} shrink-0 object-contain transition-transform group-hover:scale-110 {{ \App\Support\Herreria::brillo((int) $joya->forja) ?: '[--aura:transparent]' }}"
+         style="filter: drop-shadow(0 2px 2px rgba(0,0,0,.8)) drop-shadow(0 0 5px var(--aura))">
     {{-- Tooltip --}}
     <template x-teleport="body">
     <span x-init="tip = $el" x-show="ver" x-cloak :class="listo ? 'opacity-100' : 'opacity-0'" :style="`left:${x}px;top:${y}px`"
-          class="pointer-events-none fixed z-[9999] w-40 rounded border border-black bg-gradient-to-b from-gray-800 to-black px-2 py-1 text-center text-[11px] leading-snug text-white normal-case not-italic font-normal
-                 shadow-[inset_1px_1px_0_rgba(255,255,255,0.2),0_3px_0_#000]">
-        <b class="block text-amber-300">💍 {{ $joya->nombre }}</b>
+          class="metal-etiqueta pointer-events-none fixed z-[9999] w-40 rounded bg-gradient-to-b from-gray-800 to-black px-2 py-1 text-center text-[11px] leading-snug text-white normal-case not-italic font-normal">
+        <b class="block text-amber-300">💍 {{ $joya->nombre }}{{ $joya->forja > 0 ? ' +' . $joya->forja : '' }}</b>
         @foreach ($statsJoya as $stat => $valor)
             <span class="text-emerald-300 font-bold">{{ $abrevJoya[$stat] ?? strtoupper(substr($stat, 0, 3)) }} +{{ $valor }}</span>@if (! $loop->last) · @endif
         @endforeach

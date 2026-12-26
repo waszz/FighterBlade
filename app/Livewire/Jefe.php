@@ -125,7 +125,7 @@ class Jefe extends Component
         }
         if ($personaje->fin_exploracion && now()->lt($personaje->fin_exploracion)) {
             return $personaje->exploracion_duracion > 0
-                ? 'Estás explorando. Terminá la exploración primero.'
+                ? 'Estás de expedición. Terminá la expedición primero.'
                 : 'Te estás recuperando. Esperá un momento.';
         }
         if ($personaje->enemigo_actual_id || $personaje->enemigo_actual_personaje_id || $personaje->mision_activa_id || $personaje->torre_piso_activo
@@ -150,7 +150,8 @@ class Jefe extends Component
             'jefe'        => $jefe,
             'intento'     => $intento,
             'enSuCiudad'  => $jefe && (int) $personaje->ciudad_id === (int) $jefe->ciudad_id,
-            'statsJefe'   => $jefe ? \App\Support\PoderesStats::aplicar($jefe->statsPara((int) $personaje->nivel), $jefe->post->poderes) : [],
+            'forjaJefe'   => $jefe?->forjaRival((int) $personaje->nivel),
+            'statsJefe'   => $jefe ? \App\Support\PoderesStats::aplicar($jefe->statsPara((int) $personaje->nivel), \App\Support\PoderRival::poderes($jefe->post, (int) $personaje->nivel)) : [],
             'proximo'     => JefeSemanal::proximoCambio(),
         ]);
     }

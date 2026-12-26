@@ -10,7 +10,7 @@ use Livewire\Attributes\Renderless;
 use Livewire\Component;
 
 // Ruleta del casino: cuesta solo oro, no usa vidas y se juega sin límite.
-// Premios: una poción normal al azar, la Poción de Oro, 3 Pociones de Esmeraldas o x20 del oro apostado (o nada)
+// Premios: una poción normal al azar, la Poción de Oro, 3 Pociones de Esmeraldas, 2 gemas o x20 del oro apostado (o nada)
 class CasinoRuleta extends Component
 {
     public $personajeId;
@@ -18,25 +18,16 @@ class CasinoRuleta extends Component
     const COSTO = 1000;              // oro por giro
     const MULTIPLICADOR_ORO = 20;    // premio de oro: COSTO × esto
     const POCIONES_ESMERALDA = 3;
+    const GEMAS = 2;                 // de un tipo al azar
 
     // Premios: peso = chance en % (suman 100). casillas = cuántas porciones de la ruleta ocupa (solo se ve)
     const PREMIOS = [
-        'nada'       => ['nombre' => 'Nada',                      'peso' => 60, 'casillas' => 5, 'imagen' => null,                        'color' => '#1f2937'],
-        'pocion'     => ['nombre' => 'Poción normal',             'peso' => 24, 'casillas' => 3, 'imagen' => 'images/pocion-ataque.png',   'color' => '#7c3aed'],
-        'pocion_oro' => ['nombre' => 'Poción de Oro',             'peso' => 12, 'casillas' => 2, 'imagen' => 'images/pocion-oro.png',      'color' => '#b45309'],
-        'esmeraldas' => ['nombre' => '3 Pociones de Esmeraldas',  'peso' => 2,  'casillas' => 1, 'imagen' => 'images/pocion-diamantes.png', 'color' => '#047857'],
-        'oro_x20'    => ['nombre' => 'x20 de oro',                'peso' => 2,  'casillas' => 1, 'imagen' => 'images/oro.png',             'color' => '#ca8a04'],
-    ];
-
-    // Pociones normales (×1.5 de un stat y la de recuperación)
-    const POCIONES_NORMALES = [
-        ['Poción de Defensa', 'defensa', 1.5, 'pocion-defensa.png', 'Multiplica la defensa por 1.5'],
-        ['Poción de Ataque', 'ataque', 1.5, 'pocion-ataque.png', 'Multiplica el ataque por 1.5'],
-        ['Poción de Energía', 'energia', 1.5, 'pocion-energia.png', 'Multiplica la Energia por 1.5'],
-        ['Poción de Velocidad', 'velocidad', 1.5, 'pocion-velocidad.png', 'Multiplica la velocidad por 1.5'],
-        ['Poción de Fuerza', 'fuerza', 1.5, 'pocion-fuerza.png', 'Multiplica la fuerza por 1.5'],
-        ['Poción de Resistencia', 'resistencia', 1.5, 'pocion-resistencia.png', 'Multiplica la Resistencia por 1.5'],
-        ['Poción de Recuperacion', 'recuperacion', 15, 'pocion-recuperacion.png', 'Recuperación de 15 segundos'],
+        'nada'       => ['nombre' => 'Nada',                      'peso' => 53, 'casillas' => 4, 'imagen' => 'images/casino/nada.png',             'color' => '#1f2937'],
+        'pocion'     => ['nombre' => 'Poción normal',             'peso' => 24, 'casillas' => 3, 'imagen' => 'images/pocion-poder-comun.png', 'color' => '#7c3aed'],
+        'pocion_oro' => ['nombre' => 'Poción de Oro',             'peso' => 12, 'casillas' => 2, 'imagen' => 'images/pocion-oro.png',       'color' => '#b45309'],
+        'gemas'      => ['nombre' => '2 gemas de Herrería',       'peso' => 8,  'casillas' => 1, 'imagen' => 'images/iconos/gema-equipo.png', 'color' => '#0369a1'],
+        'esmeraldas' => ['nombre' => '3 Pociones de Esmeraldas',  'peso' => 1,  'casillas' => 1, 'imagen' => 'images/pocion-diamantes.png', 'color' => '#047857'],
+        'oro_x20'    => ['nombre' => 'x20 de oro',                'peso' => 2,  'casillas' => 1, 'imagen' => 'images/oro.png',              'color' => '#ca8a04'],
     ];
 
     public function mount($personaje)
@@ -47,7 +38,7 @@ class CasinoRuleta extends Component
     // Orden de las porciones de la ruleta (intercaladas para que los premios queden repartidos)
     public static function casillas(): array
     {
-        return ['nada', 'pocion', 'nada', 'pocion_oro', 'nada', 'oro_x20', 'pocion', 'nada', 'pocion_oro', 'nada', 'esmeraldas', 'pocion'];
+        return ['nada', 'pocion', 'gemas', 'pocion_oro', 'nada', 'oro_x20', 'pocion', 'nada', 'pocion_oro', 'nada', 'esmeraldas', 'pocion'];
     }
 
     #[Renderless]
@@ -75,15 +66,24 @@ class CasinoRuleta extends Component
 
             switch ($premio) {
                 case 'pocion':
-                    [$nombre, $afecta, $multiplicador, $img, $descripcion] = self::POCIONES_NORMALES[array_rand(self::POCIONES_NORMALES)];
-                    $this->darPocion($personaje, $nombre, $afecta, $multiplicador, $img, $descripcion);
-                    $texto = '¡Ganaste una ' . $nombre . '!';
-                    $imagen = 'images/' . $img;
+                    // 6 de 7 una de Poder (común, rara o legendaria) y 1 de 7 la de Recuperación
+                    $p = random_int(1, 7) <= 6
+                        ? \App\Support\PocionPoder::alAzar()
+                        : ['nombre' => 'Poción de Recuperacion', 'afecta' => 'recuperacion', 'multiplicador' => 15, 'imagen' => 'pocion-recuperacion.png', 'descripcion' => 'Recuperación de 15 segundos'];
+                    $this->darPocion($personaje, $p['nombre'], $p['afecta'], $p['multiplicador'], $p['imagen'], $p['descripcion']);
+                    $texto = '¡Ganaste una ' . $p['nombre'] . '!';
+                    $imagen = 'images/' . $p['imagen'];
                     break;
                 case 'pocion_oro':
                     $this->darPocion($personaje, 'Poción de Oro', 'oro', 2, 'pocion-oro.png', 'Duplica el oro de la próxima victoria');
                     $texto = '¡Ganaste una Poción de Oro!';
                     $imagen = 'images/pocion-oro.png';
+                    break;
+                case 'gemas':
+                    $tipo = array_rand(\App\Support\Gemas::TIPOS);
+                    \App\Support\Gemas::dar($personaje, [$tipo => self::GEMAS]);
+                    $texto = '¡Ganaste ' . self::GEMAS . ' ' . str_replace('Gema ', 'gemas ', \App\Support\Gemas::TIPOS[$tipo]['nombre']) . '!';
+                    $imagen = 'images/iconos/' . \App\Support\Gemas::TIPOS[$tipo]['imagen'] . '.png';
                     break;
                 case 'esmeraldas':
                     for ($i = 0; $i < self::POCIONES_ESMERALDA; $i++) {

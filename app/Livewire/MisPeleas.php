@@ -128,27 +128,8 @@ public function verDetalle($id)
         $personaje = $this->peleaSeleccionada->personaje;
         $enemigo = $this->peleaSeleccionada->enemigo;
 
-        // Inicializar poderes vacío
-        $poderes = collect();
-
-        // Verificar que las 3 partes estén equipadas y tengan el mismo origen_post_id
-        if (
-            $personaje->equipo && $personaje->entrenamiento && $personaje->accesorio &&
-            $personaje->equipo->origen_post_id === $personaje->entrenamiento->origen_post_id &&
-            $personaje->equipo->origen_post_id === $personaje->accesorio->origen_post_id
-        ) {
-            $postEquipado = \App\Models\Post::find($personaje->equipo->origen_post_id);
-            if ($postEquipado && $postEquipado->poderes) {
-                $poderes = collect($postEquipado->poderes)
-                    ->map(fn($p) => (object)['nombre' => strtoupper($p['nombre'] ?? '')]);
-            }
-        }
-
-        // Si no tiene las 3 partes iguales o no hay poderes en el post equipado, usar poderes base del personaje
-        if ($poderes->isEmpty() && $personaje->post?->poderes) {
-            $poderes = collect($personaje->post->poderes)
-                ->map(fn($p) => (object)['nombre' => strtoupper($p['nombre'] ?? '')]);
-        }
+        $poderes = collect($personaje->postDeCombate()?->poderes)
+            ->map(fn($p) => (object)['nombre' => strtoupper($p['nombre'] ?? '')]);
 
         $this->poderesPersonaje = $poderes;
         $this->poderPrincipalPersonaje = $poderes->first()->nombre ?? null;

@@ -14,8 +14,8 @@ class RecompensasTorre
 {
     const MULTIPLICADOR_EXP = 2;
 
-    // Oro de cada piso: nivel del piso × esto (el piso 1, nivel 5, da 100; el último, nivel 100, da 2.000)
-    const ORO_POR_NIVEL = 20;
+    // Oro de cada piso: nivel del piso × esto (el piso 1, nivel 5, da 35; el último, nivel 100, da 700)
+    const ORO_POR_NIVEL = 7;
 
     public static function oro(int $nivel): int
     {
@@ -24,10 +24,9 @@ class RecompensasTorre
     // Cada 10 niveles cae un cofre o una joya (Torre y Misiones)
     const NIVELES_ESPECIALES = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
 
-    // Joya: 2 stats de ese nivel, que suman nivel × este valor (a nivel 10 ≈ 18, a nivel 100 ≈ 175)
+    // Joya: suma nivel × este valor de Poder de Batalla (a nivel 10 ≈ 18, a nivel 100 ≈ 175)
     const PUNTOS_JOYA_POR_NIVEL = 1.75;
     const NOMBRES_JOYA = ['Joya de Ámbar', 'Joya de Zafiro', 'Joya de Rubí', 'Joya de Amatista', 'Joya de Obsidiana', 'Joya de Esmeralda', 'Joya Sangrienta', 'Joya Maldita'];
-    const STATS = ['fuerza', 'resistencia', 'ataque', 'defensa', 'velocidad', 'energia'];
 
     // Contenido posible de un cofre (uno al azar)
     const POCIONES_COFRE = [
@@ -35,6 +34,14 @@ class RecompensasTorre
         'oro'      => ['nombre' => 'Poción de Oro',       'imagen' => 'pocion-oro.png',       'afecta' => 'oro',         'descripcion' => 'Duplica el oro de la próxima victoria'],
         'diamante' => ['nombre' => 'Poción de Esmeraldas', 'imagen' => 'pocion-diamantes.png', 'afecta' => 'diamante',    'descripcion' => 'Otorga 100 esmeraldas'],
     ];
+
+    // Cuando un cofre trae pociones, % de que sean de esmeraldas (si no, de oro)
+    const CHANCE_POCIONES_ESMERALDAS = 10;
+
+    private static function pocionesDeCofre(): string
+    {
+        return random_int(1, 100) <= self::CHANCE_POCIONES_ESMERALDAS ? 'diamante' : 'oro';
+    }
 
     public static function esNivelEspecial(int $nivel): bool
     {
@@ -71,11 +78,11 @@ class RecompensasTorre
         return random_int(0, 1) === 0 ? self::cofre($nivel) : self::joya($nivel);
     }
 
-    // Rareza de las joyas (anillos): cuántos stats trae y cuántos puntos (× los de una normal)
+    // Rareza de las joyas (anillos): cuánto poder da (× el de una normal)
     const RAREZAS_JOYA = [
-        'normal'     => ['nombre' => '',            'stats' => 2, 'puntos' => 1.0],
-        'rara'       => ['nombre' => ' Rara',       'stats' => 3, 'puntos' => 1.5],
-        'legendaria' => ['nombre' => ' Legendaria', 'stats' => 4, 'puntos' => 2.2],
+        'normal'     => ['nombre' => '',            'puntos' => 1.0],
+        'rara'       => ['nombre' => ' Rara',       'puntos' => 1.5],
+        'legendaria' => ['nombre' => ' Legendaria', 'puntos' => 2.2],
     ];
 
     public static function joya(int $nivel, string $rareza = 'normal'): array
@@ -85,22 +92,10 @@ class RecompensasTorre
         $i = min($escalon, count(self::NOMBRES_JOYA)) - 1;
         $total = (int) round($nivel * self::PUNTOS_JOYA_POR_NIVEL * $datosRareza['puntos']);
 
-        // Los puntos se reparten entre sus stats (al azar, más o menos parejo)
-        $elegidos = (array) array_rand(array_flip(self::STATS), $datosRareza['stats']);
-        shuffle($elegidos);
-        $pesos = array_map(fn () => random_int(40, 60), $elegidos);
-        $stats = array_fill_keys(self::STATS, 0);
-        $repartido = 0;
-        foreach ($elegidos as $k => $stat) {
-            $valor = $k === count($elegidos) - 1 ? $total - $repartido : (int) round($total * $pesos[$k] / array_sum($pesos));
-            $stats[$stat] = $valor;
-            $repartido += $valor;
-        }
-
         return [
             'tipo'        => 'joya',
             'nombre'      => self::NOMBRES_JOYA[$i] . $datosRareza['nombre'] . " (Nv $nivel)",
-            'stats'       => $stats,
+            'stats'       => ['poder' => $total],
             'imagen'      => 'torre/joya' . ($i + 1) . '.png',
             'nivel'       => $nivel,
             'requisitos'  => [],
@@ -124,7 +119,7 @@ class RecompensasTorre
             'requisitos'  => [],
             'origen_post_id' => null,
             'descripcion' => 'Abrilo desde el inventario pagando ' . number_format(self::costoAbrirCofre($nivel), 0, ',', '.') . ' de oro: '
-                . ($chanceSet ? "{$chanceSet}% de traer un set completo; si no, 3 pociones de oro o de esmeraldas." : '3 pociones de oro o de esmeraldas, o un set completo.'),
+                . ($chanceSet ? "{$chanceSet}% de traer un set completo; si no, 3 pociones de oro (rara vez, de esmeraldas)." : '3 pociones de oro (rara vez, de esmeraldas) o un set completo.'),
         ];
     }
 
@@ -212,8 +207,8 @@ class RecompensasTorre
             $bienvenida => 'set',
             // Cofre de la Mazmorra: su chance de set; si no, pociones de oro o de esmeraldas (las de drop ya no salen en cofres:
             // se compran en el mercado). Cofre común: 1 de 4 set, si no, pociones de oro o de esmeraldas
-            $chanceSet !== null => random_int(1, 100) <= $chanceSet ? 'set' : ['oro', 'diamante'][random_int(0, 1)],
-            default => random_int(1, 4) === 1 ? 'set' : ['oro', 'diamante'][random_int(0, 1)],
+            $chanceSet !== null => random_int(1, 100) <= $chanceSet ? 'set' : self::pocionesDeCofre(),
+            default => random_int(1, 4) === 1 ? 'set' : self::pocionesDeCofre(),
         };
 
         if ($opcion === 'set') {

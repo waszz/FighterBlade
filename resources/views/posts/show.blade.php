@@ -1,19 +1,8 @@
 <x-app-layout>
-   
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-          
-        </h2>
-    </x-slot>
-
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
-                <livewire:mostrar-post 
-                    :post="$post"
-                />
-            </div>
-        </div>
-    </div>
-
+    <x-admin :titulo="$post->titulo" icono="galeria">
+        @if (auth()->user()?->isAdmin())
+            <x-slot:acciones><a href="{{ route('posts.edit', $post->id) }}" class="boton-metal boton-azul">Editar</a></x-slot:acciones>
+        @endif
+        <livewire:mostrar-post :post="$post" />
+    </x-admin>
 </x-app-layout>

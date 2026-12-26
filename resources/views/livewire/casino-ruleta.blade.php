@@ -4,7 +4,7 @@
     $conica = collect($casillas)->map(fn ($c, $i) => $premios[$c]['color'] . ' ' . ($i * $grados) . 'deg ' . (($i + 1) * $grados) . 'deg')->join(', ');
 @endphp
 
-<div class="mt-6 rounded-xl border-4 border-yellow-600 bg-gradient-to-b from-[#3b0a0a] to-[#1a0505] p-3 shadow-[inset_0_0_14px_rgba(0,0,0,0.8),0_4px_0_#000,0_0_18px_rgba(234,179,8,0.25)]"
+<div class="mt-6 metal-etiqueta !border-[6px] rounded-xl border-yellow-600 bg-gradient-to-b from-[#3b0a0a] to-[#1a0505] p-3"
      x-data="{
         girando: false,
         angulo: 0,
@@ -50,16 +50,14 @@
                 {{-- Cada icono va al centro de su porción, cerca del borde --}}
                 <div class="absolute left-1/2 top-1/2 w-0 h-0" style="transform: rotate({{ $i * $grados + $grados / 2 }}deg)">
                     <div class="absolute w-10 -translate-x-1/2 flex flex-col items-center" style="top: -7.1rem">
-                        @if ($premio['imagen'])
-                            <img src="{{ asset($premio['imagen']) }}" alt="{{ $premio['nombre'] }}" class="w-7 h-7 sm:w-8 sm:h-8 max-w-none object-contain [filter:drop-shadow(0_1px_1px_#000)]">
+                            <img src="{{ asset($premio['imagen']) }}" alt="{{ $premio['nombre'] }}" class="icono-pixel w-8 h-8 max-w-none {{ $clave === 'nada' ? 'opacity-50' : '' }}">
                             @if ($clave === 'oro_x20')
                                 <span class="-mt-1 text-[10px] font-extrabold text-yellow-200 [text-shadow:1px_1px_0_#000]">x{{ $multiplicadorOro }}</span>
                             @elseif ($clave === 'esmeraldas')
                                 <span class="-mt-1 text-[10px] font-extrabold text-emerald-200 [text-shadow:1px_1px_0_#000]">x{{ $pocionesEsmeralda }}</span>
+                            @elseif ($clave === 'gemas')
+                                <span class="-mt-1 text-[10px] font-extrabold text-sky-200 [text-shadow:1px_1px_0_#000]">x{{ \App\Livewire\CasinoRuleta::GEMAS }}</span>
                             @endif
-                        @else
-                            <span class="text-lg text-gray-500 font-bold">✖</span>
-                        @endif
                     </div>
                 </div>
             @endforeach
@@ -67,7 +65,7 @@
 
         {{-- Centro --}}
         <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-14 h-14 rounded-full border-4 border-yellow-500 bg-gradient-to-b from-red-600 to-red-900 shadow-[0_3px_0_#000] flex items-center justify-center">
-            <img src="{{ asset('images/oro.png') }}" alt="" class="w-7 h-7">
+            <img src="{{ asset('images/oro.png') }}" alt="" class="icono-pixel w-8 h-8">
         </div>
     </div>
 
@@ -85,7 +83,7 @@
 
     {{-- Girar --}}
     <button type="button" @click="girar()" :disabled="girando"
-            class="mt-3 w-full py-2.5 rounded-lg border-2 border-yellow-200 bg-gradient-to-b from-yellow-300 to-orange-600 text-black text-lg font-extrabold tracking-widest shadow-[inset_0_2px_0_rgba(255,255,255,0.5),0_4px_0_#000] hover:brightness-110 active:translate-y-[4px] active:shadow-none transition-all disabled:opacity-60 disabled:active:translate-y-0 flex items-center justify-center gap-2">
+            class="metal-boton mt-3 w-full py-2.5 rounded-lg border-yellow-200 bg-gradient-to-b from-yellow-300 to-orange-600 text-black text-lg font-extrabold tracking-widest disabled:opacity-60 flex items-center justify-center gap-2">
         GIRAR · <img src="{{ asset('images/oro.png') }}" alt="Oro" class="h-5 w-5"> {{ number_format($costo, 0, ',', '.') }}
     </button>
 
@@ -94,7 +92,7 @@
         @foreach ($premios as $clave => $premio)
             @continue($clave === 'nada')
             <div class="flex items-center gap-1.5 rounded bg-black/50 px-2 py-1">
-                <img src="{{ asset($premio['imagen']) }}" alt="" class="w-5 h-5 object-contain">
+                <img src="{{ asset($premio['imagen']) }}" alt="" class="icono-pixel w-6 h-6">
                 <span class="flex-1 truncate text-gray-200">
                     @if ($clave === 'oro_x20') x{{ $multiplicadorOro }} de oro ({{ number_format($costo * $multiplicadorOro, 0, ',', '.') }})
                     @else {{ $premio['nombre'] }}
@@ -104,5 +102,5 @@
             </div>
         @endforeach
     </div>
-    <p class="mt-1 text-center text-[10px] text-gray-400">Poción normal: una de ataque, defensa, energía, fuerza, resistencia, velocidad o recuperación (al azar)</p>
+    <p class="mt-1 text-center text-[10px] text-gray-400">Poción normal: una de Poder (común, rara o legendaria) o la de Recuperación, al azar</p>
 </div>

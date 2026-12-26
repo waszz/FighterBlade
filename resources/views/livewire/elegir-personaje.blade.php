@@ -14,9 +14,9 @@
     </p>
 
     @php
-        $panel3d = 'bg-gradient-to-b from-[#1c2533] to-[#0a0e14] shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000,0_6px_10px_rgba(0,0,0,0.6)]';
-        $etiqueta3d = 'border border-black rounded bg-gradient-to-b from-[#2f5470] to-[#0a1a26] shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_2px_2px_rgba(0,0,0,0.6)]';
-        $botonElegir = 'uppercase font-bold text-black rounded border border-black bg-gradient-to-b from-yellow-300 to-yellow-600 shadow-[inset_1px_1px_0_rgba(255,255,255,0.5),inset_-1px_-1px_0_rgba(0,0,0,0.4),0_3px_0_#000] hover:brightness-110 active:translate-y-[3px] active:shadow-none transition-all';
+        $panel3d = 'metal-panel';
+        $etiqueta3d = 'metal-etiqueta rounded bg-gradient-to-b from-[#2f5470] to-[#0a1a26]';
+        $botonElegir = 'metal-boton uppercase font-bold text-black rounded bg-gradient-to-b from-yellow-300 to-yellow-600';
         $colorTipo = ['fisico' => 'text-red-400', 'elemental' => 'text-blue-400', 'hibrido' => 'text-purple-400'];
     @endphp
 
@@ -53,15 +53,11 @@
             $abrev = ['fuerza' => 'FUE', 'resistencia' => 'RES', 'ataque' => 'ATA', 'defensa' => 'DEF', 'velocidad' => 'VEL', 'energia' => 'ENE'];
         @endphp
         <div class="fixed inset-0 bg-black/80 flex items-center justify-center z-50 px-2" wire:click="cerrarInicial">
-            <div class="relative w-full max-w-sm max-h-[90vh] overflow-auto p-4 rounded-xl border border-black text-white
-                        bg-gradient-to-b from-[#1c2533] to-[#0a0e14]
-                        shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_6px_0_#000,0_12px_24px_rgba(0,0,0,0.8)]"
+            <div class="metal-panel relative w-full max-w-sm max-h-[90vh] overflow-auto p-4 rounded-xl text-white"
                  wire:click.stop>
 
                 <button wire:click="cerrarInicial"
-                        class="absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-md border border-black text-white font-bold
-                               bg-gradient-to-b from-red-500 to-red-800 shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),0_2px_0_#000]
-                               hover:brightness-125 active:translate-y-[2px] active:shadow-none transition-all">&times;</button>
+                        class="metal-boton absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-md text-white font-bold bg-gradient-to-b from-red-500 to-red-800">&times;</button>
 
                 <div class="mx-auto mb-3 h-40 w-48 flex items-end justify-center overflow-hidden rounded-lg border-2 border-black bg-black/50 shadow-[inset_0_4px_10px_rgba(0,0,0,0.9)]">
                     <img src="{{ asset('storage/' . $inicial->gif) }}" alt="{{ $inicial->titulo }}"
@@ -75,20 +71,13 @@
                 </p>
 
                 {{-- Stats (mismo estilo que el panel de atributos) --}}
-                <div class="font-mono rounded-lg border border-black p-2 mb-3 grid grid-cols-2 gap-x-3 gap-y-1.5 bg-gradient-to-b from-[#2a3240] to-[#10141b]
-                            shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_6px_rgba(0,0,0,0.6)]">
-                    @foreach (($inicial->stats ?? []) as $stat => $valor)
-                        <div class="flex items-center gap-2 text-sm">
-                            <span class="w-9 h-6 flex items-center justify-center font-bold text-yellow-300 {{ $etiqueta3d }}">{{ $abrev[$stat] ?? strtoupper(substr($stat, 0, 3)) }}</span>
-                            <span class="font-bold">+{{ $valor }}</span>
-                        </div>
-                    @endforeach
+                <div class="metal-caja font-mono rounded-lg p-2 mb-3 grid grid-cols-2 gap-x-3 gap-y-1.5">
+                    <x-poder-batalla :stats="['poder' => \App\Support\PoderBatalla::BASE]" class="col-span-2" />
                 </div>
 
                 {{-- Poderes --}}
                 @if ($inicial->poderes->isNotEmpty())
-                    <div class="rounded-lg border border-black p-2 mb-4 bg-gradient-to-b from-[#2a3240] to-[#10141b]
-                                shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_6px_rgba(0,0,0,0.6)]">
+                    <div class="metal-caja rounded-lg p-2 mb-4">
                         <h4 class="text-yellow-400 text-center font-semibold mb-1 text-sm [text-shadow:0_1px_0_#000]">🧬 Poderes</h4>
                         <ul class="space-y-1 text-[12px] leading-snug">
                             @foreach ($inicial->poderes as $poder)
@@ -111,7 +100,7 @@
 
     <div class="flex flex-wrap justify-center gap-6 mb-12">
         @foreach ($personajesUsuario as $personaje)
-            <div class="bg-gray-900 border border-yellow-500 p-2 w-72 rounded-lg shadow text-center hover:bg-gray-900 transition transform hover:scale-105 duration-200 relative text-sm">
+            <div class="metal-panel border-yellow-500 p-2 w-72 rounded-lg text-center transition transform hover:scale-105 duration-200 relative text-sm">
                 @php
                     $imagenFinal = $personaje->imagen;
                     if ($personaje->equipo && $personaje->entrenamiento && $personaje->accesorio) {
@@ -156,7 +145,7 @@
                 <p class="text-gray-300 mb-1">Nivel: {{ $personaje->nivel }}</p>
 
                 <button wire:click="confirmarSeleccion({{ $personaje->id }})"
-                        class="uppercase bg-gradient-to-r from-red-600 to-yellow-500 hover:from-yellow-500 hover:to-red-600
+                        class="uppercase metal-boton !border-[3px] bg-gradient-to-r from-red-600 to-yellow-500
                                text-white font-bold py-2 px-6 rounded-lg text-sm shadow-[0_0_15px_rgba(255,69,0,0.8)]
                                transition transform hover:scale-105 animate-fade-in delay-300">
                     Entrar
@@ -170,11 +159,11 @@
         {{-- Modal para crear personaje --}}
         @if ($mostrarFormularioNombre)
         <div class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50" wire:click.self="cancelarCrearPersonaje">
-            <div class="bg-gray-900 p-6 rounded-lg w-80">
+            <div class="metal-panel p-6 rounded-xl w-80">
                 <h2 class="text-xl font-bold mb-4 text-yellow-400">Nombre para tu personaje</h2>
 
                 <input type="text" wire:model.defer="nuevoNombre" placeholder="Escribe un nombre"
-                    class="w-full p-2 rounded mb-4 text-black" />
+                    class="metal-campo w-full p-2 rounded-lg mb-4 text-white" />
 
                 @error('nuevoNombre')
                 <span class="text-red-500 text-sm text-center">{{ $message }}</span>
@@ -182,11 +171,11 @@
 
                 <div class="flex justify-end space-x-3 mt-2">
                     <button wire:click="cancelarCrearPersonaje"
-                        class="uppercase bg-gray-700 text-white font-semibold px-4 py-2 rounded-lg text-sm shadow-md hover:bg-gray-600 transition transform hover:scale-105 animate-fade-in delay-300">
+                        class="uppercase metal-boton bg-gradient-to-b from-gray-600 to-gray-800 text-white font-semibold px-4 py-2 rounded-lg text-sm animate-fade-in delay-300">
                         Cancelar
                     </button>
 
-                    <button wire:click="confirmarCrearPersonaje" class="uppercase bg-gradient-to-r from-red-600 to-yellow-500 hover:from-yellow-500 hover:to-red-600
+                    <button wire:click="confirmarCrearPersonaje" class="uppercase metal-boton !border-[3px] bg-gradient-to-r from-red-600 to-yellow-500
                 text-white font-bold py-2 px-6 rounded-lg text-sm shadow-[0_0_15px_rgba(255,69,0,0.8)]
                 transition transform hover:scale-105 animate-fade-in delay-300">Crear</button>
                 </div>
@@ -197,7 +186,7 @@
         @if ($mostrarModalPost)
         <div class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50"
             wire:click="cerrarModalPost">
-            <div class="bg-gray-800 bg-opacity-50 border border-yellow-500 rounded-lg p-4 w-80 relative max-w-full mx-2 shadow-xl"
+            <div class="metal-panel border-yellow-500 rounded-xl p-4 w-80 relative max-w-full mx-2"
                 wire:click.stop>
                 <button wire:click="cerrarModalPost"
                     class="absolute top-2 right-3 text-white hover:text-red-400 text-xl font-bold leading-none">&times;</button>
@@ -223,7 +212,7 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 justify-items-center">
                             @foreach ($poderesPersonaje as $poder)
                             <div
-                                class="bg-gray-700 p-2 rounded-md shadow hover:brightness-125 transition w-auto max-w-xs flex items-center gap-2">
+                                class="metal-caja p-2 rounded-lg hover:brightness-125 transition w-auto max-w-xs flex items-center gap-2">
                                 <x-icono-poder :poder="$poder" tam="w-10 h-10" />
                                 <div>
                                 <p class="text-xs font-semibold text-blue-300">{{ $poder->nombre }}</p>

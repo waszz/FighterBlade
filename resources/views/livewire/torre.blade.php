@@ -1,6 +1,6 @@
 @php
-    $panel3d = 'bg-gradient-to-b from-[#1c2533] to-[#0a0e14] shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000,0_6px_10px_rgba(0,0,0,0.6)]';
-    $etiqueta3d = 'border border-black rounded bg-gradient-to-b from-[#2f5470] to-[#0a1a26] shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_2px_2px_rgba(0,0,0,0.6)]';
+    $panel3d = 'metal-panel';
+    $etiqueta3d = 'metal-etiqueta rounded bg-gradient-to-b from-[#2f5470] to-[#0a1a26]';
     // Pared de piedra de la torre (ladrillos con degradados)
     $piedra = 'background-color:#3b3f4a;background-image:linear-gradient(#2a2d35 2px,transparent 2px),linear-gradient(90deg,#2a2d35 2px,transparent 2px),linear-gradient(90deg,#2a2d35 2px,transparent 2px);background-size:100% 22px,44px 22px,44px 22px;background-position:0 0,0 0,22px 11px;';
     $puedeEntrar = ($personaje->nivel ?? 0) >= $nivelMinimo;
@@ -15,7 +15,7 @@
     <div class="{{ $panel3d }} rounded-xl border border-violet-500 p-4">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
-                <h2 class="text-2xl font-bold text-violet-300 [text-shadow:0_2px_0_#000]">🗼 La Torre</h2>
+                <h2 class="text-2xl font-bold text-violet-300 [text-shadow:0_2px_0_#000]"><x-icono-seccion nombre="torre" class="align-middle" /> La Torre</h2>
                 <p class="text-sm text-gray-300">Subí de a un piso derrotando a su rival. Si perdés, podés volver a intentar el mismo piso.</p>
                 <p class="text-xs text-violet-200 mt-1">Cada piso da oro y el <b>doble de exp</b>. Cada 10 niveles (10, 20, 30… 100) además cae un <b>🎁 cofre o una joya</b>.</p>
             </div>
@@ -30,7 +30,7 @@
             <p class="mt-3 text-center font-bold text-yellow-300">🏆 ¡Llegaste a la cima de la Torre!</p>
             <div class="mt-2 text-center">
                 <button wire:click="empezarDeNuevo" wire:loading.attr="disabled"
-                    class="px-5 py-2 rounded-lg border border-black text-white font-bold bg-gradient-to-b from-purple-500 to-purple-800 shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-none transition-all">
+                    class="metal-boton px-5 py-2 rounded-lg text-white font-bold bg-gradient-to-b from-purple-500 to-purple-800">
                     <i class="fa-solid fa-rotate-right"></i> Empezar de nuevo (vuelta {{ $vuelta + 1 }}, rivales desde nivel {{ 100 * $vuelta + 1 }})
                 </button>
             </div>
@@ -55,7 +55,7 @@
                     $bloqueado = ! $superadoPiso && ! $esActual;
                 @endphp
                 <div wire:key="piso-{{ $piso->id }}" @if ($esActual) data-actual @endif
-                     class="relative overflow-hidden rounded-lg border-2
+                     class="metal-etiqueta !border-[3px] relative overflow-hidden rounded-lg
                             {{ $esActual ? 'border-violet-400 shadow-[0_0_14px_rgba(167,139,250,0.7)]' : ($superadoPiso ? 'border-emerald-600' : 'border-black') }}">
                     {{-- La zona del piso de fondo --}}
                     <img src="{{ asset('storage/posts/' . $piso->escenario) }}" alt="" loading="lazy"
@@ -83,12 +83,13 @@
                                 <p class="font-bold truncate [text-shadow:0_1px_0_#000]">{{ $rival?->titulo ?? 'Rival' }}</p>
                                 <div class="flex items-center gap-1.5 flex-wrap">
                                     <span class="px-1.5 py-px rounded-full text-[10px] font-bold text-yellow-300 {{ $etiqueta3d }}">Nv {{ \App\Livewire\Explorar::nivelRivalVuelta($vuelta - 1, $piso->piso) ?? $rival?->nivel }}</span>
+                                    <x-poder-rival :forja="$datosRivales[$piso->piso]['forja'] ?? null" :stats="$datosRivales[$piso->piso]['stats'] ?? null" />
                                     @if (\App\Support\RecompensasTorre::esNivelEspecial((int) $piso->nivel) && ! $superadoPiso)
                                         <span class="px-1.5 py-px rounded-full text-[10px] font-bold text-amber-200 bg-amber-900/70 border border-amber-500">🎁 Cofre o joya</span>
                                     @endif
                                     @if ($esActual && $rival)
                                         <x-icono-tipo :tipo="$rival->tipo" tam="w-6 h-6" class="cursor-pointer" />
-                                        @foreach ($rival->poderes as $poder)
+                                        @foreach (\App\Support\PoderRival::poderes($rival, \App\Livewire\Explorar::nivelRivalVuelta($vuelta - 1, $piso->piso) ?? (int) $rival->nivel) as $poder)
                                             <x-icono-poder :poder="$poder" tam="w-6 h-6" class="cursor-pointer" />
                                         @endforeach
                                     @endif
@@ -103,9 +104,7 @@
                             @elseif ($esActual)
                                 <button wire:click.stop="subir" wire:loading.attr="disabled" x-bind:disabled="recup > 0 || {{ $puedeEntrar ? 'false' : 'true' }}"
                                         x-bind:title="recup > 0 ? 'Te estás recuperando' : ''"
-                                        class="px-4 py-2 rounded-lg border border-black font-bold text-white bg-gradient-to-b from-violet-500 to-violet-800
-                                               shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-none transition-all
-                                               disabled:opacity-40 disabled:cursor-not-allowed disabled:active:translate-y-0">
+                                        class="metal-boton px-4 py-2 rounded-lg font-bold text-white bg-gradient-to-b from-violet-500 to-violet-800 disabled:opacity-40 disabled:cursor-not-allowed">
                                     ⚔️ Subir
                                 </button>
                             @endif

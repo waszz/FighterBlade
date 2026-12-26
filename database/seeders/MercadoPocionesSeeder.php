@@ -43,107 +43,20 @@ class MercadoPocionesSeeder extends Seeder
         'moneda' => 'diamante',
     ]);
 
-       MercadoPocion::create([
-        'nombre' => 'Poción de Super Defensa',
-        'tipo' => 'pocion',
-        'imagen' => 'pocion-super-defensa.png',
-        'nivel' => 1,
-        'requisitos' => [],
-        'stats' => [
-            'usos_restantes' => 5,
-            'usos_totales' => 5,
-            'multiplicador' => 2,
-            'afecta' => 'defensa',
-        ],
-        'descripcion' => 'Multiplica la defensa por 2',
-        'precio' => 50,
-        'moneda' => 'diamante',
-    ]);
-
-     MercadoPocion::create([
-        'nombre' => 'Poción de Super Resistencia',
-        'tipo' => 'pocion',
-        'imagen' => 'pocion-super-resistencia.png',
-        'nivel' => 1,
-        'requisitos' => [],
-        'stats' => [
-            'usos_restantes' => 5,
-            'usos_totales' => 5,
-            'multiplicador' => 2,
-            'afecta' => 'resistencia',
-        ],
-        'descripcion' => 'Multiplica la resistencia por 2',
-        'precio' => 50,
-        'moneda' => 'diamante',
-    ]);
-
-     MercadoPocion::create([
-        'nombre' => 'Poción de Super Velocidad',
-        'tipo' => 'pocion',
-        'imagen' => 'pocion-super-velocidad.png',
-        'nivel' => 1,
-        'requisitos' => [],
-        'stats' => [
-            'usos_restantes' => 5,
-            'usos_totales' => 5,
-            'multiplicador' => 2,
-            'afecta' => 'velocidad',
-        ],
-        'descripcion' => 'Multiplica la velocidad por 2',
-        'precio' => 50,
-        'moneda' => 'diamante',
-    ]);
-
-     MercadoPocion::create([
-        'nombre' => 'Poción de Super Fuerza',
-        'tipo' => 'pocion',
-        'imagen' => 'pocion-super-fuerza.png',
-        'nivel' => 1,
-        'requisitos' => [],
-        'stats' => [
-            'usos_restantes' => 5,
-            'usos_totales' => 5,
-            'multiplicador' => 2,
-            'afecta' => 'fuerza',
-        ],
-        'descripcion' => 'Multiplica la fuerza por 2',
-        'precio' => 50,
-        'moneda' => 'diamante',
-    ]);
-
-     MercadoPocion::create([
-        'nombre' => 'Poción de Super Energia',
-        'tipo' => 'pocion',
-        'imagen' => 'pocion-super-energia.png',
-        'nivel' => 1,
-        'requisitos' => [],
-        'stats' => [
-            'usos_restantes' => 5,
-            'usos_totales' => 5,
-            'multiplicador' => 2,
-            'afecta' => 'energia',
-        ],
-        'descripcion' => 'Multiplica la energia por 2',
-        'precio' => 50,
-        'moneda' => 'diamante',
-    ]);
-
-     MercadoPocion::create([
-        'nombre' => 'Poción de Super Ataque',
-        'tipo' => 'pocion',
-        'imagen' => 'pocion-super-ataque.png',
-        'nivel' => 1,
-        'requisitos' => [],
-        'stats' => [
-            'usos_restantes' => 5,
-            'usos_totales' => 5,
-            'multiplicador' => 2,
-            'afecta' => 'ataque',
-        ],
-        'descripcion' => 'Multiplica el ataque por 2',
-        'precio' => 50,
-        'moneda' => 'diamante',
-    ]);
+        // Pociones de Poder: común, rara y legendaria
+        foreach (\App\Support\PocionPoder::RAREZAS as $rareza => $pocion) {
+            MercadoPocion::create([
+                'nombre' => $pocion['nombre'],
+                'tipo' => 'pocion',
+                'imagen' => $pocion['imagen'],
+                'nivel' => 1,
+                'requisitos' => [],
+                'stats' => \App\Support\PocionPoder::stats($rareza),
+                'descripcion' => $pocion['descripcion'],
+                'precio' => $pocion['precio'],
+                'moneda' => 'diamante',
+            ]);
+        }
 
         // Agregá más pociones si querés acá
     }

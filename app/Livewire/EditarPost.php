@@ -52,7 +52,7 @@ class EditarPost extends Component
         'titulo' => 'required|string|min:1|max:60',
         'nivel' => 'required|integer|min:5|max:100',
         'tipo' => 'required|string|in:fisico,elemental,hibrido',
-        'poderesSeleccionados' => 'required|array|min:1|max:3',
+        'poderesSeleccionados' => 'array|max:3',
         'poderesSeleccionados.*' => 'exists:poderes,id',
         'gifPersonaje' => 'nullable|image|max:3072',
         'imagen' => 'nullable|mimes:jpg,jpeg,png|max:12288',
@@ -95,7 +95,7 @@ class EditarPost extends Component
         $this->gifVictoriaGuardado = $post->gif_victoria;
 
 
-        $this->poderesSeleccionados = $post->poderes->pluck('id')->toArray();
+        $this->poderesSeleccionados = $post->poderesRival->pluck('id')->toArray(); // con poderes() los de un set vendrían vacíos y al guardar se borrarían
         $this->poderesDisponibles = Poder::all();
 
         $this->equipo_nombre = $post->equipo_nombre;
@@ -449,7 +449,7 @@ public function decrementarStat($stat, $tipo, $cantidad = 1)
 
         $post->save();
 
-        $post->poderes()->sync($this->poderesSeleccionados);
+        $post->poderesRival()->sync($this->poderesSeleccionados);
 
         // Las partes de este set que ya tienen los jugadores también cambian (stats, requisito, nombre, imagen)
         $partes = $post->sincronizarPartesEnInventarios();

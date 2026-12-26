@@ -1,17 +1,17 @@
 {{-- Duelos e intercambios: avisos abajo a la derecha y la ventana de intercambio. Se actualiza cada 10 s (antes 2 s: gastaba mucho ancho de banda) --}}
 <div wire:poll.10s>
     @php
-        $panel3d = 'rounded-xl border border-black text-white bg-gradient-to-b from-[#1c2533] to-[#0a0e14] shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_6px_0_#000,0_12px_24px_rgba(0,0,0,0.8)]';
-        $caja3d = 'rounded-lg border border-black bg-gradient-to-b from-[#2a3240] to-[#10141b] shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000]';
-        $boton = 'px-3 py-1.5 rounded-lg border border-black text-sm font-bold text-white bg-gradient-to-b shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-none transition-all disabled:opacity-50 disabled:active:translate-y-0';
+        $panel3d = 'metal-panel rounded-xl text-white';
+        $caja3d = 'metal-caja rounded-lg';
+        $boton = 'metal-boton px-3 py-1.5 rounded-lg text-sm font-bold text-white bg-gradient-to-b disabled:opacity-50';
         $nombreTipo = ['duelo' => '⚔️ Duelo', 'intercambio' => '🔁 Intercambio'];
         $imgObjeto = fn ($o) => $o->pocion ? asset('images/' . $o->imagen) : asset('storage/posts/' . $o->imagen);
         // Color de cada parte (los mismos del Inventario): [borde, texto, nombre corto]
         $colorParte = fn ($o) => match ($o->pocion ? 'pocion' : $o->tipo) {
             'equipo'        => ['border-indigo-500', 'text-indigo-300', 'Equipo'],
-            'entrenamiento' => ['border-green-500', 'text-green-300', 'Entrenam.'],
+            'entrenamiento' => ['border-yellow-400', 'text-yellow-300', 'Entrenam.'],
             'accesorio'     => ['border-pink-500', 'text-pink-300', 'Accesorio'],
-            'joya'          => ['border-yellow-400', 'text-yellow-300', 'Joya'],
+            'joya'          => ['border-orange-500', 'text-orange-300', 'Joya'],
             'pocion'        => ['border-orange-400', 'text-orange-300', 'Poción'],
             default         => ['border-gray-500', 'text-gray-300', ucfirst((string) $o->tipo)],
         };
@@ -126,11 +126,11 @@
                                         [$bordeParte, $textoParte, $nombreParte] = $obj ? $colorParte($obj) : ['border-black', '', ''];
                                     @endphp
                                     <div class="flex flex-col items-center">
-                                        <div class="w-full aspect-square rounded-lg border-[3px] {{ $obj ? $bordeParte : 'border-black border-dashed' }} bg-black/50 flex items-center justify-center overflow-hidden relative"
-                                             @if ($obj) title="{{ $obj->nombre }} · Nv {{ $obj->nivel }}" @endif>
+                                        <div class="w-full aspect-square rounded-lg border-[3px] {{ $obj ? $bordeParte : 'border-black border-dashed' }} bg-black/50 {{ $obj && ! $obj->pocion ? 'p-1.5 pb-4' : '' }} flex items-center justify-center overflow-hidden relative"
+                                             @if ($obj) title="{{ $obj->nombre }} · Nv {{ $obj->nivel }}{{ $obj->forja > 0 ? ' · +' . $obj->forja : '' }}" @endif>
                                             @if ($obj)
-                                                <img src="{{ $imgObjeto($obj) }}" alt="{{ $obj->nombre }}" class="w-full h-full object-cover">
-                                                <span class="absolute bottom-0 inset-x-0 text-[10px] font-bold text-yellow-300 bg-black/70 text-center leading-tight">Nv {{ $obj->nivel }}</span>
+                                                <x-marco-parte :tipo="$obj->pocion ? 'pocion' : $obj->tipo" :forja="$obj->forja" :nivel="$obj->nivel" class="w-full h-full"><img src="{{ $imgObjeto($obj) }}" alt="{{ $obj->nombre }}" class="w-full h-full object-cover"></x-marco-parte>
+                                                <span class="absolute bottom-0 z-10 inset-x-0 text-[10px] font-bold text-yellow-300 bg-black/70 text-center leading-tight">Nv {{ $obj->nivel }}{{ $obj->forja > 0 ? ' · +' . $obj->forja : '' }}</span>
                                                 @if ($lado['soyYo'])
                                                     <button type="button" wire:click="alternarObjeto({{ $obj->id }})" aria-label="Sacar"
                                                             class="absolute top-0 right-0 w-6 h-6 flex items-center justify-center rounded-bl-md bg-red-700 text-white text-sm font-bold">&times;</button>
@@ -180,9 +180,9 @@
                         {{-- Leyenda de colores --}}
                         <p class="flex flex-wrap gap-2 text-[10px] font-bold">
                             <span class="flex items-center gap-1 text-indigo-300"><span class="w-2.5 h-2.5 rounded-sm border-2 border-indigo-500"></span>Equipo</span>
-                            <span class="flex items-center gap-1 text-green-300"><span class="w-2.5 h-2.5 rounded-sm border-2 border-green-500"></span>Entrenamiento</span>
+                            <span class="flex items-center gap-1 text-yellow-300"><span class="w-2.5 h-2.5 rounded-sm border-2 border-yellow-400"></span>Entrenamiento</span>
                             <span class="flex items-center gap-1 text-pink-300"><span class="w-2.5 h-2.5 rounded-sm border-2 border-pink-500"></span>Accesorio</span>
-                            <span class="flex items-center gap-1 text-yellow-300"><span class="w-2.5 h-2.5 rounded-sm border-2 border-yellow-400"></span>Joya</span>
+                            <span class="flex items-center gap-1 text-orange-300"><span class="w-2.5 h-2.5 rounded-sm border-2 border-orange-500"></span>Joya</span>
                             <span class="flex items-center gap-1 text-orange-300"><span class="w-2.5 h-2.5 rounded-sm border-2 border-orange-400"></span>Poción</span>
                         </p>
                     </div>
@@ -193,10 +193,10 @@
                                 [$bordeParte, $textoParte, $nombreParte] = $colorParte($obj);
                             @endphp
                             <button type="button" wire:click="alternarObjeto({{ $obj->id }})" wire:key="inv-{{ $obj->id }}"
-                                    title="{{ $nombreParte }} · {{ $obj->nombre }} · Nv {{ $obj->nivel }}"
-                                    class="relative aspect-square rounded-lg overflow-hidden border-[3px] {{ $bordeParte }} {{ $puesto ? 'ring-2 ring-white' : 'hover:brightness-125' }} bg-black/50">
-                                <img src="{{ $imgObjeto($obj) }}" alt="{{ $obj->nombre }}" class="w-full h-full object-cover {{ $puesto ? 'opacity-50' : '' }}">
-                                <span class="absolute bottom-0 inset-x-0 text-[10px] font-bold text-yellow-300 bg-black/70 leading-tight">Nv {{ $obj->nivel }}</span>
+                                    title="{{ $nombreParte }} · {{ $obj->nombre }} · Nv {{ $obj->nivel }}{{ $obj->forja > 0 ? ' · +' . $obj->forja : '' }}"
+                                    class="relative aspect-square rounded-lg overflow-hidden border-[3px] {{ $bordeParte }} {{ $puesto ? 'ring-2 ring-white' : 'hover:brightness-125' }} bg-black/50 {{ $obj->pocion ? '' : 'p-1.5 pb-4' }}">
+                                <x-marco-parte :tipo="$obj->pocion ? 'pocion' : $obj->tipo" :forja="$obj->forja" :nivel="$obj->nivel" class="w-full h-full"><img src="{{ $imgObjeto($obj) }}" alt="{{ $obj->nombre }}" class="w-full h-full object-cover {{ $puesto ? 'opacity-50' : '' }}"></x-marco-parte>
+                                <span class="absolute bottom-0 z-10 inset-x-0 text-[10px] font-bold text-yellow-300 bg-black/70 leading-tight">Nv {{ $obj->nivel }}{{ $obj->forja > 0 ? ' · +' . $obj->forja : '' }}</span>
                                 @if ($puesto)<span class="absolute inset-0 flex items-center justify-center text-white text-2xl font-extrabold [text-shadow:0_2px_0_#000]">✔</span>@endif
                             </button>
                         @empty

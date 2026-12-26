@@ -1,11 +1,11 @@
 @php
-    $panel3d = 'bg-gradient-to-b from-[#1c2533] to-[#0a0e14] shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000,0_6px_10px_rgba(0,0,0,0.6)]';
-    $boton3d = 'rounded-lg border border-black font-bold shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-none transition-all';
-    $input = 'w-full px-2 py-1.5 rounded-lg border border-black bg-black/50 text-white text-sm shadow-[inset_0_2px_6px_rgba(0,0,0,0.9)] focus:outline-none focus:ring-2 focus:ring-yellow-500';
+    $panel3d = 'metal-panel';
+    $boton3d = 'metal-boton rounded-lg font-bold';
+    $input = 'metal-campo w-full px-2 py-1.5 rounded-lg text-white text-sm';
     $semana = ['LUNES', 'MARTES', 'MIÉRCOLES', 'JUEVES', 'VIERNES', 'SÁBADO', 'DOMINGO'];
     // Una línea de evento (ícono de su tipo + hora + título)
     $linea = fn ($e, $chico = false) => '<span class="flex items-center gap-1.5 min-w-0 ' . ($chico ? 'text-[11px]' : 'text-sm') . '">'
-        . '<i class="fa-solid ' . ($tipos[$e['tipo']]['icono'] ?? 'fa-star') . ' ' . ($tipos[$e['tipo']]['color'] ?? 'text-gray-300') . ' shrink-0 w-4 text-center"></i>'
+        . '<span class="shrink-0 w-4 text-center">' . ($tipos[$e['tipo']]['icono'] ?? '⭐') . '</span>'
         . '<span class="shrink-0 font-bold text-white">' . e($e['hora']) . '</span>'
         . '<span class="truncate text-gray-300">' . e($e['titulo']) . '</span></span>';
 @endphp
@@ -26,7 +26,7 @@
     {{-- Referencias --}}
     <div class="flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11px]">
         @foreach ($tipos as $t)
-            <span class="flex items-center gap-1 text-gray-300"><i class="fa-solid {{ $t['icono'] }} {{ $t['color'] }}"></i>{{ $t['nombre'] }}</span>
+            <span class="flex items-center gap-1 text-gray-300"><span class="text-sm">{{ $t['icono'] }}</span>{{ $t['nombre'] }}</span>
         @endforeach
     </div>
 
@@ -61,9 +61,8 @@
     <div class="hidden md:grid grid-cols-7 gap-1.5">
         @foreach ($dias as $dia)
             <button type="button" wire:click="abrirDia('{{ $dia['fecha'] }}')" wire:key="dia-{{ $dia['fecha'] }}"
-                    class="min-h-[6.5rem] p-1.5 rounded-lg border text-left flex flex-col gap-1 transition hover:brightness-125
-                           {{ $dia['hoy'] ? 'border-yellow-400 shadow-[0_0_12px_rgba(250,204,21,0.45)]' : 'border-black' }}
-                           {{ $dia['delMes'] ? 'bg-gradient-to-b from-[#1c2533] to-[#0a0e14]' : 'bg-black/30' }}
+                    class="metal-caja min-h-[6.5rem] p-1.5 rounded-lg text-left flex flex-col gap-1 transition hover:brightness-125
+                           {{ $dia['hoy'] ? 'border-yellow-400' : '' }}
                            {{ ! $dia['delMes'] ? 'opacity-30' : ($dia['pasado'] ? 'opacity-50' : '') }}">
                 <span class="flex items-center justify-between text-[10px] font-bold {{ $dia['hoy'] ? 'text-yellow-300' : 'text-gray-400' }}">
                     <span>{{ $dia['numero'] }}</span><span>{{ $dia['semana'] }}</span>

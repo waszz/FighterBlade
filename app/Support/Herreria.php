@@ -1,0 +1,334 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Objeto;
+use App\Models\Personaje;
+use App\Models\Poder;
+use App\Models\Post;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+// Herrería:
+//  - Forja: sube una parte o un anillo (joya, equipado o en el inventario) de a +1 hasta +100; cada + suma 1 de poder. Puede fallar y,
+//    desde el +11, romperse: se pierde esa parte. En +25, +50, +75 y +100 la parte cambia de reflejos
+//  - Fusión: trabaja sobre un set completo (las 3 partes del mismo personaje) y le pone un poder al azar (los sets no traen). Desde el nivel 50 puede salir con 2. Si falla solo se pierde
+//    lo invertido; si sale, reemplaza los poderes que tenía
+// La forja gasta además gemas del tipo de la parte (ver App\Support\Gemas): las mismas con cualquier inversión.
+// En las dos, cuanto más se invierte, más probabilidad. Los porcentajes van en centésimas (10000 = 100%)
+class Herreria
+{
+    const PARTES = ['equipo', 'entrenamiento', 'accesorio'];
+    const FORJABLES = [...self::PARTES, 'joya']; // lo que se puede subir en la forja (la fusión es solo de las partes)
+
+    const FORJA_MAX = 100;
+    const FORJA_SEGURA = 10;         // hasta acá no se rompe
+    const FORJA_ORO = 35;            // × el + al que se quiere llegar
+    const FORJA_BAJA_POR_NIVEL = 70; // cada + baja la probabilidad 0,7
+    const FORJA_EXITO_MIN = 3000;
+    const FORJA_EXITO_MAX = 9500;
+    const FORJA_ROTURA_POR_NIVEL = 5; // cada + pasado el seguro suma 0,05% de rotura (+100 → 4,5%)
+    const FORJA_INVERSION = [
+        'normal' => ['nombre' => 'Normal', 'oro' => 1, 'esmeraldas' => 0, 'exito' => 0],
+        'alta'   => ['nombre' => 'Alta', 'oro' => 2, 'esmeraldas' => 4, 'exito' => 1000],
+        'maxima' => ['nombre' => 'Máxima', 'oro' => 4, 'esmeraldas' => 8, 'exito' => 2000],
+    ];
+
+    const BRILLOS = [100, 75, 50, 25]; // desde qué + cambian los reflejos (.brillo-X en app.css)
+
+    const FUSION_NIVEL_DOS_PODERES = 50;
+    // oro: × el nivel del set. doble: de las fusiones que salen, cuántas traen 2 poderes (sets de nivel 50 o más)
+    const FUSION_INVERSION = [
+        'normal' => ['nombre' => 'Normal', 'oro' => 40, 'esmeraldas' => 10, 'exito' => 2000, 'doble' => 1000],
+        'alta'   => ['nombre' => 'Alta', 'oro' => 100, 'esmeraldas' => 50, 'exito' => 4000, 'doble' => 2000],
+        'maxima' => ['nombre' => 'Máxima', 'oro' => 200, 'esmeraldas' => 100, 'exito' => 6500, 'doble' => 3500],
+    ];
+
+    // Poderes que no le hacen nada a un tipo de daño (multiplican un atributo que ese tipo no usa): no le salen
+    const SIN_EFECTO = ['fisico' => ['SUPER ENERGÍA'], 'elemental' => ['SUPER FUERZA']];
+
+    // Clase de los reflejos de una parte ('' si todavía no llegó a +25)
+    public static function brillo(int $forja): string
+    {
+        foreach (self::BRILLOS as $desde) {
+            if ($forja >= $desde) {
+                return "brillo-{$desde}";
+            }
+        }
+        return '';
+    }
+
+    // Lo que cuesta y las probabilidades de llevar una parte de +$actual al siguiente
+    public static function forja(int $actual, string $inversion): array
+    {
+        $datos    = self::FORJA_INVERSION[$inversion];
+        $objetivo = $actual + 1;
+
+        return [
+            'oro'        => self::FORJA_ORO * $objetivo * $datos['oro'],
+            'esmeraldas' => $datos['esmeraldas'],
+            'gemas'      => Gemas::costo($objetivo),
+            'exito'      => min(self::FORJA_EXITO_MAX, max(self::FORJA_EXITO_MIN, 10000 - self::FORJA_BAJA_POR_NIVEL * $objetivo) + $datos['exito']),
+            'rotura'     => max(0, $objetivo - self::FORJA_SEGURA) * self::FORJA_ROTURA_POR_NIVEL,
+        ];
+    }
+
+    // Subir varios + de una: se intenta cada + las veces que haga falta, con los mismos costos y porcentajes que de a uno.
+    // exito: probabilidad de llegar sin que se rompa en el camino; rotura: el resto. oro, esmeraldas y gemas: lo que se gasta
+    // en promedio (depende de cuántos intentos fallen)
+    public static function estimar(int $actual, int $niveles, string $inversion): array
+    {
+        $llegar = 1.0;
+        $oro = $esmeraldas = $gemas = 0.0;
+        for ($i = 0; $i < $niveles; $i++) {
+            $cuenta = self::forja($actual + $i, $inversion);
+            $corta  = $cuenta['exito'] + $cuenta['rotura']; // los intentos que no dejan todo igual
+            $oro        += $llegar * $cuenta['oro'] * 10000 / $corta;
+            $esmeraldas += $llegar * $cuenta['esmeraldas'] * 10000 / $corta;
+            $gemas      += $llegar * $cuenta['gemas'] * 10000 / $corta;
+            $llegar     *= $cuenta['exito'] / $corta;
+        }
+        $exito = (int) floor(round($llegar * 10000, 6));
+
+        return ['oro' => (int) ceil(round($oro, 6)), 'esmeraldas' => (int) ceil(round($esmeraldas, 6)), 'gemas' => (int) ceil(round($gemas, 6)), 'exito' => $exito, 'rotura' => 10000 - $exito];
+    }
+
+    public static function fusion(int $nivelSet, string $inversion): array
+    {
+        $datos = self::FUSION_INVERSION[$inversion];
+
+        return [
+            'oro'        => $datos['oro'] * max(1, $nivelSet),
+            'esmeraldas' => $datos['esmeraldas'],
+            'exito'      => $datos['exito'],
+            'doble'      => $nivelSet >= self::FUSION_NIVEL_DOS_PODERES ? $datos['doble'] : 0,
+        ];
+    }
+
+    private static function equipadas(Personaje $personaje): array
+    {
+        return array_filter([$personaje->equipo_id, $personaje->entrenamiento_id, $personaje->accesorio_id, $personaje->joya_id]);
+    }
+
+    // Las partes y los anillos que se pueden trabajar (sin lo que está en venta): primero las equipadas y las más forjadas
+    public static function partes(Personaje $personaje, bool $bloquear = false): Collection
+    {
+        $equipadas = self::equipadas($personaje);
+
+        return Objeto::where('personaje_id', $personaje->id)
+            ->whereIn('tipo', self::FORJABLES)
+            ->where(fn ($q) => $q->whereNull('precio_venta')->orWhere('precio_venta', 0))
+            ->when($bloquear, fn ($q) => $q->lockForUpdate())
+            ->get()
+            ->sortByDesc(fn ($o) => [in_array($o->id, $equipadas), (int) $o->forja, (int) $o->nivel, -$o->id])
+            ->values();
+    }
+
+    // Los sets completos que tiene (sin lo que está en venta). Si tiene partes repetidas se usa la equipada o la más forjada
+    public static function sets(Personaje $personaje, bool $bloquear = false): Collection
+    {
+        $partes    = self::partes($personaje, $bloquear);
+        $equipadas = self::equipadas($personaje);
+
+        $sets  = $partes->whereNotNull('origen_post_id')->groupBy('origen_post_id');
+        $posts = Post::conRivales()->whereIn('id', $sets->keys())->get()->keyBy('id');
+
+        return $sets->map(function ($delSet, $postId) use ($posts, $equipadas) {
+            $elegidas = collect(self::PARTES)->mapWithKeys(fn ($tipo) => [$tipo => $delSet->firstWhere('tipo', $tipo)]);
+            if ($elegidas->contains(null) || ! $posts->has($postId)) {
+                return null;
+            }
+
+            return [
+                'post'     => $posts[$postId],
+                'partes'   => $elegidas,
+                'poder'    => (int) $elegidas->sum(fn ($o) => PoderBatalla::total($o->stats)) + PoderBatalla::bonusSet($elegidas),
+                'bonus'    => PoderBatalla::porcentajeSet((int) $elegidas->min('forja')),
+                'poderes'  => self::poderesDelSet($elegidas),
+                'equipado' => $elegidas->every(fn ($o) => in_array($o->id, $equipadas)),
+            ];
+        })->filter()->sortByDesc(fn ($s) => [$s['equipado'], $s['post']->nivel]);
+    }
+
+    // Los poderes de un set son los que tienen en común sus 3 partes: mezclando partes de dos sets fusionados no se suman
+    public static function poderesDelSet($partes): Collection
+    {
+        $ids = array_values(array_intersect(...collect($partes)->map(fn ($o) => $o->poderes_fusion ?? [])->values()->all()));
+
+        return $ids ? Poder::whereIn('id', $ids)->get() : new \Illuminate\Database\Eloquent\Collection();
+    }
+
+    // Intenta subir una parte $niveles + (con más de uno repite hasta llegar, romperse o quedarse sin plata). $esperado: el + que se veía en la pantalla (si cambió, no se cobra).
+    // Devuelve ['resultado' => exito|fallo|roto|error, 'mensaje' => ...] y, si llegó a reflejos nuevos, 'brillo' => true
+    public static function forjar(int $personajeId, int $objetoId, string $inversion, int $esperado, int $niveles = 1): array
+    {
+        return self::trabajar($personajeId, function ($personaje) use ($objetoId, $inversion, $esperado, $niveles) {
+            $parte = self::partes($personaje, true)->firstWhere('id', $objetoId);
+            if (! $parte) {
+                return self::error('Ya no tenés ese objeto.');
+            }
+            $actual = (int) $parte->forja;
+            if (! isset(self::FORJA_INVERSION[$inversion]) || $actual !== $esperado) {
+                return self::error('El objeto cambió: revisalo y volvé a intentar.');
+            }
+            if ($actual >= self::FORJA_MAX) {
+                return self::error('Ya está en +' . self::FORJA_MAX . '.');
+            }
+            if ($niveles > 1) {
+                return self::forjarVarios($personaje, $parte, $inversion, min($niveles, self::FORJA_MAX - $actual));
+            }
+            $cuenta = self::forja($actual, $inversion);
+            if ($falta = self::cobrar($personaje, $cuenta, Gemas::tipoDe($parte->tipo))) {
+                return self::error($falta);
+            }
+
+            $tirada = random_int(1, 10000);
+            if ($tirada <= $cuenta['exito']) {
+                $parte->forja = $actual + 1;
+                $parte->save();
+                $brillo = in_array($parte->forja, self::BRILLOS, true);
+
+                return ['resultado' => 'exito', 'brillo' => $brillo,
+                    'mensaje' => "¡Forja exitosa! {$parte->nombre} ahora es +{$parte->forja}." . ($brillo ? ' ✨ ¡Tiene reflejos nuevos!' : '')];
+            }
+            if ($tirada <= $cuenta['exito'] + $cuenta['rotura']) {
+                self::romper($personaje, $parte);
+
+                return ['resultado' => 'roto', 'mensaje' => "💥 ¡Se rompió! Perdiste {$parte->nombre} +{$actual}."];
+            }
+            return ['resultado' => 'fallo', 'mensaje' => "La forja falló: {$parte->nombre} sigue en +{$actual}."];
+        });
+    }
+
+    // Lo cobra y lo guarda todo junto al final: los intentos se hacen en memoria, con el personaje y la parte bloqueados
+    private static function forjarVarios(Personaje $personaje, Objeto $parte, string $inversion, int $niveles): array
+    {
+        $inicio = $forja = (int) $parte->forja;
+        $meta   = $inicio + $niveles;
+        $tipoGema = Gemas::tipoDe($parte->tipo);
+        $intentos = $oro = $esmeraldas = $gemas = 0;
+        $roto = false;
+        while ($forja < $meta && ! $roto) {
+            $cuenta = self::forja($forja, $inversion);
+            if ($personaje->oro - $oro < $cuenta['oro'] || $personaje->diamante - $esmeraldas < $cuenta['esmeraldas']
+                || Gemas::tiene($personaje, $tipoGema) - $gemas < $cuenta['gemas']) {
+                break;
+            }
+            $oro        += $cuenta['oro'];
+            $esmeraldas += $cuenta['esmeraldas'];
+            $gemas      += $cuenta['gemas'];
+            $intentos++;
+            $tirada = random_int(1, 10000);
+            if ($tirada <= $cuenta['exito']) {
+                $forja++;
+            } elseif ($tirada <= $cuenta['exito'] + $cuenta['rotura']) {
+                $roto = true;
+            }
+        }
+        if (! $intentos) {
+            return self::error('No te alcanza el oro, las esmeraldas o las gemas.');
+        }
+        self::cobrar($personaje, ['oro' => $oro, 'esmeraldas' => $esmeraldas, 'gemas' => $gemas], $tipoGema);
+
+        $gasto = " ({$intentos} intentos: " . number_format($oro, 0, ',', '.') . ' de oro' . ($esmeraldas ? ', ' . number_format($esmeraldas, 0, ',', '.') . ' esmeraldas' : '') . ' y ' . number_format($gemas, 0, ',', '.') . ' gemas)';
+        if ($roto) {
+            self::romper($personaje, $parte);
+
+            return ['resultado' => 'roto', 'mensaje' => "💥 ¡Se rompió! {$parte->nombre} había llegado a +{$forja} y lo perdiste.{$gasto}"];
+        }
+        $parte->forja = $forja;
+        $parte->save();
+        $brillo = self::brillo($forja) !== self::brillo($inicio);
+        if ($forja < $meta) {
+            return ['resultado' => 'fallo', 'brillo' => $brillo, 'mensaje' => "Te quedaste sin oro, esmeraldas o gemas: {$parte->nombre} quedó en +{$forja}.{$gasto}"];
+        }
+
+        return ['resultado' => 'exito', 'brillo' => $brillo,
+            'mensaje' => "¡Forja exitosa! {$parte->nombre} ahora es +{$forja}." . ($brillo ? ' ✨ ¡Tiene reflejos nuevos!' : '') . $gasto];
+    }
+
+    // Se pierde: si estaba equipada, el lugar queda vacío
+    private static function romper(Personaje $personaje, Objeto $parte): void
+    {
+        $columna = $parte->tipo . '_id';
+        if ((int) $personaje->$columna === $parte->id) {
+            $personaje->$columna = null;
+            $personaje->save();
+        }
+        $parte->delete();
+    }
+
+    // Si sale, además devuelve 'poderes': los que tocaron (nombre, imagen y descripcion)
+    public static function fusionar(int $personajeId, int $postId, string $inversion): array
+    {
+        return self::trabajar($personajeId, function ($personaje) use ($postId, $inversion) {
+            $set = self::sets($personaje, true)->get($postId);
+            if (! $set) {
+                return self::error('Ya no tenés las 3 partes de ese set.');
+            }
+            if (! isset(self::FUSION_INVERSION[$inversion])) {
+                return self::error('Elegí cuánto invertir.');
+            }
+            $cuenta = self::fusion((int) $set['post']->nivel, $inversion);
+            if ($falta = self::cobrar($personaje, $cuenta)) {
+                return self::error($falta);
+            }
+            if (random_int(1, 10000) > $cuenta['exito']) {
+                return ['resultado' => 'fallo', 'mensaje' => 'La fusión falló: el set queda como estaba.'];
+            }
+
+            $cantidad = random_int(1, 10000) <= $cuenta['doble'] ? 2 : 1;
+            $poderes  = self::poderesPosibles($set['post']->tipo)->shuffle()->take($cantidad);
+            foreach ($set['partes'] as $parte) {
+                $parte->poderes_fusion = $poderes->pluck('id')->values()->all();
+                $parte->save();
+            }
+            return ['resultado' => 'exito', 'mensaje' => "¡Fusión exitosa! {$set['post']->titulo} obtuvo " . $poderes->pluck('nombre')->join(' y ') . '.',
+                'poderes' => $poderes->map->only(['nombre', 'imagen', 'descripcion'])->values()->all()];
+        });
+    }
+
+    public static function poderesPosibles(?string $tipo): Collection
+    {
+        return Poder::orderBy('nombre')->get()
+            ->reject(fn ($p) => in_array(mb_strtoupper($p->nombre), self::SIN_EFECTO[$tipo] ?? [], true));
+    }
+
+    // Hace el trabajo con el personaje bloqueado (dos toques juntos no se pisan)
+    private static function trabajar(int $personajeId, callable $trabajo): array
+    {
+        return DB::transaction(function () use ($personajeId, $trabajo) {
+            $personaje = Personaje::where('user_id', auth()->id())->lockForUpdate()->find($personajeId);
+
+            return $personaje ? $trabajo($personaje) : self::error('Personaje no encontrado.');
+        }, 3); // si choca con otro pedido, reintenta
+    }
+
+    // Cobra, o devuelve qué falta. $tipoGema: la que gasta la forja (la fusión no usa)
+    private static function cobrar(Personaje $personaje, array $cuenta, ?string $tipoGema = null): ?string
+    {
+        if ($personaje->oro < $cuenta['oro']) {
+            return 'No tenés suficiente oro.';
+        }
+        if ($personaje->diamante < $cuenta['esmeraldas']) {
+            return 'No tenés suficientes esmeraldas.';
+        }
+        if ($tipoGema) {
+            $gema = Gemas::TIPOS[$tipoGema];
+            if (Gemas::tiene($personaje, $tipoGema) < $cuenta['gemas']) {
+                return "No tenés suficientes gemas: hacen falta {$cuenta['gemas']} ({$gema['nombre']}).";
+            }
+            $personaje->{$gema['columna']} -= $cuenta['gemas'];
+        }
+        $personaje->oro -= $cuenta['oro'];
+        $personaje->diamante -= $cuenta['esmeraldas'];
+        $personaje->save();
+
+        return null;
+    }
+
+    private static function error(string $mensaje): array
+    {
+        return ['resultado' => 'error', 'mensaje' => $mensaje];
+    }
+}

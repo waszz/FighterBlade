@@ -1,10 +1,10 @@
 <div class="p-2 text-white text-sm flex flex-col items-center">
     @php
       // Estilos 3D del juego
-      $panel3d = 'border border-black bg-gradient-to-b from-[#1c2533] to-[#0a0e14] shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000,0_8px_16px_rgba(0,0,0,0.6)]';
-      $caja3d = 'border border-black bg-gradient-to-b from-[#2a3240] to-[#10141b] shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000]';
-      $etiqueta3d = 'border border-black rounded bg-gradient-to-b from-[#2f5470] to-[#0a1a26] shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_2px_2px_rgba(0,0,0,0.6)]';
-      $input3d = 'px-3 py-1.5 rounded-lg border border-black bg-black/50 text-white placeholder-gray-500 shadow-[inset_0_2px_6px_rgba(0,0,0,0.9)] focus:outline-none focus:ring-2 focus:ring-yellow-500 text-sm';
+      $panel3d = 'metal-panel';
+      $caja3d = 'metal-caja';
+      $etiqueta3d = 'metal-etiqueta rounded bg-gradient-to-b from-[#2f5470] to-[#0a1a26]';
+      $input3d = 'metal-campo px-3 py-1.5 rounded-lg text-white text-sm';
       // Distancia según los minutos de la exploración
       $distancia = fn ($min) => ($min <= 5 ? 'Cerca' : ($min <= 10 ? 'Lejos' : 'Muy Lejos')) . " ({$min}')";
       // Barra de scroll propia de cada tarjeta (la nativa algunos navegadores, como Brave con barras overlay, no la muestran)
@@ -39,7 +39,7 @@
 
     @if (empty($grupos))
         <p class="text-center text-gray-300 italic text-xs [text-shadow:0_1px_0_#000]">
-            {{ $busqueda === '' ? 'Todavía no conseguiste drops explorando.' : 'No se encontraron drops.' }}
+            {{ $busqueda === '' ? 'Todavía no conseguiste drops en las expediciones.' : 'No se encontraron drops.' }}
         </p>
     @endif
 
@@ -64,7 +64,7 @@
                     <div x-ref="lista" @scroll="medir()" class="max-h-[340px] overflow-y-auto lista-drops pl-2 pr-4 py-1">
                         @foreach ($g['items'] as $clave => $i)
                             {{-- Borde del retrato con el color de la ranura: Equipo índigo, Entrenamiento verde, Accesorio rosa --}}
-                            @php $borde = ['Equipo' => 'border-indigo-500', 'Entrenamiento' => 'border-green-500', 'Accesorio' => 'border-pink-500'][$i['tipo']] ?? 'border-black'; @endphp
+                            @php $borde = ['Equipo' => 'border-indigo-500', 'Entrenamiento' => 'border-yellow-400', 'Accesorio' => 'border-pink-500'][$i['tipo']] ?? 'border-black'; @endphp
                             <div wire:key="drop-{{ $claveCiudad }}-{{ md5($clave) }}" class="flex items-center gap-3 py-1.5"
                                  title="{{ $i['tipo'] }} · Enemigo: {{ $i['enemigo'] }} · {{ $i['veces'] }} {{ $i['veces'] === 1 ? 'vez' : 'veces' }} · Última: {{ \Illuminate\Support\Carbon::parse($i['ultima'])->format('d/m/Y H:i') }}">
                                 @php $retrato = $i['enemigoImagen'] ?? $i['imagen']; @endphp

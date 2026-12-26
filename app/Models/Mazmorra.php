@@ -23,13 +23,13 @@ class Mazmorra extends Model
     // stats: sobre el refuerzo de Misiones/Torre (un jugador equipado de su nivel). premio: multiplica el oro.
     // esmeraldas: las que da el jefe
     const DIFICULTADES = [
-        'normal'    => ['nombre' => 'Normal',    'icono' => '🟢', 'stats' => 1.0,  'premio' => 1, 'esmeraldas' => 250],
-        'dificil'   => ['nombre' => 'Difícil',   'icono' => '🟠', 'stats' => 1.25, 'premio' => 2, 'esmeraldas' => 500],
-        'pesadilla' => ['nombre' => 'Pesadilla', 'icono' => '🔴', 'stats' => 1.5,  'premio' => 3, 'esmeraldas' => 1000],
+        'normal'    => ['nombre' => 'Normal',    'icono' => '🟢', 'stats' => 1.0,  'premio' => 1, 'esmeraldas' => 100],
+        'dificil'   => ['nombre' => 'Difícil',   'icono' => '🟠', 'stats' => 1.25, 'premio' => 2, 'esmeraldas' => 200],
+        'pesadilla' => ['nombre' => 'Pesadilla', 'icono' => '🔴', 'stats' => 1.5,  'premio' => 3, 'esmeraldas' => 400],
     ];
     const FACTOR_JEFE = 1.15;         // el jefe pega un poco más que los enemigos de su dificultad
-    const ORO_ENEMIGO_POR_NIVEL = 20; // oro de un enemigo = nivel × esto × premio
-    const ORO_JEFE_POR_NIVEL = 60;
+    const ORO_ENEMIGO_POR_NIVEL = 7; // oro de un enemigo = nivel × esto × premio
+    const ORO_JEFE_POR_NIVEL = 21;
     const CHANCE_POCION = 30;         // % de que un enemigo tire una poción
 
     protected $table = 'mazmorras';
@@ -109,6 +109,17 @@ class Mazmorra extends Model
         return $this->rivales[$this->paso] ?? null;
     }
 
+    public function lugarRival(): string
+    {
+        return 'mazmorra-' . (isset(self::DIFICULTADES[$this->dificultad]) ? $this->dificultad : 'normal');
+    }
+
+    // El + con el que sale el rival de ese paso: el mismo durante toda la mazmorra (cambia al empezar otra)
+    public function forjaRival(int $paso, int $nivel): int
+    {
+        return \App\Support\PoderRival::fija($this->lugarRival(), $nivel, "{$this->id}-{$paso}-" . json_encode($this->rivales));
+    }
+
     // Stats × esto sobre el refuerzo de Misiones/Torre
     public function factorStats(?int $paso = null): float
     {
@@ -184,31 +195,18 @@ class Mazmorra extends Model
         return $sets->take($cantidad)->values();
     }
 
-    // Todas las pociones que puede tirar un enemigo (normales, super, recuperación, búsqueda, oro y esmeraldas),
-    // en el formato de drop de la pelea
+    // Las pociones que puede tirar un enemigo, en el formato de drop de la pelea:
+    // 3 de 4 una de Poder (su rareza la decide App\Support\PocionPoder) y si no recuperación, búsqueda u oro. Muy rara vez, la de Esmeraldas
+    const CHANCE_ESMERALDAS = 2; // % de las pociones que caen
+
     public static function pocionAlAzar(): array
     {
-        $pociones = collect([
-            ['Poción de Defensa', 'defensa', 1.5, 'pocion-defensa.png', 'Multiplica la defensa por 1.5'],
-            ['Poción de Ataque', 'ataque', 1.5, 'pocion-ataque.png', 'Multiplica el ataque por 1.5'],
-            ['Poción de Energía', 'energia', 1.5, 'pocion-energia.png', 'Multiplica la Energia por 1.5'],
-            ['Poción de Velocidad', 'velocidad', 1.5, 'pocion-velocidad.png', 'Multiplica la velocidad por 1.5'],
-            ['Poción de Fuerza', 'fuerza', 1.5, 'pocion-fuerza.png', 'Multiplica la fuerza por 1.5'],
-            ['Poción de Resistencia', 'resistencia', 1.5, 'pocion-resistencia.png', 'Multiplica la Resistencia por 1.5'],
-            ['Poción de Recuperacion', 'recuperacion', 15, 'pocion-recuperacion.png', 'Recuperación de 15 segundos'],
-            ['Poción de Búsqueda', 'drop_partes', 1, 'pocion-busqueda.png', '100% de probabilidad de drop'],
-            ['Poción de Oro', 'oro', 2, 'pocion-oro.png', 'Duplica el oro de la próxima victoria'],
-            ['Poción de Esmeraldas', 'diamante', 1, 'pocion-diamantes.png', 'Otorga 100 esmeraldas'],
-        ])->map(fn ($p) => ['nombre' => $p[0], 'afecta' => $p[1], 'multiplicador' => $p[2], 'imagen' => $p[3], 'descripcion' => $p[4]]);
-
-        // Las super pociones (×2) de la tienda
-        foreach (DB::table('mercado_pociones')->where('nombre', 'like', 'Poción de Super%')->get() as $super) {
-            $stats = json_decode($super->stats ?? '[]', true) ?: [];
-            $pociones->push(['nombre' => $super->nombre, 'afecta' => $stats['afecta'] ?? null, 'multiplicador' => $stats['multiplicador'] ?? 2,
-                'imagen' => $super->imagen, 'descripcion' => $super->descripcion]);
-        }
-
-        $p = $pociones->filter(fn ($p) => $p['afecta'])->random();
+        $esmeraldas = ['nombre' => 'Poción de Esmeraldas', 'afecta' => 'diamante', 'multiplicador' => 1, 'imagen' => 'pocion-diamantes.png', 'descripcion' => 'Otorga 100 esmeraldas'];
+        $p = random_int(1, 100) <= self::CHANCE_ESMERALDAS ? $esmeraldas : (rand(1, 4) <= 3 ? \App\Support\PocionPoder::alAzar() : collect([
+            ['nombre' => 'Poción de Recuperacion', 'afecta' => 'recuperacion', 'multiplicador' => 15, 'imagen' => 'pocion-recuperacion.png', 'descripcion' => 'Recuperación de 15 segundos'],
+            ['nombre' => 'Poción de Búsqueda', 'afecta' => 'drop_partes', 'multiplicador' => 1, 'imagen' => 'pocion-busqueda.png', 'descripcion' => '100% de probabilidad de drop'],
+            ['nombre' => 'Poción de Oro', 'afecta' => 'oro', 'multiplicador' => 2, 'imagen' => 'pocion-oro.png', 'descripcion' => 'Duplica el oro de la próxima victoria'],
+        ])->random());
         return [
             'tipo'        => 'pocion',
             'nombre'      => $p['nombre'],

@@ -21,7 +21,7 @@ class CasinoTirada extends Model
         return [
             'rodillos' => $this->rodillos,
             'neto'     => $this->premio - $this->apuesta,
-            'icono'    => $this->moneda === 'oro' ? '🪙' : '💚',
+            'moneda'   => $this->moneda,
             'especial' => $this->especial,
         ];
     }

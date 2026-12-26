@@ -5,7 +5,7 @@
     $segundosEspera = $personaje->fin_exploracion
         ? max(0, \Carbon\Carbon::parse($personaje->fin_exploracion)->timestamp - now()->timestamp)
         : 0;
-    $motivoEspera = $personaje->exploracion_duracion > 0 ? '🧭 Estás explorando' : '⏳ Te estás recuperando';
+    $motivoEspera = $personaje->exploracion_duracion > 0 ? '🧭 Estás de expedición' : '⏳ Te estás recuperando';
     // Recuperación de un PvP que le llegó explorando (va aparte de la exploración)
     if ($personaje->segundosRecuperacion() > $segundosEspera) {
         $segundosEspera = $personaje->segundosRecuperacion();
@@ -20,13 +20,21 @@
         $segundosEspera = $objetivo->segundosRecuperacion();
         $motivoEspera = '⏳ ' . $objetivo->nombre . ' se está recuperando';
     }
+    // Zonas donde ganarle a otro jugador no da exp (ver Explorar::asignarRecompensas): se avisa antes de atacar
+    $avisoExp = match (true) {
+        \App\Models\JefeSemanal::esCiudadDelJefe($personaje->ciudad_id) => 'Acá está el jefe de la semana: atacar a otros jugadores no da exp. Para ganar exp, viajá a otra ciudad.',
+        \App\Models\GuerraClanes::estaEnLaGuerra($personaje) => 'Acá es la guerra de clanes: atacar da puntos para tu clan, pero no exp.',
+        default => null,
+    };
 @endphp
+@if ($avisoExp)
+<p class="mb-2 rounded-lg border border-yellow-600 bg-yellow-950/60 px-3 py-1.5 text-center text-xs font-semibold text-yellow-200">⚠️ {{ $avisoExp }}</p>
+@endif
 <div wire:key="boton-atacar-{{ $segundosEspera }}"
      x-data="{ fin: Date.now() / 1000 + {{ $segundosEspera }}, s: {{ $segundosEspera }} }"
      x-init="if (s > 0) { const t = setInterval(() => { s = Math.max(0, Math.ceil(fin - Date.now() / 1000)); if (s <= 0) clearInterval(t); }, 250) }">
     <a href="{{ $href }}" x-show="s <= 0" @if ($segundosEspera > 0) x-cloak @endif
-       class="block w-full text-center py-2 rounded-lg border border-black font-bold text-white bg-gradient-to-b from-red-500 to-red-800
-              shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-none transition-all">
+       class="metal-boton block w-full text-center py-2 rounded-lg font-bold text-white bg-gradient-to-b from-red-500 to-red-800">
         Atacar
     </a>
     <p x-show="s > 0" @if ($segundosEspera <= 0) x-cloak @endif title="No podés atacar hasta que termine"

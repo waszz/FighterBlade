@@ -2,22 +2,22 @@
      wire:poll.visible: solo pregunta si hay avisos nuevos mientras el botón se ve (en PC y en el celular hay uno cada uno) --}}
 <div wire:poll.30s.visible class="relative shrink-0">
     @php
-        $boton3d = 'shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_6px_rgba(0,0,0,0.6)] active:translate-y-[3px] active:shadow-[inset_1px_1px_0_rgba(255,255,255,0.2),inset_-1px_-1px_0_rgba(0,0,0,0.6)] transition-all duration-100 hover:brightness-125';
+        $boton3d = 'metal-boton';
         $badge = 'absolute -top-1.5 -right-1.5 min-w-[1.1rem] h-[1.1rem] px-1 flex items-center justify-center rounded-full bg-red-600 border border-black text-[10px] font-extrabold text-white';
     @endphp
 
     @if ($estilo === 'celular')
         <button type="button" wire:click="abrir" title="Notificaciones" aria-label="Notificaciones"
-            class="relative w-9 h-9 text-base flex items-center justify-center rounded-full border-2 border-black text-white bg-gradient-to-b from-amber-400 to-amber-700 {{ $boton3d }}">
-            <i class="fa-solid fa-bell"></i>
+            class="relative w-10 h-10 flex items-center justify-center rounded-full text-white bg-gradient-to-b from-slate-600 to-slate-900 {{ $boton3d }}">
+            <x-icono-seccion nombre="avisos" />
             @if ($sinLeer > 0)
                 <span class="{{ $badge }}">{{ $sinLeer > 99 ? '99+' : $sinLeer }}</span>
             @endif
         </button>
     @else
         <button type="button" wire:click="abrir"
-            class="relative flex items-center gap-1.5 px-3 py-1 rounded-md font-semibold uppercase border-2 border-yellow-500 text-yellow-300 bg-gradient-to-b from-amber-700 to-gray-900 {{ $boton3d }}">
-            <i class="fa-solid fa-bell"></i> Avisos
+            class="{{ $boton3d }} boton-nav relative text-gray-100">
+            <x-icono-seccion nombre="avisos" /> Avisos
             @if ($sinLeer > 0)
                 <span class="{{ $badge }}">{{ $sinLeer > 99 ? '99+' : $sinLeer }}</span>
             @endif
@@ -27,10 +27,9 @@
     @if ($abierto)
         @teleport('body')
         <div class="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-3" wire:click.self="cerrar">
-            <div class="relative w-full max-w-md max-h-[85dvh] flex flex-col rounded-xl border border-black text-white
-                        bg-gradient-to-b from-[#1c2533] to-[#0a0e14] shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000,0_6px_10px_rgba(0,0,0,0.6)]">
+            <div class="metal-panel relative w-full max-w-md max-h-[85dvh] flex flex-col rounded-xl text-white">
                 <button type="button" wire:click="cerrar" aria-label="Cerrar"
-                    class="absolute top-2 right-2 z-10 w-7 h-7 flex items-center justify-center rounded-full border-2 border-black bg-gradient-to-b from-red-600 to-red-900 text-white text-sm font-bold shadow-[0_2px_0_#000] hover:brightness-125 active:translate-y-[2px] active:shadow-none transition-all duration-100">&times;</button>
+                    class="metal-boton absolute top-2 right-2 z-10 w-7 h-7 flex items-center justify-center rounded-full bg-gradient-to-b from-red-600 to-red-900 text-white text-sm font-bold">&times;</button>
 
                 {{-- Pestañas --}}
                 <div class="flex gap-2 p-3 pr-11 shrink-0">
@@ -47,7 +46,7 @@
                     @if ($pestana === 'avisos')
                         @forelse ($avisos as $aviso)
                             <div wire:key="aviso-{{ $aviso->id }}"
-                                 class="flex gap-2.5 items-start p-2 rounded-lg border border-black bg-gradient-to-b from-[#2a3240] to-[#10141b] shadow-[inset_1px_1px_0_rgba(255,255,255,0.15),0_2px_0_#000]">
+                                 class="metal-caja flex gap-2.5 items-start p-2 rounded-lg">
                                 <span class="text-xl leading-none shrink-0">{{ $aviso->icono ?? '🔔' }}</span>
                                 <div class="min-w-0 flex-1">
                                     <p class="text-sm leading-snug">{{ $aviso->mensaje }}</p>
@@ -82,7 +81,7 @@
                                 $recibi = $t->detalle[$soyDe ? 'para' : 'de'] ?? [];
                             @endphp
                             <div wire:key="transaccion-{{ $t->id }}"
-                                 class="p-2 rounded-lg border border-black bg-gradient-to-b from-[#2a3240] to-[#10141b] shadow-[inset_1px_1px_0_rgba(255,255,255,0.15),0_2px_0_#000] text-sm space-y-0.5">
+                                 class="metal-caja p-2 rounded-lg text-sm space-y-0.5">
                                 <p class="flex items-center justify-between gap-2">
                                     <span class="font-bold {{ $t->tipo === 'mercado' ? 'text-yellow-300' : 'text-sky-300' }}">
                                         @if ($t->tipo === 'mercado')

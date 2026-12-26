@@ -16,6 +16,12 @@ class Mision extends Model
         return $this->belongsTo(Post::class, 'post_id')->withoutGlobalScope(Post::SCOPE_SIN_RIVALES);
     }
 
+    // El + con el que sale el rival para ese personaje: siempre el mismo hasta que lo vence (en cada vuelta cambia)
+    public function forjaRival(Personaje $personaje, int $nivel): int
+    {
+        return \App\Support\PoderRival::fija('mision', $nivel, "{$personaje->id}-" . (int) $personaje->misiones_vuelta . "-{$this->id}");
+    }
+
     public function completadaPor(int $personajeId): bool
     {
         return \DB::table('mision_personaje')->where('mision_id', $this->id)->where('personaje_id', $personajeId)->exists();

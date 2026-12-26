@@ -76,7 +76,7 @@ class Misiones extends Component
         }
         if ($personaje->fin_exploracion && now()->lt($personaje->fin_exploracion)) {
             return $personaje->exploracion_duracion > 0
-                ? 'Estás explorando. Terminá la exploración antes de pelear.'
+                ? 'Estás de expedición. Terminá la expedición antes de pelear.'
                 : 'Te estás recuperando. Esperá para pelear.';
         }
         // En combate: enemigo guardado, o marca de combate con un enemigo cargado en la sesión
@@ -113,23 +113,33 @@ class Misiones extends Component
         $personaje = Personaje::find($this->personajeId);
         $completadas = DB::table('mision_personaje')->where('personaje_id', $this->personajeId)->pluck('mision_id')->all();
         $siguiente = Mision::siguientePara($this->personajeId);
-        $misionModal = $this->rivalModalId ? Mision::with('rival.poderes')->find($this->rivalModalId) : null;
+        $misionModal = $this->rivalModalId ? Mision::with('rival.poderesRival')->find($this->rivalModalId) : null;
 
         // Misiones que se ven: unas cuantas ganadas, la siguiente y las próximas (bloqueadas), como los pisos de la Torre.
         // Antes se cargaban las 86 con su escenario y el gif del rival: la sección andaba muy lenta
         $total = Mision::count();
         $posicion = $siguiente ? Mision::where('orden', '<', $siguiente->orden)->count() : $total; // misiones antes de la siguiente
         $desde = max(0, $posicion - 3);
-        $misiones = Mision::with('rival.poderes')->orderBy('orden')->skip($desde)->take(10)->get();
+        $misiones = Mision::with('rival.poderesRival')->orderBy('orden')->skip($desde)->take(10)->get();
+
+        // Con qué + sale el rival de una misión y los stats con los que pelea
+        $datosRival = function (Mision $mision, int $lugarEnLista) use ($personaje) {
+            if (! $mision->rival || ! $personaje) {
+                return ['forja' => null, 'stats' => []];
+            }
+            $nivelVuelta = Explorar::nivelRivalVuelta((int) $personaje->misiones_vuelta, $lugarEnLista);
+            $forja = $mision->forjaRival($personaje, $nivelVuelta ?? (int) $mision->rival->nivel);
+            return ['forja' => $forja, 'stats' => Explorar::statsRivalMisionTorre($mision->rival, 'mision', $forja, 1.0, $nivelVuelta)];
+        };
 
         return view('livewire.misiones', [
             'rivalModal'      => $misionModal?->rival,
             'escenarioModal'  => $misionModal?->escenario,
-            'statsRivalModal' => $misionModal?->rival
-                ? (($vm = (int) $personaje?->misiones_vuelta) > 0
-                    ? \App\Support\PoderesStats::aplicar(Explorar::statsRivalVuelta($misionModal->rival, Explorar::nivelRivalVuelta($vm, Explorar::posicionMision($misionModal))), $misionModal->rival->poderes)
-                    : Explorar::statsRivalMisionTorre($misionModal->rival))
-                : [],
+            'nivelRivalModal' => $misionModal ? Explorar::nivelRivalVuelta((int) $personaje?->misiones_vuelta, Explorar::posicionMision($misionModal)) : null,
+            'forjaRivalModal' => $misionModal ? $datosRival($misionModal, Explorar::posicionMision($misionModal))['forja'] : null,
+            'statsRivalModal' => $misionModal ? $datosRival($misionModal, Explorar::posicionMision($misionModal))['stats'] : [],
+            'datosRivales'    => $misiones->values()->filter(fn ($m, $i) => $desde + $i <= $posicion)
+                ->mapWithKeys(fn ($m, $i) => [$m->id => $datosRival($m, $desde + $i + 1)]),
             'vuelta'          => (int) $personaje?->misiones_vuelta + 1,
             'recuperacion' => $personaje?->segundosRecuperacion() ?? 0,
             'misiones'    => $misiones,

@@ -39,17 +39,12 @@ class HomePosts extends Component
         $posts = Post::personajesBase()->with('poderes')->limit(5)->get();
 
         // Traer personajes del ranking con relaciones
-        $ranking = Personaje::with(['equipo', 'entrenamiento', 'accesorio'])
+        $ranking = Personaje::with(['equipo', 'entrenamiento', 'accesorio', 'post', 'clan'])
             ->sinAdmins()
             ->orderBy('nivel', 'desc')
             ->orderBy('experiencia', 'desc')
             ->take(10)
             ->get();
-
-        // Procesar imagen combinada para cada personaje del ranking
-        foreach ($ranking as $personaje) {
-            $personaje->imagen_final = $this->obtenerImagenCombinada($personaje);
-        }
 
         $personajeUsuario = null;
         $imagenPersonajeEquipado = null;

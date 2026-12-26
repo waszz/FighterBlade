@@ -1,7 +1,7 @@
 <div class="p-3 text-white">
 @php
-  $panel3d = 'border border-black bg-gradient-to-b from-[#2a3240] to-[#10141b] shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_6px_rgba(0,0,0,0.6)]';
-  $boton3d = 'px-4 py-1.5 rounded-lg border border-black text-white text-sm font-bold bg-gradient-to-b from-[#2f5470] to-[#0a1a26] shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-none transition-all duration-100';
+  $panel3d = 'metal-caja';
+  $boton3d = 'metal-boton px-4 py-1.5 rounded-lg text-white text-sm font-bold bg-gradient-to-b from-[#2f5470] to-[#0a1a26]';
 @endphp
 
 @if ($repeticion)
@@ -59,8 +59,7 @@
       <span class="text-yellow-300">{{ $nombreEnRep }}</span>
       {{-- En el Torneo el resultado no se adelanta: aparece recién con las rondas --}}
       @if (! $embebido || $rondasVisibles)
-      <span class="ml-2 inline-block align-middle px-2 py-0.5 rounded-full border border-black text-xs font-extrabold uppercase shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),0_2px_0_#000]
-                   {{ $colorRep }}">{{ ucfirst($resultadoRep) }}{{ $meAtacaronRep ? ' para vos' : '' }}</span>
+      <span class="metal-etiqueta ml-2 inline-block align-middle px-2 py-0.5 rounded-full text-xs font-extrabold uppercase {{ $colorRep }}">{{ ucfirst($resultadoRep) }}{{ $meAtacaronRep ? ' para vos' : '' }}</span>
       @endif
     </h2>
     @if ($meAtacaronRep)
@@ -84,7 +83,7 @@
         @endforelse
       </div>
     </aside>
-    <div class="relative w-full max-w-[650px] min-h-[240px] rounded-xl overflow-hidden border-2 border-gray-900 shadow-lg select-none">
+    <div class="relative w-full max-w-[650px] min-h-[240px] metal-marco rounded-xl overflow-hidden select-none">
       @if ($fondoRep)
         <img src="{{ asset('storage/posts/' . $fondoRep) }}" alt="" class="absolute inset-0 w-full h-full object-cover object-bottom">
       @else
@@ -123,8 +122,8 @@
     {{-- Torneo: la pelea ya se jugó sola; se ve como en la Ciudad antes de atacar y las rondas salen al tocar el botón --}}
     <div class="flex justify-center mb-4">
       <button wire:click="mostrarRondas" wire:loading.attr="disabled"
-        class="px-6 py-2 rounded-lg border border-black text-white text-base font-bold bg-gradient-to-b from-red-500 to-red-800 shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-none transition-all duration-100">
-        <i class="fa-solid fa-hand-fist"></i> Ver rounds
+        class="metal-boton px-6 py-2 rounded-lg text-white text-base font-bold bg-gradient-to-b from-red-500 to-red-800">
+        ⚔️ Ver rounds
       </button>
     </div>
     @elseif ($repeticion['conRondas'])
@@ -145,6 +144,9 @@
         @if (! empty($datosRep['diamante']))
           <span class="flex items-center gap-1"><img src="{{ asset('images/diamante.png') }}" alt="" class="w-4 h-4"><span class="num-esmeralda">+{{ number_format($datosRep['diamante']) }}</span></span>
         @endif
+        @foreach ($datosRep['gemas'] ?? [] as $tipoGema => $cantidadGema)
+          <span class="flex items-center gap-1"><x-gema :tipo="$tipoGema" />+{{ $cantidadGema }}</span>
+        @endforeach
       </div>
     </div>
     @endif
@@ -157,9 +159,7 @@
     <div class="flex justify-center gap-1.5 mb-3">
       @foreach (['pve' => '⚔️ PvE', 'pvp' => '🤺 PvP'] as $clave => $titulo)
         <button type="button" wire:click="cambiarPestana('{{ $clave }}')"
-          class="px-4 py-1 rounded-md border-2 text-sm font-semibold uppercase bg-gradient-to-b transition-all duration-100
-                 shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000] active:translate-y-[3px] active:shadow-none hover:brightness-125
-                 {{ $pestana === $clave ? 'border-yellow-400 text-black from-yellow-300 to-yellow-600' : 'border-black text-yellow-400 from-neutral-700 to-black' }}">
+          class="metal-boton px-4 py-1 rounded-md text-sm font-semibold uppercase bg-gradient-to-b {{ $pestana === $clave ? 'border-yellow-400 text-black from-yellow-300 to-yellow-600' : 'border-black text-yellow-400 from-neutral-700 to-black' }}">
           {{ $titulo }}
         </button>
       @endforeach
@@ -204,8 +204,7 @@
 
           {{-- Resultado --}}
           <div class="flex-1 min-w-0 text-center">
-            <span class="inline-block px-2 py-0.5 rounded-full border border-black text-xs font-extrabold uppercase shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),0_2px_0_#000]
-                         {{ $colorResultado }}">
+            <span class="metal-etiqueta inline-block px-2 py-0.5 rounded-full text-xs font-extrabold uppercase {{ $colorResultado }}">
               {{ ucfirst($resultadoMio) }}
             </span>
             @if ($meAtacaron || $esDuelo)
@@ -248,9 +247,9 @@
 
 @if($mostrarModal && $peleaSeleccionada)
     <div class="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50 p-3 overflow-auto" wire:click="cerrarModal">
-    <div class="bg-gray-900 border border-yellow-400 rounded-lg shadow-xl max-w-3xl w-full max-h-[85vh] p-4 relative overflow-auto text-sm" @click.stop>
+    <div class="metal-panel border-yellow-400 rounded-xl max-w-3xl w-full max-h-[85vh] p-4 relative overflow-auto text-sm" @click.stop>
             <button wire:click="cerrarModal"
-                class="absolute top-2 right-2 text-white text-xl font-bold hover:text-yellow-400">&times;</button>
+                class="metal-boton bg-gradient-to-b from-red-500 to-red-800 absolute top-2 right-2 z-10 w-7 h-7 flex items-center justify-center rounded-md text-white font-bold">&times;</button>
 
             <h3 class="text-lg font-bold mb-4 text-yellow-400 text-center">Detalle de la pelea</h3>
 
@@ -380,6 +379,11 @@
         <span class="text-white">esmeraldas.</span>
     </p>
     @endif
+    @foreach ($datosCombate['gemas'] ?? [] as $tipoGema => $cantidadGema)
+    <p class="flex justify-center items-center gap-1 font-bold mt-1">
+        <x-gema :tipo="$tipoGema" /> +{{ $cantidadGema }} <span class="text-white">{{ \App\Support\Gemas::TIPOS[$tipoGema]['nombre'] }}</span>
+    </p>
+    @endforeach
 </div>
 
 
@@ -392,11 +396,13 @@
     <div class="font-semibold mb-1">Obtuviste</div>
 
     <div class="flex justify-center">
-        <img src="{{ $datosCombate['drop']['tipo'] === 'pocion'
+        <x-marco-parte :tipo="$datosCombate['drop']['tipo']" :nivel="$datosCombate['drop']['nivel'] ?? null" class="w-20 h-20 my-1">
+            <img src="{{ $datosCombate['drop']['tipo'] === 'pocion'
             ? asset('images/' . $datosCombate['drop']['imagen'])
             : Storage::url('posts/' . $datosCombate['drop']['imagen']) }}"
             alt="{{ $datosCombate['drop']['nombre'] ?? 'Objeto' }}"
             class="w-20 h-20 object-cover rounded-md border border-yellow-300 shadow-md" />
+        </x-marco-parte>
     </div>
 
     {{-- Mostrar nombre solo una vez --}}

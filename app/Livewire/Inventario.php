@@ -908,29 +908,7 @@ class Inventario extends Component
             return;
         }
 
-        $campoRequisito = match ($objeto->tipo) {
-            'equipo' => 'requisitos_equipo',
-            'entrenamiento' => 'requisitos_entrenamiento',
-            'accesorio' => 'requisitos_accesorio',
-            default => null,
-        };
-
-        // La joya de la Torre no tiene requisitos de stats (solo el nivel, ya chequeado)
-        if (! $campoRequisito && $objeto->tipo !== 'joya') {
-            $this->mensajeErrorEquipar = '❌ Tipo de objeto inválido.';
-            return;
-        }
-
-        $statsPersonaje = is_array($this->personaje->stats) ? $this->personaje->stats : json_decode($this->personaje->stats, true);
-
-        foreach (($campoRequisito ? ($objeto->$campoRequisito ?? []) : []) as $stat => $valorMinimo) {
-            $personajeValor = $statsPersonaje[$stat] ?? 0;
-            if ($personajeValor < $valorMinimo) {
-                $this->mensajeErrorEquipar = '❌ No cumples con los requisitos de ' . ucfirst($stat) . ' (' . $valorMinimo . '), tenés: ' . $personajeValor;
-                return;
-            }
-        }
-
+        // Solo se pide el nivel: con el Poder de Batalla ya no hay atributos para cumplir los requisitos de las partes
         $campoEquipadoId = match ($objeto->tipo) {
             'equipo' => 'equipo_id',
             'entrenamiento' => 'entrenamiento_id',

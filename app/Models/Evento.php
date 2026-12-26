@@ -13,12 +13,12 @@ class Evento extends Model
 
     // Tipos: ícono (Font Awesome) y color. Los primeros dos también los usan los eventos automáticos
     const TIPOS = [
-        'mercado'       => ['nombre' => 'Mercado',       'icono' => 'fa-store',            'color' => 'text-amber-400'],
-        'buff'          => ['nombre' => 'Buff global',   'icono' => 'fa-bolt',             'color' => 'text-emerald-400'],
-        'torneo'        => ['nombre' => 'Torneo',        'icono' => 'fa-trophy',           'color' => 'text-yellow-300'],
-        'jefe'          => ['nombre' => 'Jefe / evento', 'icono' => 'fa-skull',            'color' => 'text-rose-400'],
-        'doble'         => ['nombre' => 'Doble premio',  'icono' => 'fa-gift',             'color' => 'text-fuchsia-400'],
-        'mantenimiento' => ['nombre' => 'Mantenimiento', 'icono' => 'fa-screwdriver-wrench', 'color' => 'text-sky-400'],
-        'otro'          => ['nombre' => 'Otro',          'icono' => 'fa-star',             'color' => 'text-violet-300'],
+        'mercado'       => ['nombre' => 'Mercado',       'icono' => '🛒',            'color' => 'text-amber-400'],
+        'buff'          => ['nombre' => 'Buff global',   'icono' => '⏫',             'color' => 'text-emerald-400'],
+        'torneo'        => ['nombre' => 'Torneo',        'icono' => '🥇',           'color' => 'text-yellow-300'],
+        'jefe'          => ['nombre' => 'Jefe / evento', 'icono' => '💀',            'color' => 'text-rose-400'],
+        'doble'         => ['nombre' => 'Doble premio',  'icono' => '🎁',             'color' => 'text-fuchsia-400'],
+        'mantenimiento' => ['nombre' => 'Mantenimiento', 'icono' => '🔨', 'color' => 'text-sky-400'],
+        'otro'          => ['nombre' => 'Otro',          'icono' => '⭐',             'color' => 'text-violet-300'],
     ];
 }

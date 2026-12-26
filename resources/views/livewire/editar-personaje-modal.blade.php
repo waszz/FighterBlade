@@ -1,50 +1,48 @@
 <div>
     {{-- Botón para abrir modal --}}
-    <button wire:click="openModal" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded transition-colors duration-300">
-        Editar stats y recursos
+    <button wire:click="openModal" class="metal-boton bg-gradient-to-b from-blue-500 to-blue-800 text-white font-bold py-1.5 px-4 rounded-lg">
+        Editar poder y recursos
     </button>
 
     {{-- Modal --}}
     @if($modalOpen)
-        <div class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50" wire:click.self="closeModal">
-            <div class="bg-gray-800 rounded-lg p-6 w-96 text-white shadow-lg relative">
-                <h2 class="text-xl font-bold mb-4">Editar Personaje</h2>
+        <div class="fixed inset-0 flex items-center justify-center bg-black/80 px-3 z-50" wire:click.self="closeModal">
+            <div class="panel-metal w-full max-w-sm p-5 text-white">
+                <h2 class="mb-4 text-center text-xl font-extrabold text-yellow-300 [text-shadow:0_2px_0_#000]">Editar Personaje</h2>
 
                 <form wire:submit.prevent="save" class="space-y-4">
 
-                    @foreach (['fuerza', 'ataque', 'velocidad', 'resistencia', 'defensa', 'energia'] as $stat)
-                        <div>
-                            <label class="block mb-1 capitalize" for="{{ $stat }}">{{ $stat }}</label>
-                            <input type="number" id="{{ $stat }}" min="0"  wire:model.defer="{{ $stat }}"
-                                   class="w-full rounded bg-gray-700 border border-gray-600 px-2 py-1 text-white" />
-                            @error($stat) <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
-                        </div>
-                    @endforeach
+                    <div>
+                        <label class="admin-etiqueta" for="poder_entrenado">Poder entrenado (se suma al de su nivel)</label>
+                        <input type="number" id="poder_entrenado" min="0" wire:model.defer="poder_entrenado"
+                               class="admin-campo" />
+                        @error('poder_entrenado') <span class="text-red-400 text-sm">{{ $message }}</span> @enderror
+                    </div>
 
                     <div>
-                        <label class="block mb-1" for="oro">Oro</label>
+                        <label class="admin-etiqueta" for="oro">Oro</label>
                         <input type="number" id="oro" min="0" wire:model.defer="oro"
-                               class="w-full rounded bg-gray-700 border border-gray-600 px-2 py-1 text-white" />
-                        @error('oro') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
+                               class="admin-campo" />
+                        @error('oro') <span class="text-red-400 text-sm">{{ $message }}</span> @enderror
                     </div>
 
                     <div>
-                        <label class="block mb-1" for="diamante">Esmeraldas</label>
+                        <label class="admin-etiqueta" for="diamante">Esmeraldas</label>
                         <input type="number" id="diamante" min="0" wire:model.defer="diamante"
-                               class="w-full rounded bg-gray-700 border border-gray-600 px-2 py-1 text-white" />
-                        @error('diamante') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
+                               class="admin-campo" />
+                        @error('diamante') <span class="text-red-400 text-sm">{{ $message }}</span> @enderror
                     </div>
 
                     <div>
-                        <label class="block mb-1" for="nivel">Nivel</label>
+                        <label class="admin-etiqueta" for="nivel">Nivel</label>
                         <input type="number" id="nivel" min="1" wire:model.defer="nivel"
-                               class="w-full rounded bg-gray-700 border border-gray-600 px-2 py-1 text-white" />
-                        @error('nivel') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
+                               class="admin-campo" />
+                        @error('nivel') <span class="text-red-400 text-sm">{{ $message }}</span> @enderror
                     </div>
 
                     <div class="flex justify-end gap-2 mt-4">
-                        <button type="button" wire:click="closeModal" class="bg-gray-600 hover:bg-gray-700 px-4 py-2 rounded">Cancelar</button>
-                        <button type="submit" class="bg-green-600 hover:bg-green-700 px-4 py-2 rounded text-white">Guardar</button>
+                        <button type="button" wire:click="closeModal" class="boton-metal">Cancelar</button>
+                        <button type="submit" class="boton-metal boton-verde">Guardar</button>
                     </div>
                 </form>
             </div>

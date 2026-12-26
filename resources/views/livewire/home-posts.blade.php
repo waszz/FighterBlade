@@ -1,104 +1,78 @@
-<div class="min-h-screen py-6 px-2 bg-gray-900 flex flex-col items-center relative text-white"
-    style="background-image: url('{{ asset('images/fondo.jpg') }}'); background-size: cover; background-position: center;">
-    <div class="absolute inset-0 bg-black bg-opacity-80 z-0"></div>
-
-    {{-- Más ancho que el resto para que el ranking quede bien al costado --}}
-    <div class="relative z-10 flex flex-col lg:flex-row items-start justify-between max-w-[1700px] w-full gap-6 lg:px-4">
-        <div class="flex-1 flex flex-col items-center">
-            <img src="{{ asset('images/logo-pelea.png') }}" alt="Logo"
-                class="w-60 md:w-40 lg:w-72 mb-3 drop-shadow-[0_0_15px_rgba(255,0,0,0.7)] animate-fade-in" />
-
-            <h1 class="text-3xl md:text-4xl font-extrabold mb-3 drop-shadow-lg animate-fade-in">
-                ¡Prepárate para la batalla definitiva!
-            </h1>
-
-            <p class="text-base md:text-lg max-w-md text-yellow-300 mb-6 drop-shadow-md animate-fade-in delay-150">
-                Elige tu luchador, desafía a tus rivales y domina el ranking.
-            </p>
-
-            @php
-                // ¡Jugar ahora!: al juego con tu personaje, a elegir uno, o a iniciar sesión
-                $urlJugar = ! auth()->check()
-                    ? route('login')
-                    : ($personajeUsuario ? route('juego.mostrar', ['personajeId' => $personajeUsuario->id]) : route('personajes.elegir'));
-            @endphp
-            <a href="{{ $urlJugar }}" class="uppercase bg-gradient-to-r from-red-600 to-yellow-500 hover:from-yellow-500 hover:to-red-600
-                text-white font-bold py-4 px-12 rounded-lg text-lg shadow-[0_0_15px_rgba(255,69,0,0.8)]
-                transition transform hover:scale-105 animate-fade-in delay-300">
-                ¡Jugar Ahora!
-            </a>
-
-            {{-- Tu personaje se muestra al costado, arriba del ranking --}}
-
-            <h2 class="text-xl font-bold text-white my-8 animate-fade-in delay-700">Personajes Iniciales</h2>
-
-            <div class="flex flex-col lg:flex-row w-full gap-6 animate-fade-in delay-700">
-               <div class="w-full grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 place-items-center">
+<div class="min-h-screen py-4 sm:py-6 px-2 sm:px-4 bg-[#0b1019] text-white">
     @php
-        $abrevInicial = ['fuerza' => 'FUE', 'ataque' => 'ATA', 'energia' => 'ENE', 'velocidad' => 'VEL', 'defensa' => 'DEF', 'resistencia' => 'RES'];
-        $colorTipoInicial = ['fisico' => 'text-red-400', 'elemental' => 'text-blue-400', 'hibrido' => 'text-purple-400'];
+        // ¡Jugar ahora!: al juego con tu personaje, a elegir uno, o a iniciar sesión
+        $urlJugar = ! auth()->check()
+            ? route('login')
+            : ($personajeUsuario ? route('juego.mostrar', ['personajeId' => $personajeUsuario->id]) : route('personajes.elegir'));
+
+        // Lo que se puede hacer en el juego: ícono => [nombre, en pocas palabras]
+        $modos = [
+            'expedicion' => ['Expedición', 'Recorré una zona y peleá por partes, oro y gemas.'],
+            'caza'       => ['Caza', 'Rastreá a tu presa y quedate con la parte que elijas.'],
+            'misiones'   => ['Misiones', 'Una escalera de rivales especiales, de a uno.'],
+            'torre'      => ['Torre', 'Un rival por piso, hasta el nivel 100.'],
+            'mazmorra'   => ['Mazmorra', 'Varias peleas seguidas y un jefe al final.'],
+            'jefe'       => ['Boss', 'Un jefe nuevo cada semana.'],
+            'guerra'     => ['Guerra', 'Tu clan contra los demás.'],
+            'forja'      => ['Herrería', 'Forjá tus partes hasta +100 y dales poderes.'],
+        ];
     @endphp
-    @foreach ($posts->take(5) as $post)
-    {{-- Tarjeta 3D: gif animado + stats --}}
-    <div class="w-full max-w-[190px] p-2 rounded-xl border border-yellow-600 text-center
-                bg-gradient-to-b from-[#1c2533]/95 to-[#0a0e14]/95 transition-transform duration-200 hover:-translate-y-1
-                shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000,0_8px_16px_rgba(0,0,0,0.7)]">
-        <div class="h-36 flex items-end justify-center overflow-hidden rounded-lg border-2 border-black bg-black/50 shadow-[inset_0_4px_10px_rgba(0,0,0,0.9)]">
-            @if ($post->gif)
-                <img src="{{ asset('storage/' . $post->gif) }}" alt="{{ $post->titulo }}" loading="lazy"
-                     style="{{ \App\Models\Post::estiloGif($post->gif, 0.9) }}" class="block max-w-none">
-            @endif
-        </div>
 
-        <h3 class="mt-2 font-bold text-yellow-300 truncate [text-shadow:0_2px_0_#000]">{{ $post->titulo }}</h3>
-        {{-- Tipo de daño y, al lado, los poderes (al pasar el mouse o tocarlos muestran nombre y descripción) --}}
-        <div class="flex flex-wrap items-center justify-center gap-1.5 text-xs font-semibold {{ $colorTipoInicial[$post->tipo] ?? 'text-gray-400' }}">
-            <x-icono-tipo :tipo="$post->tipo" tam="w-5 h-5" :con-nombre="true" />
-            @foreach ($post->poderes as $poder)
-                <x-icono-poder :poder="$poder" tam="w-5 h-5" />
-            @endforeach
-        </div>
+    {{-- PC: escena y modos a la izquierda, tu cuenta y el ranking al costado. Celular: escena, cuenta, ranking y modos --}}
+    <div class="mx-auto max-w-[1500px] grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_23rem] lg:grid-rows-[auto_1fr]">
 
-        {{-- Stats con etiquetas 3D (como el panel de atributos) --}}
-        <div class="mt-2 grid grid-cols-2 gap-1 font-mono text-xs">
-            @foreach ($abrevInicial as $stat => $abrev)
-                <div class="flex items-center gap-1">
-                    <span class="w-8 h-5 flex items-center justify-center font-bold text-yellow-300 border border-black rounded bg-gradient-to-b from-[#2f5470] to-[#0a1a26] shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_2px_2px_rgba(0,0,0,0.6)]">{{ $abrev }}</span>
-                    <span class="font-bold text-white">+{{ $post->stats[$stat] ?? 0 }}</span>
+        {{-- Escena: logo, botón y los luchadores iniciales --}}
+        <section class="metal-marco portada-escena relative overflow-hidden rounded-xl flex flex-col items-center justify-between text-center pt-8 lg:pt-10 lg:min-h-[620px]" style="--fondo: url('{{ asset('images/fondo.jpg') }}')">
+            <div class="px-3 flex flex-col items-center">
+                <img src="{{ asset('images/logo-pelea.png') }}" alt="Fighter-Blade" class="portada-logo w-60 sm:w-80 lg:w-96">
+                <h1 class="mt-5 text-2xl sm:text-4xl font-extrabold text-balance [text-shadow:0_3px_0_#000]">¡Prepárate para la batalla definitiva!</h1>
+                <p class="mt-2 text-base sm:text-lg text-yellow-300 text-balance [text-shadow:0_2px_0_#000]">Elige tu luchador, desafía a tus rivales y domina el ranking.</p>
+                <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
+                    <a href="{{ $urlJugar }}" class="metal-boton !border-[3px] px-10 py-3.5 rounded-lg text-lg font-extrabold uppercase text-white bg-gradient-to-b from-red-500 to-red-800">¡Jugar ahora!</a>
+                    @guest
+                        <a href="{{ route('register') }}" class="metal-boton !border-[3px] px-6 py-3.5 rounded-lg text-lg font-extrabold text-white bg-gradient-to-b from-slate-600 to-slate-900">Crear cuenta</a>
+                    @endguest
                 </div>
-            @endforeach
-        </div>
-    </div>
-    @endforeach
-</div>
-
-
             </div>
-        </div>
 
-        {{-- Ranking: al costado, arriba y fijo en su lugar (en celular queda debajo) --}}
-        <aside class="w-full lg:w-96 shrink-0 space-y-5 animate-fade-in delay-300">
+            @php $tiposInicial = ['fisico' => 'Físico', 'elemental' => 'Elemental', 'hibrido' => 'Híbrido']; @endphp
+            <div class="portada-luchadores mt-8 w-full max-w-4xl px-2 pb-4 flex items-end justify-center">
+                @foreach ($posts->take(5) as $post)
+                    {{-- En el celular entran 3 --}}
+                    <div class="portada-luchador relative flex-1 min-w-0 flex-col items-center {{ $loop->index >= 3 ? 'hidden sm:flex' : 'flex' }}" style="--i: {{ $loop->index }}">
+                        <div class="relative h-32 sm:h-52 w-full flex items-end justify-center">
+                            @if ($post->gif)
+                                <img src="{{ asset('storage/' . $post->gif) }}" alt="{{ $post->titulo }}" style="{{ \App\Models\Post::estiloGif($post->gif) }}" class="block max-w-none">
+                            @endif
+                        </div>
+                        <p class="relative mt-2 max-w-full truncate text-sm sm:text-lg font-extrabold text-yellow-300 [text-shadow:0_2px_0_#000]">{{ $post->titulo }}</p>
+                        <p class="relative flex items-center gap-1 text-xs sm:text-sm font-semibold text-gray-300">
+                            <x-icono-tipo :tipo="$post->tipo" tam="w-5 h-5" /> {{ $tiposInicial[$post->tipo] ?? '' }}
+                        </p>
+                    </div>
+                @endforeach
+            </div>
+        </section>
+
+        <aside class="space-y-5 lg:col-start-2 lg:row-start-1 lg:row-span-2">
             {{-- Iniciar sesión (solo si todavía no entró) --}}
             @guest
             <form method="POST" action="{{ route('login') }}" novalidate
-                  class="p-5 rounded-xl border border-yellow-600 bg-gradient-to-b from-[#1c2533]/95 to-[#0a0e14]/95 space-y-3
-                         shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000,0_8px_16px_rgba(0,0,0,0.7)]">
+                  class="metal-panel p-5 rounded-xl border-yellow-600 space-y-3">
                 @csrf
-                <h3 class="text-2xl font-bold text-yellow-400 text-center [text-shadow:0_2px_0_#000]">🔑 Iniciar sesión</h3>
+                <h3 class="flex items-center justify-center gap-2 text-xl font-bold text-yellow-400 [text-shadow:0_2px_0_#000]"><x-icono-seccion nombre="perfil" /> Iniciar sesión</h3>
 
                 <div>
                     <label for="home-email" class="block text-sm font-semibold text-gray-300 mb-1">Email</label>
                     <input id="home-email" type="email" name="email" value="{{ old('email') }}" required autocomplete="username"
-                           class="w-full rounded-lg border border-black bg-black/50 px-3 py-2 text-white placeholder-gray-500
-                                  shadow-[inset_0_2px_6px_rgba(0,0,0,0.8)] focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                           class="metal-campo w-full rounded-lg px-3 py-2 text-white"
                            placeholder="tu@email.com">
                 </div>
 
                 <div>
                     <label for="home-password" class="block text-sm font-semibold text-gray-300 mb-1">Contraseña</label>
                     <input id="home-password" type="password" name="password" required autocomplete="current-password"
-                           class="w-full rounded-lg border border-black bg-black/50 px-3 py-2 text-white placeholder-gray-500
-                                  shadow-[inset_0_2px_6px_rgba(0,0,0,0.8)] focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                           class="metal-campo w-full rounded-lg px-3 py-2 text-white"
                            placeholder="••••••••">
                 </div>
 
@@ -109,10 +83,8 @@
                 {{-- Se cerró porque la cuenta está abierta en otro dispositivo: volver a jugar acá con un toque --}}
                 @if (session('retomar_sesion'))
                     <button type="submit" form="form-retomar-sesion"
-                            class="w-full py-2 rounded-lg border border-black font-bold text-white
-                                   bg-gradient-to-b from-emerald-500 to-emerald-800 shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000]
-                                   hover:brightness-125 active:translate-y-[3px] active:shadow-none transition-all">
-                        🎮 Jugar en este dispositivo
+                            class="metal-boton w-full py-2 rounded-lg font-bold text-white bg-gradient-to-b from-emerald-500 to-emerald-800">
+                        ⚔️ Jugar en este dispositivo
                     </button>
                     <p class="-mt-1 text-center text-[11px] text-gray-400">Se cierra la sesión en el otro dispositivo.</p>
                 @endif
@@ -123,9 +95,7 @@
                 </label>
 
                 <button type="submit"
-                        class="w-full py-2 rounded-lg border border-black font-bold uppercase text-white
-                               bg-gradient-to-b from-red-500 to-red-800 shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000]
-                               hover:brightness-125 active:translate-y-[3px] active:shadow-none transition-all">
+                        class="metal-boton w-full py-2 rounded-lg font-bold uppercase text-white bg-gradient-to-b from-red-500 to-red-800">
                     Entrar
                 </button>
 
@@ -147,16 +117,14 @@
 
             {{-- Tu personaje (con la sesión iniciada) --}}
             @auth
-            <div class="p-5 rounded-xl border border-yellow-600 bg-gradient-to-b from-[#1c2533]/95 to-[#0a0e14]/95 text-center
-                        shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000,0_8px_16px_rgba(0,0,0,0.7)]">
-                <h3 class="text-2xl font-bold text-yellow-400 [text-shadow:0_2px_0_#000]">⚔️ Tu personaje</h3>
+            <div class="metal-panel p-5 rounded-xl border-yellow-600 text-center">
+                <h3 class="flex items-center justify-center gap-2 text-xl font-bold text-yellow-400 [text-shadow:0_2px_0_#000]"><x-icono-seccion nombre="perfil" /> Tu personaje</h3>
 
                 @if ($personajeUsuario)
                     @php
                         $setMio = $personajeUsuario->postDeCombate();
                         $gifMio = $setMio?->gif ?? $personajeUsuario->gif;
                         $statsMios = $personajeUsuario->statsDeCombate();
-                        $abrevMio = ['fuerza' => 'FUE', 'ataque' => 'ATA', 'energia' => 'ENE', 'velocidad' => 'VEL', 'defensa' => 'DEF', 'resistencia' => 'RES'];
                     @endphp
                     <div class="mt-3 mx-auto h-40 w-52 flex items-end justify-center overflow-hidden rounded-lg border-2 border-black bg-black/50 shadow-[inset_0_4px_10px_rgba(0,0,0,0.9)]">
                         @if ($gifMio)
@@ -167,20 +135,13 @@
 
                     <p class="mt-2 text-xl font-bold [text-shadow:0_2px_0_#000]">{{ $personajeUsuario->nombre }}</p>
                     <p class="mt-1 flex justify-center gap-2 text-xs font-bold">
-                        <span class="px-2 py-0.5 rounded-full border border-black text-yellow-300 bg-gradient-to-b from-[#2f5470] to-[#0a1a26] shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),0_2px_0_#000]">Nivel {{ $personajeUsuario->nivel }}</span>
+                        <span class="metal-etiqueta px-2 py-0.5 rounded-full text-yellow-300 bg-gradient-to-b from-[#2f5470] to-[#0a1a26]">Nivel {{ $personajeUsuario->nivel }}</span>
                         @if ($setMio)
-                            <span class="px-2 py-0.5 rounded-full border border-black text-sky-300 bg-gradient-to-b from-[#2f5470] to-[#0a1a26] shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),0_2px_0_#000]">{{ $setMio->titulo }}</span>
+                            <span class="metal-etiqueta px-2 py-0.5 rounded-full text-sky-300 bg-gradient-to-b from-[#2f5470] to-[#0a1a26]">{{ $setMio->titulo }}</span>
                         @endif
                     </p>
 
-                    <div class="mt-3 grid grid-cols-3 gap-1.5 font-mono text-xs">
-                        @foreach ($abrevMio as $stat => $abrev)
-                            <div class="flex items-center justify-center gap-1">
-                                <span class="w-8 h-5 flex items-center justify-center font-bold text-yellow-300 border border-black rounded bg-gradient-to-b from-[#2f5470] to-[#0a1a26] shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_2px_2px_rgba(0,0,0,0.6)]">{{ $abrev }}</span>
-                                <span class="font-bold text-white">+{{ $statsMios[$stat] ?? 0 }}</span>
-                            </div>
-                        @endforeach
-                    </div>
+                    <x-poder-batalla :stats="$statsMios" class="mt-3" />
 
                     <div class="mt-3 flex justify-center gap-4 text-sm font-bold">
                         <span class="flex items-center gap-1 text-yellow-300"><img src="{{ asset('images/oro.png') }}" alt="" class="h-4 w-4">{{ number_format($personajeUsuario->oro ?? 0, 0, ',', '.') }}</span>
@@ -188,86 +149,41 @@
                     </div>
 
                     <a href="{{ route('juego.mostrar', ['personajeId' => $personajeUsuario->id]) }}"
-                       class="mt-4 block w-full py-2 rounded-lg border border-black font-bold uppercase text-white
-                              bg-gradient-to-b from-red-500 to-red-800 shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000]
-                              hover:brightness-125 active:translate-y-[3px] active:shadow-none transition-all">
+                       class="metal-boton mt-4 block w-full py-2 rounded-lg font-bold uppercase text-white bg-gradient-to-b from-red-500 to-red-800">
                         Entrar
                     </a>
                 @else
                     <p class="mt-3 text-gray-300">Todavía no creaste ningún personaje.</p>
                     <a href="{{ route('personajes.elegir') }}"
-                       class="mt-4 block w-full py-2 rounded-lg border border-black font-bold uppercase text-black
-                              bg-gradient-to-b from-yellow-300 to-yellow-600 shadow-[inset_1px_1px_0_rgba(255,255,255,0.5),0_3px_0_#000]
-                              hover:brightness-110 active:translate-y-[3px] active:shadow-none transition-all">
+                       class="metal-boton mt-4 block w-full py-2 rounded-lg font-bold uppercase text-black bg-gradient-to-b from-yellow-300 to-yellow-600">
                         Crear personaje
                     </a>
                 @endif
             </div>
             @endauth
 
-            <div class="p-5 rounded-xl border border-yellow-600 bg-gradient-to-b from-[#1c2533]/95 to-[#0a0e14]/95
-                        shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000,0_8px_16px_rgba(0,0,0,0.7)]">
-                <h3 class="text-2xl font-bold mb-4 text-yellow-400 text-center [text-shadow:0_2px_0_#000]">🏆 Ranking</h3>
-                <ol class="space-y-2">
-                    @foreach($ranking as $index => $Personaje)
-                    @php
-                        $medalla = match ($index) { 0 => 'from-yellow-400 to-yellow-700 text-black', 1 => 'from-gray-200 to-gray-500 text-black', 2 => 'from-orange-400 to-orange-700 text-black', default => 'from-[#2f5470] to-[#0a1a26] text-white' };
-                    @endphp
-                    {{-- Efectos de ranking y de nombre comprados en Extras --}}
-                    <li class="flex items-center justify-between gap-2 p-2 rounded-lg border border-black text-white
-                               bg-gradient-to-b from-[#2a3240] to-[#10141b] hover:brightness-125 transition
-                               shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000]
-                               {{ $Personaje->claseRanking() }}">
-                        <div class="flex items-center gap-3 min-w-0">
-                            <span class="w-8 h-8 shrink-0 flex items-center justify-center rounded-full border border-black font-extrabold text-sm bg-gradient-to-b {{ $medalla }} shadow-[inset_1px_1px_0_rgba(255,255,255,0.5),0_2px_0_#000]">{{ $index + 1 }}</span>
-                            <img src="{{ asset('storage/' . ($Personaje->imagen_final ?? 'default.png')) }}"
-                                alt="{{ $Personaje->nombre }}"
-                                class="w-11 h-11 shrink-0 rounded-lg object-cover border-2 border-yellow-400">
-                            <span class="truncate font-semibold text-base {{ $Personaje->claseNombre() }}">{{ $Personaje->nombre }}</span>
-                        </div>
-                        <span class="shrink-0 text-yellow-300 font-bold">Nv {{ $Personaje->nivel }}</span>
-                    </li>
-                    @endforeach
-                </ol>
+            {{-- Ranking: los 3 primeros en el podio y los demás en la lista. Con los efectos de ranking y de nombre comprados en Extras --}}
+            <div class="metal-panel p-4 rounded-xl border-yellow-600">
+                <h3 class="mb-4 flex items-center justify-center gap-2 text-xl font-bold text-yellow-400 [text-shadow:0_2px_0_#000]"><x-icono-seccion nombre="ranking" /> Ranking</h3>
+
+                <x-ranking :filas="$ranking->map(fn ($pj) => $pj->filaRanking('Nivel ' . $pj->nivel, $personajeUsuario?->id === $pj->id))" />
             </div>
         </aside>
+
+        {{-- Qué se puede hacer en el juego --}}
+        <section class="metal-panel rounded-xl p-4 sm:p-6 self-start lg:col-start-1 lg:row-start-2">
+            <h2 class="mb-4 text-xl font-bold text-yellow-400 [text-shadow:0_2px_0_#000]">Qué te espera</h2>
+            <ul class="grid gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
+                @foreach ($modos as $icono => [$nombre, $detalle])
+                    <li class="flex items-start gap-3">
+                        <x-icono-seccion :nombre="$icono" class="!w-12 !h-12 shrink-0" />
+                        <div>
+                            <h3 class="font-bold">{{ $nombre }}</h3>
+                            <p class="text-sm leading-snug text-gray-300">{{ $detalle }}</p>
+                        </div>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
     </div>
-
-    <style>
-        @keyframes fade-in {
-            0% {
-                opacity: 0;
-                transform: translateY(20px) scale(0.95);
-            }
-
-            100% {
-                opacity: 1;
-                transform: translateY(0) scale(1);
-            }
-        }
-
-        .animate-fade-in {
-            animation: fade-in 0.6s ease-out forwards;
-        }
-
-        .delay-150 {
-            animation-delay: 0.15s;
-        }
-
-        .delay-300 {
-            animation-delay: 0.3s;
-        }
-
-        .delay-500 {
-            animation-delay: 0.5s;
-        }
-
-        .delay-600 {
-            animation-delay: 0.6s;
-        }
-
-        .delay-700 {
-            animation-delay: 0.7s;
-        }
-    </style>
 </div>

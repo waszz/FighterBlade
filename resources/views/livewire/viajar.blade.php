@@ -1,9 +1,9 @@
 <div class="text-white p-4 max-w-6xl mx-auto">
     @php
         // Estilos 3D (mismos que Extra / Casino)
-        $panel3d  = 'bg-gradient-to-b from-[#1c2533] to-[#0a0e14] shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000,0_6px_10px_rgba(0,0,0,0.6)]';
-        $card3d   = 'bg-gradient-to-b from-[#2a3240] to-[#10141b] shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_6px_rgba(0,0,0,0.6)]';
-        $boton3d  = 'font-bold rounded border border-black shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-[inset_1px_1px_0_rgba(255,255,255,0.2),inset_-1px_-1px_0_rgba(0,0,0,0.6)] transition-all duration-100 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:brightness-100 disabled:active:translate-y-0 disabled:active:shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000]';
+        $panel3d  = 'metal-panel';
+        $card3d   = 'metal-caja';
+        $boton3d  = 'metal-boton font-bold rounded disabled:opacity-50 disabled:cursor-not-allowed';
         $numDiamante = 'font-bold bg-gradient-to-r from-[#6ee7b7] via-[#34d399] to-[#10b981] bg-clip-text text-transparent [filter:drop-shadow(1px_1px_0_#000)]';
         // $costoTeleport lo manda el componente: 0 si tiene Teletransportarse
     @endphp
@@ -161,7 +161,7 @@
                         @php $porcExp = (int) round(\App\Livewire\Explorar::factorExpZona((int) $personaje->nivel, (int) $ciudad->nivel) * 100); @endphp
                         <span class="absolute top-1 right-1 px-2 py-0.5 rounded bg-black/70 border text-[11px] font-bold
                                      {{ $porcExp >= 100 ? 'border-green-400 text-green-300' : ($porcExp >= 50 ? 'border-yellow-400 text-yellow-300' : 'border-red-400 text-red-300') }}"
-                              title="Experiencia que te da explorar en esta zona">
+                              title="Experiencia que te da una expedición en esta zona">
                             EXP {{ $porcExp }}%
                         </span>
                     @endunless

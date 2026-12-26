@@ -71,7 +71,7 @@ class JefeSemanal extends Model
     }
 
     // Los stats del jefe contra un jugador de ese nivel: los puntos de ese nivel (30 + 5 por nivel) repartidos como el set,
-    // con set y medio equipado (como Misiones y Torre) y FACTOR_STATS más
+    // con set y medio equipado (como Misiones y Torre), FACTOR_STATS más y el + con el que sale
     public function statsPara(int $nivel): array
     {
         $base = Personaje::decodificarStats($this->post->stats);
@@ -84,7 +84,13 @@ class JefeSemanal extends Model
         foreach ($claves as $c) {
             $stats[$c] = (int) round(($base[$c] ?? 0) * $factor);
         }
-        return $stats;
+        return \App\Support\PoderRival::aplicar($stats, 'jefe', $nivel, $this->forjaRival($nivel));
+    }
+
+    // El + del jefe contra un jugador de ese nivel. Es la misma suerte para todos durante la semana
+    public function forjaRival(int $nivel): int
+    {
+        return \App\Support\PoderRival::fija('jefe', $nivel, (string) $this->id);
     }
 
     // Premio extra al vencerlo: un cofre o un anillo (mitad y mitad), del nivel del jugador

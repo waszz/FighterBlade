@@ -2,6 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Emojis con los dibujos del juego: ⚔ 🧭 📜 🪙 🔒… son una letra más de esta fuente (los mismos dibujos que public/images/iconos).
+   Vale para todo el texto: vistas, avisos guardados y chat. Los emojis que no están en unicode-range se ven como siempre */
+@font-face {
+    font-family: IconosJuego; src: url('../fonts/iconos.woff') format('woff'); font-weight: 100 900; font-display: block;
+    unicode-range: U+23EB,U+23F1,U+23F3,U+2620,U+2694,U+26A0,U+26A1,U+2705,U+2708,U+2714,U+2728,U+2744,U+274C,U+2764,U+2795,U+2B50,U+FE0F,U+1F30D,U+1F381,U+1F392,U+1F3AF,U+1F3B0,U+1F3BD,U+1F3C6,U+1F3CB,U+1F451,U+1F464,U+1F480,U+1F48D,U+1F48E,U+1F49A,U+1F4A5,U+1F4AB,U+1F4AC,U+1F4B0,U+1F4DC,U+1F4E6,U+1F4F7,U+1F501,U+1F512,U+1F514,U+1F525,U+1F528,U+1F534,U+1F5FC,U+1F6A9,U+1F6AB,U+1F6D2,U+1F6E1,U+1F7E0,U+1F7E2,U+1F91D,U+1F93A,U+1F947,U+1F9EA,U+1F9EC,U+1F9ED,U+1F9F0,U+1FA78,U+1FA99;
+}
+
 
 /* Tamaño de todos los gifs de los sets (Post::estiloGif lo multiplica por esto): en el celular un poco más chicos.
    Era 0,7 y se veían muy chicos al lado del resto; con 0,9 la escena final igual los separa si se pisan */
@@ -220,3 +227,408 @@
 .cos-aura-diamante { animation: cosAuraDiamante 1.8s ease-in-out infinite alternate; }
 @keyframes cosAuraDiamante { from { filter: drop-shadow(0 0 3px #ffffff) drop-shadow(0 0 9px #a5f3fc); } to { filter: drop-shadow(0 0 7px #ffffff) drop-shadow(0 0 18px #67e8f9); } }
 .cos-ranking-diamante { background-image: linear-gradient(120deg, #0e4a5c, #67e8f999, #0e4a5c, #67e8f999, #0e4a5c), radial-gradient(1.5px 1.5px at 25% 35%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 75% 65%, #fff 50%, transparent 51%) !important; background-size: 200% 200% !important; border-color: #a5f3fc !important; animation: cosMover 5s ease infinite; box-shadow: 0 0 10px #a5f3fc88, inset 0 0 10px rgba(255,255,255,.08); }
+
+/* --- Marco 3D de las partes (x-marco-parte). Las medidas van en cqw (% del ancho del marco): sirve para cualquier tamaño.
+   La forja cambia el metal (--m1 claro … --m4 oscuro), el aura y los reflejos en +25, +50, +75 y +100 --- */
+.marco-parte, .panel-metal { --m1: #c3c8d0; --m2: #868d99; --m3: #575e6a; --m4: #2b3038; --aura: transparent; --gema: #facc15; }
+.marco-parte {
+    --lx: 50%; --ly: 0%;
+    position: relative; isolation: isolate; container-type: inline-size; perspective: 420px; flex-shrink: 0;
+}
+.marco-equipo        { --gema: #6366f1; }
+.marco-entrenamiento { --gema: #facc15; }
+.marco-accesorio     { --gema: #ec4899; }
+.marco-joya          { --gema: #f97316; }
+.marco-cofre         { --gema: #f59e0b; }
+.marco-pocion        { --gema: #14b8a6; }
+.marco-recurso       { --gema: #eab308; }
+.marco-neutro        { --gema: #334155; }
+.brillo-25  { --m1: #d9f1ff; --m2: #7fb2d1; --m3: #44708f; --m4: #1c3547; --aura: #38bdf8; --reflejo: rgba(224, 242, 254, .75); --ritmo: 3.8s; }
+.brillo-50  { --m1: #ecd9ff; --m2: #a274d8; --m3: #683aa3; --m4: #30164f; --aura: #a855f7; --reflejo: rgba(233, 213, 255, .85); --ritmo: 3s; }
+.brillo-75  { --m1: #ffd9a8; --m2: #dd7a35; --m3: #94400f; --m4: #451a03; --aura: #ff6a00; --reflejo: rgba(255, 237, 160, .9); --ritmo: 2.4s; }
+.brillo-100 { --m1: #fff6c4; --m2: #f0c23a; --m3: #a87510; --m4: #523403; --aura: #ffd700; --reflejo: rgba(255, 255, 255, .95); --ritmo: 1.9s; }
+
+/* El bloque de metal: 4 caras biseladas (la de arriba recibe la luz), canto con espesor y sombra */
+.marco-cuerpo {
+    position: absolute; inset: 0; padding: 9cqw; border-radius: 9cqw; transform-style: preserve-3d;
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .18s ease-out;
+    background: conic-gradient(from -45deg, var(--m1) 0 25%, var(--m3) 0 50%, var(--m4) 0 75%, var(--m2) 0);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .75), inset 0 0 0 max(2px, 2.5cqw) rgba(255, 255, 255, .16),
+        0 2.5cqw 0 var(--m4), 0 4cqw 0 #000, 0 7cqw 8cqw rgba(0, 0, 0, .65);
+}
+/* La foto, hundida en el marco */
+.marco-foto { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 4cqw; background: #0a0e14; }
+.marco-foto img { display: block; width: 100%; height: 100%; margin: 0; object-fit: cover; border: 0; border-radius: 0; box-shadow: none; }
+.marco-foto::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+    background: radial-gradient(circle at var(--lx) var(--ly), rgba(255, 255, 255, .38), transparent 55%);
+    box-shadow: inset 0 0 0 max(1px, 1.5cqw) rgba(0, 0, 0, .85), inset 0 5cqw 8cqw rgba(0, 0, 0, .6), inset 0 -4cqw 12cqw rgba(0, 0, 0, .55);
+}
+/* Joyas y pociones: el dibujo entero sobre un fondo de su color. Vacío: solo el hueco */
+.marco-entero .marco-foto { padding: 7cqw; background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--gema) 55%, #000), #07090d 78%); }
+.marco-entero .marco-foto img { object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .8)); }
+.marco-vacio .marco-cuerpo { filter: brightness(.55); }
+.marco-vacio .marco-foto { display: flex; align-items: center; justify-content: center; font: 700 34cqw/1 Arial, sans-serif; color: #6b7280; }
+/* Panel del mismo metal que los marcos: bordes biselados con la luz arriba, y una placa con el título sobre el borde */
+.panel-metal {
+    position: relative; border: 6px solid; border-color: var(--m1) var(--m3) var(--m4) var(--m2); border-radius: 10px;
+    background: radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--gema) 26%, transparent), transparent 70%) padding-box, linear-gradient(#1a212d, #090c11) padding-box;
+    box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000, inset 0 6px 12px rgba(0, 0, 0, .7), 0 4px 0 1px #000, 0 8px 14px rgba(0, 0, 0, .6);
+}
+.panel-placa {
+    width: fit-content; max-width: 100%; margin: -15px auto 0; padding: 2px 12px; border-radius: 6px; position: relative; z-index: 1;
+    font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; text-align: center; color: #fff; text-shadow: 0 1px 0 #000, 0 0 3px #000;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--gema) 75%, #fff 5%), color-mix(in srgb, var(--gema) 35%, #000) 75%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 0 0 2px var(--m2), 0 0 0 3px #000, 0 4px 5px rgba(0, 0, 0, .7);
+}
+.panel-dato {
+    padding: 3px 12px; border-radius: 6px; font-size: 12px; font-weight: 800; color: #fde047; text-shadow: 0 1px 0 #000; background: #07090d;
+    box-shadow: inset 0 2px 4px #000, 0 0 0 1px #000, 0 0 0 2px var(--m3);
+}
+
+/* Botones y campos del mismo metal. Color del botón con --boton */
+.boton-metal {
+    --boton: #475569; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 14px; border-radius: 7px;
+    border: 2px solid; border-color: #c3c8d0 #575e6a #2b3038 #868d99; font-size: 13px; font-weight: 800; color: #fff; text-align: center; text-shadow: 0 1px 0 #000, 0 0 2px #000;
+    background: linear-gradient(color-mix(in srgb, var(--boton) 88%, #fff), var(--boton) 45%, color-mix(in srgb, var(--boton) 45%, #000)) padding-box;
+    box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(0, 0, 0, .6), inset 0 2px 0 rgba(255, 255, 255, .3), 0 3px 0 1px #000; transition: filter .1s, transform .1s;
+}
+.boton-metal:hover:not(:disabled) { filter: brightness(1.25); }
+.boton-metal:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 0 0 1px #000, inset 0 2px 5px rgba(0, 0, 0, .7); }
+.boton-metal:disabled { opacity: .5; cursor: not-allowed; }
+.boton-rojo { --boton: #dc2626; } .boton-verde { --boton: #16a34a; } .boton-azul { --boton: #4f46e5; } .boton-violeta { --boton: #9333ea; } .boton-oro { --boton: #ca8a04; }
+.campo-metal {
+    padding: 6px 10px; border-radius: 6px; border: 1px solid #000; font-size: 13px; color: #fff; background: #07090d;
+    box-shadow: inset 0 2px 5px #000, 0 0 0 1px #575e6a;
+}
+.campo-metal::placeholder { color: #6b7280; }
+.campo-metal:focus { outline: none; border-color: #000; box-shadow: inset 0 2px 5px #000, 0 0 0 2px #facc15; }
+/* --- Piel de metal para el resto del juego: solo borde, fondo y sombra (el tamaño, el lugar y las letras los ponen las clases de Tailwind).
+   metal-panel: recuadros grandes y ventanas · metal-caja: tarjetas · metal-boton: botones (el color sale de from-/to-) ·
+   metal-etiqueta: rótulos · metal-campo: donde se escribe. Si el elemento lleva border-<color> (rareza, elegido…), el metal se tiñe de ese color --- */
+.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta {
+    --tinte: #868d99; --fuerza: 0%; --gema: #334155; border-style: solid;
+    border-color: color-mix(in srgb, var(--tinte) var(--fuerza), #c3c8d0) color-mix(in srgb, var(--tinte) var(--fuerza), #575e6a) color-mix(in srgb, var(--tinte) calc(var(--fuerza) * .6), #2b3038) color-mix(in srgb, var(--tinte) var(--fuerza), #868d99);
+}
+.metal-panel {
+    border-width: 5px; box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000, inset 0 6px 12px rgba(0, 0, 0, .7), 0 4px 0 1px #000, 0 8px 14px rgba(0, 0, 0, .6);
+    background: radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--gema) 26%, transparent), transparent 70%) padding-box, linear-gradient(#1a212d, #090c11) padding-box;
+}
+.metal-caja {
+    border-width: 3px; box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000, inset 0 3px 7px rgba(0, 0, 0, .6), 0 3px 0 1px #000;
+    background: radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--gema) 22%, transparent), transparent 75%) padding-box, linear-gradient(#232b38, #0d1117) padding-box;
+}
+/* Íconos de pixel (x-icono-seccion) y los botones de la ciudad que los llevan */
+.icono-pixel { image-rendering: pixelated; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .7)); }
+/* Pociones, anillos, cofres y la moneda de oro son dibujos pintados, no pixel: se achican suaves */
+.icono-pixel[src*="/pocion"], .icono-pixel[src*="/oro.png"], .icono-pixel[src*="images/torre/"] { image-rendering: auto; }
+.boton-nav {
+    display: flex; flex-direction: column; align-items: center; min-width: 4.25rem; padding: 3px 6px 4px; border-radius: 8px;
+    font-size: 10px; line-height: 1.3; font-weight: 800; text-transform: uppercase; background: linear-gradient(#475569, #1e293b 45%, #0b1019) padding-box;
+}
+.boton-nav[class*=" border-yellow-"] { background: linear-gradient(#a16207, #573a08 45%, #1c1303) padding-box; }
+.boton-nav .icono-pixel { transition: translate .15s; }
+.boton-nav:hover .icono-pixel { translate: 0 -2px; }
+.boton-ciudad { text-shadow: 0 1px 0 #000; transition: background .15s, translate .1s; }
+.boton-ciudad .icono-pixel { transition: translate .15s, filter .15s; }
+.boton-ciudad:hover:not(:disabled) { background: color-mix(in srgb, var(--c) 24%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 60%, transparent); }
+.boton-ciudad:hover:not(:disabled) .icono-pixel { translate: 0 -3px; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .7)) drop-shadow(0 0 6px var(--c)); }
+.boton-ciudad:active:not(:disabled) { translate: 0 2px; }
+/* metal-marco: solo el borde, para las escenas de pelea y la ciudad. En celular van de lado a lado: sin costados */
+.metal-marco { border-style: solid; border-width: 5px; border-color: #c3c8d0 #575e6a #2b3038 #868d99; box-shadow: 0 0 0 1px #000, 0 4px 0 1px #000, 0 8px 14px rgba(0, 0, 0, .6); }
+@media (max-width: 639px) { .metal-marco.metal-ancho { border-width: 4px 0; } }
+/* Barras de lado a lado (celular) y costados del panel del personaje */
+.metal-barra { border-width: 4px 0; border-radius: 0; }
+.metal-costado { border: solid; border-width: 0 5px; border-color: #868d99 #575e6a #2b3038 #c3c8d0; box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000, inset 0 0 14px rgba(0, 0, 0, .7); }
+nav.metal-panel { background: #0a0e14 center / cover; }
+.metal-boton {
+    border-width: 2px; text-shadow: 0 1px 0 #000, 0 0 2px #000; transition: filter .1s, translate .1s;
+    box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(0, 0, 0, .6), inset 0 2px 0 rgba(255, 255, 255, .3), 0 3px 0 1px #000;
+}
+/* Los números con degradé tienen la letra transparente: la sombra se vería encima */
+:is(.metal-boton, .boton-metal) :is(.bg-clip-text, .num-esmeralda) { text-shadow: none; }
+.metal-boton.text-black { text-shadow: 0 1px 0 rgba(255, 255, 255, .35); }
+.metal-boton:hover:not(:disabled) { filter: brightness(1.2); }
+.metal-boton:active:not(:disabled) { translate: 0 3px; box-shadow: 0 0 0 1px #000, inset 0 2px 5px rgba(0, 0, 0, .7); }
+.metal-etiqueta { border-width: 2px; box-shadow: 0 0 0 1px #000, inset 0 1px 0 rgba(255, 255, 255, .2), 0 2px 3px rgba(0, 0, 0, .6); }
+.metal-campo { border: 1px solid #000; color: #fff; background-color: #07090d; box-shadow: inset 0 2px 5px #000, 0 0 0 1px #575e6a; }
+.metal-campo::placeholder { color: #6b7280; }
+.metal-campo:focus { outline: none; border-color: #000; box-shadow: inset 0 2px 5px #000, 0 0 0 2px #facc15; }
+:is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*=" border-yellow-"], :is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*="!border-yellow-"] { --tinte: #facc15; --gema: #facc15; --fuerza: 60%; }
+:is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*=" border-amber-"], :is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*="!border-amber-"] { --tinte: #f59e0b; --gema: #f59e0b; --fuerza: 60%; }
+:is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*=" border-orange-"], :is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*="!border-orange-"] { --tinte: #f97316; --gema: #f97316; --fuerza: 60%; }
+:is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*=" border-red-"], :is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*="!border-red-"] { --tinte: #ef4444; --gema: #ef4444; --fuerza: 60%; }
+:is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*=" border-rose-"], :is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*="!border-rose-"] { --tinte: #f43f5e; --gema: #f43f5e; --fuerza: 60%; }
+:is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*=" border-pink-"], :is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*="!border-pink-"] { --tinte: #f472b6; --gema: #f472b6; --fuerza: 60%; }
+:is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*=" border-fuchsia-"], :is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*="!border-fuchsia-"] { --tinte: #e879f9; --gema: #e879f9; --fuerza: 60%; }
+:is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*=" border-purple-"], :is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*="!border-purple-"] { --tinte: #a855f7; --gema: #a855f7; --fuerza: 60%; }
+:is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*=" border-violet-"], :is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*="!border-violet-"] { --tinte: #8b5cf6; --gema: #8b5cf6; --fuerza: 60%; }
+:is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*=" border-indigo-"], :is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*="!border-indigo-"] { --tinte: #6366f1; --gema: #6366f1; --fuerza: 60%; }
+:is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*=" border-blue-"], :is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*="!border-blue-"] { --tinte: #3b82f6; --gema: #3b82f6; --fuerza: 60%; }
+:is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*=" border-sky-"], :is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*="!border-sky-"] { --tinte: #38bdf8; --gema: #38bdf8; --fuerza: 60%; }
+:is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*=" border-cyan-"], :is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*="!border-cyan-"] { --tinte: #22d3ee; --gema: #22d3ee; --fuerza: 60%; }
+:is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*=" border-teal-"], :is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*="!border-teal-"] { --tinte: #14b8a6; --gema: #14b8a6; --fuerza: 60%; }
+:is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*=" border-emerald-"], :is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*="!border-emerald-"] { --tinte: #10b981; --gema: #10b981; --fuerza: 60%; }
+:is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*=" border-green-"], :is(.metal-panel, .metal-caja, .metal-boton, .metal-etiqueta)[class*="!border-green-"] { --tinte: #22c55e; --gema: #22c55e; --fuerza: 60%; }
+
+/* Número rojo de un botón del menú: premios sin reclamar */
+.aviso-numero {
+    position: absolute; top: -5px; right: -5px; z-index: 1; min-width: 18px; padding: 0 4px; border-radius: 9px; font: 800 11px/18px Arial, sans-serif; color: #fff; text-align: center;
+    background: #dc2626; box-shadow: 0 0 0 1px #000;
+}
+/* Pase de batalla (livewire/pase): una columna por nivel, con el premio premium, el número del nivel y el premio normal */
+.pase-tira { position: relative; display: flex; min-width: 0; flex: 1; overflow-x: auto; padding: 6px 0 10px; scrollbar-width: thin; scrollbar-color: #ca8a04 #07090d; }
+.pase-columna, .pase-pistas { display: grid; grid-template-rows: 104px 34px 104px; align-items: center; }
+.pase-columna { flex: none; width: 88px; }
+.pase-grande { width: 140px; }
+.pase-pistas { width: 26px; padding-top: 6px; }
+.pase-pistas span { writing-mode: vertical-rl; rotate: 180deg; justify-self: center; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; text-shadow: 0 1px 0 #000; }
+.pase-camino { position: relative; display: flex; align-items: center; justify-content: center; height: 100%; }
+.pase-camino::before { content: ''; position: absolute; inset: 14px 0; background: #07090d; box-shadow: 0 0 0 1px #000; }
+.pase-camino-listo::before { background: linear-gradient(#fde047, #b45309); }
+.pase-nivel {
+    position: relative; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; font-size: 13px; font-weight: 800; color: #9ca3af;
+    border: 2px solid; border-color: #c3c8d0 #575e6a #2b3038 #868d99; background: linear-gradient(#334155, #0b1019) padding-box; box-shadow: 0 0 0 1px #000;
+}
+.pase-nivel-listo { color: #fff; border-color: #fef08a #ca8a04 #713f12 #eab308; background: linear-gradient(#ca8a04, #573a08) padding-box; text-shadow: 0 1px 0 #000; }
+.pase-premio {
+    --p: #64748b; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: calc(100% - 8px); margin: 4px; padding: 4px; border-radius: 8px; color: #fff;
+    text-shadow: 0 1px 0 #000; border: 2px solid color-mix(in srgb, var(--p) 65%, #000); background: linear-gradient(color-mix(in srgb, var(--p) 32%, #10151e), #0b0f16) padding-box;
+    box-shadow: 0 0 0 1px #000, inset 0 2px 0 rgba(255, 255, 255, .12); transition: filter .1s;
+}
+.pase-premium { --p: #ca8a04; }
+.pase-grande .pase-normal { --p: #38bdf8; }
+.pase-grande .pase-premium { --p: #facc15; }
+.pase-listo { border-color: #4ade80; box-shadow: 0 0 0 1px #000, 0 0 10px #22c55e; cursor: pointer; }
+.pase-listo:hover { filter: brightness(1.2); }
+.pase-cobrado > span:first-child { opacity: .35; }
+.pase-marca { position: absolute; top: 3px; right: 5px; font-size: 12px; }
+.pase-reclamar { padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 800; background: #15803d; box-shadow: 0 0 0 1px #000; }
+
+/* Pantallas de administración (x-admin) */
+.admin-etiqueta { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 700; color: #cbd5e1; }
+.admin-campo { display: block; width: 100%; padding: 8px 10px; border: 1px solid #000; border-radius: 6px; font-size: 14px; color: #fff; background-color: #07090d; box-shadow: inset 0 2px 5px #000, 0 0 0 1px #575e6a; }
+.admin-campo::placeholder { color: #7b8494; }
+.admin-campo:focus { outline: none; border-color: #000; box-shadow: inset 0 2px 5px #000, 0 0 0 2px #facc15; }
+.admin-titulo { margin-bottom: 12px; font-size: 17px; font-weight: 800; color: #fde047; text-shadow: 0 2px 0 #000; }
+.admin-archivo { width: 100%; font-size: 11px; color: #cbd5e1; }
+.admin-archivo::file-selector-button { margin-right: 6px; padding: 4px 8px; border: 1px solid #000; border-radius: 5px; font-weight: 700; color: #fff; background: linear-gradient(#475569, #1e293b); cursor: pointer; }
+.admin-opcion { display: flex; align-items: flex-start; gap: 8px; padding: 8px; border: 1px solid #000; border-radius: 6px; background: rgba(0, 0, 0, .4); cursor: pointer; }
+.admin-opcion:hover { background: rgba(255, 255, 255, .07); }
+.admin-opcion:has(:checked) { background: rgba(202, 138, 4, .25); box-shadow: 0 0 0 1px #ca8a04; }
+
+/* Lugar libre del inventario */
+.ranura-vacia {
+    display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 1; border-radius: 7px; font: 700 22px/1 Arial, sans-serif; color: #3b4350; user-select: none;
+    border: 4px solid; border-color: #4b525d #2b3038 #171a1f #3a4049; background: #080a0e; box-shadow: 0 0 0 1px #000, inset 0 4px 8px #000;
+}
+
+/* Nivel, puntos de calidad y gema: van por delante del marco, por eso se despegan al inclinarlo */
+.marco-nivel, .marco-calidad, .marco-gema { position: absolute; z-index: 2; pointer-events: none; }
+.marco-nivel {
+    top: -3cqw; left: -3cqw; min-width: 29cqw; padding: 0 3cqw; transform: translateZ(14px); border-radius: 5cqw; text-align: center;
+    font: 900 max(9px, 15cqw)/1.45 'Arial Black', Arial, sans-serif; letter-spacing: -.04em; color: #fff; text-shadow: 0 1px 0 #000, 0 0 3px #000;
+    background: linear-gradient(160deg, var(--m2), var(--m4) 70%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 0 0 1px #000, 0 1.5cqw 2cqw rgba(0, 0, 0, .7);
+}
+.marco-calidad { left: 7cqw; bottom: 3cqw; display: flex; gap: 2.5cqw; transform: translateZ(10px); }
+.marco-calidad i { width: 6cqw; height: 6cqw; rotate: 45deg; background: #12151a; box-shadow: 0 0 0 max(1px, 1cqw) #000, inset 0 1px 0 rgba(255, 255, 255, .15); }
+.marco-calidad i.lleno { background: linear-gradient(135deg, #fff, var(--aura)); box-shadow: 0 0 0 max(1px, 1cqw) #000, 0 0 5cqw var(--aura); }
+.marco-gema {
+    right: -2cqw; bottom: -2cqw; width: 23cqw; height: 23cqw; border-radius: 50%; transform: translateZ(14px);
+    background: radial-gradient(circle at 35% 28%, #fff 0 9%, var(--gema) 38%, color-mix(in srgb, var(--gema) 35%, #000) 85%);
+    box-shadow: inset 0 0 0 max(1px, 1cqw) rgba(0, 0, 0, .6), 0 0 0 max(1px, 3cqw) var(--m2), 0 0 0 max(2px, 4.5cqw) #000;
+}
+
+/* Desde +25: aura por fuera y un reflejo que cruza la foto */
+[class*="brillo-"].marco-parte::before {
+    content: ''; position: absolute; inset: -5cqw; z-index: -1; border-radius: 14%; pointer-events: none;
+    background: var(--aura); filter: blur(5px); opacity: .75;
+}
+[class*="brillo-"] .marco-foto::before {
+    content: ''; position: absolute; inset: -20%; z-index: 1; pointer-events: none;
+    background: linear-gradient(115deg, transparent 38%, var(--reflejo) 50%, transparent 62%);
+    transform: translateX(-120%); animation: forjaReflejo var(--ritmo) ease-in-out infinite;
+}
+/* +75 fuego y +100 oro con arcoíris: el aura es más grande, despareja y late */
+.brillo-75.marco-parte::before, .brillo-100.marco-parte::before { inset: -9%; filter: blur(7px); opacity: 1; animation: marcoAura 1.6s ease-in-out infinite alternate; }
+.brillo-75.marco-parte::before  { background: conic-gradient(#ff2a00, #ffb000, #ff4d00, #ffd54a, #ff2a00, #ff9100, #ff2a00); }
+.brillo-100.marco-parte::before { background: conic-gradient(#ffd700, #ff4d6d, #ffb000, #6ee07a, #ffe66b, #3cc4f5, #a78bfa, #ffd700); }
+/* La imagen grande de la Herrería se mueve sola */
+.marco-vitrina .marco-cuerpo { animation: marcoVitrina 6s ease-in-out infinite; }
+.marco-vitrina:hover .marco-cuerpo { animation: none; }
+
+@keyframes forjaReflejo { 0%, 35% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+@keyframes marcoAura { from { transform: scale(.95); opacity: .7; } to { transform: scale(1.05); opacity: 1; } }
+@keyframes marcoVitrina { 0%, 100% { transform: rotateX(8deg) rotateY(-20deg); } 50% { transform: rotateX(-4deg) rotateY(20deg); } }
+@media (prefers-reduced-motion: reduce) { .marco-parte::before, .marco-foto::before, .marco-cuerpo { animation: none !important; } }
+
+/* Lo elegido (ring-2 ring-…): el relieve del metal usa box-shadow y taparía el anillo, así que va con outline */
+.metal-caja.ring-2, .metal-panel.ring-2, .metal-boton.ring-2 { outline: 3px solid var(--tw-ring-color); outline-offset: 1px; }
+
+/* --- Animación de la Herrería (resources/js/forja.js). La capa empieza juntando luz y después recibe forja-exito, forja-fallo o forja-roto.
+   --luz: el color (naranja al forjar, violeta al fusionar, el del reflejo si sale, rojo si se rompe) --- */
+.forja-capa {
+    position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; user-select: none;
+    background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--luz) 22%, #05070b), #020304 65%); animation: forjaAparece .15s ease-out;
+}
+.forja-fuera { opacity: 0; transition: opacity .25s; pointer-events: none; }
+.forja-escena { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 320px; }
+.forja-escena > * { position: absolute; }
+.forja-piezas { display: flex; gap: 14px; z-index: 3; animation: forjaCarga 1.5s ease-in both; }
+.forja-haz {
+    bottom: 40px; width: 190px; height: 100vh; z-index: 1; transform-origin: 50% 100%; animation: forjaHaz 1.5s ease-in both;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--luz) 55%, transparent) 30%, #fff 50%, color-mix(in srgb, var(--luz) 55%, transparent) 70%, transparent);
+    -webkit-mask: linear-gradient(transparent, #000 45%, #000 92%, transparent); mask: linear-gradient(transparent, #000 45%, #000 92%, transparent);
+}
+.forja-circulo {
+    top: 180px; width: 300px; height: 300px; margin-top: -60px; border-radius: 50%; z-index: 0; border: 3px solid var(--luz); box-shadow: 0 0 30px var(--luz), inset 0 0 40px var(--luz);
+    background: repeating-conic-gradient(color-mix(in srgb, var(--luz) 60%, transparent) 0 4deg, transparent 0 30deg);
+    -webkit-mask: radial-gradient(circle, transparent 45%, #000 46%); mask: radial-gradient(circle, transparent 45%, #000 46%); animation: forjaCirculo 1.5s ease-out both;
+}
+.forja-rayos {
+    width: 900px; height: 900px; z-index: 0; opacity: 0; background: repeating-conic-gradient(color-mix(in srgb, var(--luz) 45%, transparent) 0 9deg, transparent 0 24deg);
+    -webkit-mask: radial-gradient(circle, #000 8%, transparent 62%); mask: radial-gradient(circle, #000 8%, transparent 62%);
+}
+.forja-onda { width: 180px; height: 180px; border-radius: 50%; opacity: 0; z-index: 2; border: 6px solid var(--luz); box-shadow: 0 0 25px var(--luz), inset 0 0 25px var(--luz); }
+.forja-chispa { width: var(--t); height: var(--t); border-radius: 50%; z-index: 4; opacity: 0; background: #fff; box-shadow: 0 0 8px 2px var(--luz); }
+.forja-chispa.entra { animation: forjaEntra .7s ease-in infinite; }
+.forja-chispa.sale { animation: forjaSale 1.1s cubic-bezier(.1, .7, .3, 1) both; }
+.forja-destello { position: absolute; inset: 0; z-index: 6; opacity: 0; pointer-events: none; background: #fff; }
+.forja-cartel { position: relative; z-index: 5; min-height: 130px; padding: 0 20px; text-align: center; color: #fff; }
+.forja-titulo { font: 900 clamp(26px, 7vw, 44px)/1.1 'Arial Black', Arial, sans-serif; letter-spacing: .02em; text-transform: uppercase; color: color-mix(in srgb, var(--luz) 55%, #fff); text-shadow: 0 3px 0 #000, 0 0 24px var(--luz); animation: forjaTitulo .45s cubic-bezier(.2, 1.6, .4, 1) both; }
+.forja-mensaje { max-width: 460px; margin: 10px auto 0; font-size: 14px; font-weight: 700; text-shadow: 0 1px 0 #000; }
+.forja-seguir { margin-top: 12px; font-size: 11px; color: #9ca3af; }
+
+/* Sale bien */
+.forja-exito .forja-destello { animation: forjaDestello .6s ease-out; }
+.forja-exito .forja-piezas { animation: forjaLogro .6s cubic-bezier(.2, 1.6, .4, 1) both; }
+.forja-exito .forja-rayos { animation: forjaAparece .4s both, forjaGira 14s linear infinite; }
+.forja-exito .forja-onda, .forja-roto .forja-onda { animation: forjaOnda .8s ease-out; }
+.forja-exito .forja-haz { animation: forjaHazFin .7s ease-out both; }
+/* Falla: la luz se apaga y la pieza queda como estaba */
+.forja-fallo { --luz: #64748b !important; }
+.forja-fallo .forja-piezas { animation: forjaApaga .7s ease-out both; }
+.forja-fallo .forja-haz, .forja-roto .forja-haz { animation: forjaHazFin .25s ease-out both; }
+.forja-fallo .forja-circulo, .forja-roto .forja-circulo { animation: forjaCirculoFin .5s ease-in both; }
+/* Se rompe: destello rojo, tiembla todo y los pedazos vuelan */
+.forja-roto .forja-destello { background: #ff3b1f; animation: forjaDestello .5s ease-out; }
+.forja-roto .forja-escena { animation: forjaTemblor .5s linear; }
+.forja-roto .forja-piezas { animation: none; }
+.forja-roto .forja-piezas::before { content: ''; width: 160px; height: 160px; }
+.forja-pedazo { position: absolute; inset: 0; animation: forjaPedazo 1.7s cubic-bezier(.15, .6, .5, 1) both; }
+.forja-pedazo * { animation: none !important; }
+
+/* Fusión: las 3 piezas en triángulo giran y se meten en la esfera, por la que pasan los poderes. Si sale, en su lugar queda el poder que tocó */
+.forja-fusion { --carga: 2.2s; }
+.forja-fusion .forja-haz, .forja-fusion .forja-circulo { animation-duration: var(--carga); }
+.forja-fusion .forja-piezas { width: 0; height: 0; animation: fusionGira var(--carga) cubic-bezier(.6, 0, .8, .6) both; }
+.forja-fusion .forja-piezas > * { position: absolute; left: 0; top: 0; translate: calc(-50% + var(--x)) calc(-50% + var(--y)); animation: fusionJunta var(--carga) ease-in both; }
+.forja-fusion .forja-piezas > :nth-child(1) { --x: 0px; --y: -104px; }
+.forja-fusion .forja-piezas > :nth-child(2) { --x: 112px; --y: 76px; }
+.forja-fusion .forja-piezas > :nth-child(3) { --x: -112px; --y: 76px; }
+@media (max-width: 639px) { .forja-fusion .forja-piezas > :nth-child(1) { --y: -98px; } .forja-fusion .forja-piezas > :nth-child(2) { --x: 85px; --y: 56px; } .forja-fusion .forja-piezas > :nth-child(3) { --x: -85px; --y: 56px; } }
+.forja-orbe {
+    width: 92px; height: 92px; z-index: 4; border-radius: 50%; overflow: hidden; border: 3px solid #e9d5ff; background: radial-gradient(circle at 35% 28%, #f5d0fe, #a855f7 38%, #3b0764 78%);
+    animation: fusionOrbe var(--carga) ease-in both;
+}
+.forja-orbe img { position: absolute; inset: 14px; width: calc(100% - 28px); height: calc(100% - 28px); object-fit: contain; opacity: 0; }
+.forja-orbe img.visible { opacity: .95; }
+.forja-fusion.forja-exito .forja-piezas { display: none; }
+.forja-fusion.forja-exito .forja-circulo { animation: forjaCirculoFin .5s ease-in both; }
+.forja-fusion.forja-fallo .forja-piezas { animation: forjaApaga .7s ease-out both; }
+.forja-fusion.forja-fallo .forja-piezas > * { animation: fusionVuelve .5s ease-out both; }
+.forja-poderes { width: 100%; box-sizing: border-box; display: flex; justify-content: center; align-items: flex-start; gap: 12px; z-index: 5; padding: 0 10px; }
+.forja-poder { flex: 0 1 200px; min-width: 0; text-align: center; color: #fff; animation: fusionPoder .6s cubic-bezier(.2, 1.6, .4, 1) both; }
+.forja-poder-icono {
+    display: flex; align-items: center; justify-content: center; width: 124px; height: 124px; margin: 0 auto; border-radius: 14px; font: 900 40px/1 Arial, sans-serif; color: #fde047;
+    border: 5px solid transparent; background: radial-gradient(circle at 50% 40%, #7e22ce, #14041f 80%) padding-box, linear-gradient(135deg, #fff, #c084fc 30%, #581c87 65%, #e9d5ff) border-box;
+    box-shadow: 0 0 0 2px #000, 0 0 34px var(--luz), inset 0 0 18px rgba(0, 0, 0, .7);
+}
+.forja-poder-icono img { width: 88px; height: 88px; object-fit: contain; filter: drop-shadow(0 3px 4px #000); }
+.forja-poder-nombre { margin-top: 10px; font-size: 16px; line-height: 1.15; font-weight: 900; color: #fde047; text-shadow: 0 2px 0 #000, 0 0 6px #000; }
+.forja-poder-texto { margin-top: 5px; font-size: 12px; line-height: 1.3; font-weight: 600; text-shadow: 0 1px 0 #000, 0 0 5px #000; }
+@keyframes fusionGira { to { rotate: 360deg; } }
+@keyframes fusionJunta {
+    0% { opacity: 0; scale: .6; } 12% { opacity: 1; scale: 1; } 65% { translate: calc(-50% + var(--x)) calc(-50% + var(--y)); scale: 1; filter: brightness(1.3); }
+    96% { opacity: 1; } 100% { translate: -50% -50%; scale: .15; rotate: -360deg; opacity: 0; filter: brightness(3); }
+}
+@keyframes fusionVuelve { from { translate: -50% -50%; scale: .2; } to { scale: 1; } }
+@keyframes fusionOrbe { 0% { transform: scale(0); box-shadow: 0 0 10px var(--luz); } 20% { transform: scale(.8); } 85% { transform: scale(1); box-shadow: 0 0 45px 8px var(--luz); } 100% { transform: scale(1.5); filter: brightness(2.4); box-shadow: 0 0 80px 25px #fff; } }
+@keyframes fusionPoder { from { transform: scale(.1); opacity: 0; filter: brightness(5); } to { transform: none; opacity: 1; filter: none; } }
+
+@keyframes forjaAparece { from { opacity: 0; } to { opacity: 1; } }
+@keyframes forjaCarga {
+    0% { transform: scale(.7); opacity: 0; } 15% { transform: scale(1); opacity: 1; filter: brightness(1); }
+    55% { transform: translate(0, -8px); filter: brightness(1.3); } 62% { transform: translate(-3px, -9px); } 69% { transform: translate(4px, -10px); } 76% { transform: translate(-4px, -9px); }
+    83% { transform: translate(5px, -11px); } 90% { transform: translate(-5px, -10px); filter: brightness(2.2); } 100% { transform: translate(0, -10px) scale(1.06); filter: brightness(4) saturate(.4); }
+}
+@keyframes forjaHaz { 0%, 20% { transform: scaleX(0); opacity: 0; } 60% { transform: scaleX(.35); opacity: .6; } 100% { transform: scaleX(1.1); opacity: .95; } }
+@keyframes forjaHazFin { from { transform: scaleX(1.3); opacity: 1; } to { transform: scaleX(0); opacity: 0; } }
+@keyframes forjaCirculo { from { transform: rotateX(72deg) scale(.2) rotate(0); opacity: 0; } 30% { opacity: 1; } to { transform: rotateX(72deg) scale(1) rotate(200deg); opacity: 1; } }
+@keyframes forjaCirculoFin { from { transform: rotateX(72deg) scale(1); opacity: 1; } to { transform: rotateX(72deg) scale(1.4); opacity: 0; } }
+@keyframes forjaEntra { from { transform: translate(var(--x), var(--y)); opacity: 0; } 30% { opacity: 1; } to { transform: translate(0, 0) scale(.3); opacity: 1; } }
+@keyframes forjaSale { from { transform: translate(0, 0); opacity: 1; } 60% { opacity: 1; } to { transform: translate(var(--x), calc(var(--y) + 60px)) scale(.2); opacity: 0; } }
+@keyframes forjaDestello { from { opacity: .95; } to { opacity: 0; } }
+@keyframes forjaLogro { from { transform: scale(1.7); filter: brightness(4); } to { transform: scale(1.1); filter: brightness(1); } }
+@keyframes forjaApaga { 0% { transform: translateY(-10px) scale(1.06); filter: brightness(3); } 45% { transform: translateY(8px) scale(.95); filter: brightness(.35) grayscale(1); } 100% { transform: none; filter: brightness(.8) grayscale(.5); } }
+@keyframes forjaGira { to { rotate: 360deg; } }
+@keyframes forjaOnda { from { transform: scale(.4); opacity: 1; } to { transform: scale(4); opacity: 0; } }
+@keyframes forjaTitulo { from { transform: scale(2.2); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes forjaTemblor { 0%, 100% { transform: none; } 15% { transform: translate(-14px, 8px); } 30% { transform: translate(12px, -10px); } 45% { transform: translate(-10px, -6px); } 60% { transform: translate(8px, 6px); } 80% { transform: translate(-4px, 3px); } }
+@keyframes forjaPedazo { 0% { transform: none; filter: brightness(3); } 12% { transform: translate(calc(var(--x) * .12), calc(var(--y) * .12)); filter: brightness(1.2); } 70% { opacity: 1; } 100% { transform: translate(var(--x), calc(var(--y) + 190px)) rotate(var(--g)) scale(.7); opacity: 0; } }
+
+/* --- Puestos de los rankings (x-puesto): escudo de metal los 3 primeros, número grande los demás --- */
+.puesto, .podio-lugar { --p1: #94a3b8; --p2: #334155; }
+.puesto-1 { --p1: #ffe88a; --p2: #b7790a; }
+.puesto-2 { --p1: #f8fafc; --p2: #7c8796; }
+.puesto-3 { --p1: #f7b27a; --p2: #8f4313; }
+.puesto {
+    position: relative; isolation: isolate; flex-shrink: 0; width: 2rem; height: 2.25rem; display: inline-flex; align-items: center; justify-content: center;
+    font-size: 1.25rem; line-height: 1; font-weight: 900; font-style: italic; font-variant-numeric: tabular-nums; color: var(--p1); text-shadow: 0 2px 0 #000;
+}
+.puesto:is(.puesto-1, .puesto-2, .puesto-3) { padding-bottom: 3px; font-style: normal; color: #1c1206; text-shadow: 0 1px 0 rgba(255, 255, 255, .5); filter: drop-shadow(0 2px 0 #000); }
+.puesto:is(.puesto-1, .puesto-2, .puesto-3)::before, .puesto:is(.puesto-1, .puesto-2, .puesto-3)::after { content: ''; position: absolute; z-index: -1; clip-path: polygon(0 0, 100% 0, 100% 66%, 50% 100%, 0 66%); }
+.puesto:is(.puesto-1, .puesto-2, .puesto-3)::before { inset: 0; background: linear-gradient(135deg, #fff, var(--p2) 55%, #000); }
+.puesto:is(.puesto-1, .puesto-2, .puesto-3)::after { inset: 2px; background: linear-gradient(160deg, var(--p1) 35%, var(--p2)); }
+
+/* Podio de los rankings: segundo, primero, tercero; cada uno sobre su pedestal */
+.podio { display: grid; grid-template-columns: 1fr 1.2fr 1fr; align-items: end; gap: 6px; }
+.podio-lugar { min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.podio-lugar.puesto-1 { order: 2; } .podio-lugar.puesto-2 { order: 1; } .podio-lugar.puesto-3 { order: 3; }
+.podio-luchador { width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; color: #d1d5db; }
+button.podio-luchador .marco-parte { transition: translate .15s; }
+button.podio-luchador:hover .marco-parte { translate: 0 -4px; }
+.podio-lugar .marco-parte { width: min(72%, 7rem); aspect-ratio: 1; }
+.podio-lugar.puesto-3 .marco-parte { --m1: #ffd3ab; --m2: #c57a42; --m3: #864820; --m4: #42200b; }
+.podio-base {
+    width: 100%; margin-top: 6px; padding-top: 4px; border: solid #000; border-width: 0 1px; border-radius: 6px 6px 0 0; border-top: 5px solid var(--p1);
+    background: linear-gradient(color-mix(in srgb, var(--p2) 70%, #0d1117), #0d1117); box-shadow: 0 -1px 0 1px #000, inset 0 2px 0 var(--p2);
+    font-size: 1.75rem; line-height: 1; font-weight: 900; color: var(--p1); text-shadow: 0 2px 0 #000;
+}
+.podio-lugar.puesto-1 .podio-base { height: 5rem; font-size: 2.5rem; }
+.podio-lugar.puesto-2 .podio-base { height: 3.5rem; }
+.podio-lugar.puesto-3 .podio-base { height: 2.75rem; }
+
+.fila-ranking {
+    width: 100%; display: flex; align-items: center; gap: .5rem; padding: 4px 8px 4px 4px; text-align: left; color: #d1d5db; border: 1px solid #000; border-radius: 8px;
+    background: linear-gradient(#263040, #141a24); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
+}
+.fila-ranking-boton { transition: filter .15s, translate .15s; }
+.fila-ranking-boton:hover { filter: brightness(1.3); translate: 2px 0; }
+.fila-ranking-yo { background: linear-gradient(#6b4d0c, #2a1d05); border-color: #facc15; }
+.fila-ranking-foto { width: 2.5rem; height: 2.5rem; flex-shrink: 0; border-radius: 6px; object-fit: cover; box-shadow: 0 0 0 1px #000, 0 0 0 2px #868d99, 0 0 0 3px #000; }
+
+/* --- Portada: la escena con el logo y los luchadores iniciales parados en el piso --- */
+.portada-escena { background: linear-gradient(rgba(5, 8, 13, .6), rgba(5, 8, 13, .3) 45%, rgba(5, 8, 13, .55) 72%, #05080d 97%), radial-gradient(ellipse 65% 60% at 50% 32%, rgba(5, 8, 13, .85) 30%, transparent), var(--fondo) center 25% / cover; }
+/* El logo trae mucho aire alrededor: se muestra solo el dibujo */
+.portada-logo { display: block; aspect-ratio: 2.35; object-fit: cover; object-position: 50% 39%; scale: 1.35; filter: drop-shadow(0 0 14px rgba(255, 40, 0, .75)); }
+.portada-luchadores { --escala-gif: .85; }
+@media (min-width: 640px) { .portada-luchadores { --escala-gif: 1.6; } }
+.portada-luchador::before { content: ''; position: absolute; left: 50%; bottom: -8px; width: 70%; height: 18px; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .9), transparent); }
+@media (prefers-reduced-motion: no-preference) {
+    .portada-luchador { animation: portadaEntrada .5s ease-out both; animation-delay: calc(var(--i) * .1s); }
+    @keyframes portadaEntrada { from { opacity: 0; transform: translateY(24px); } }
+}
+/* Lo que completa solo el navegador: sin el fondo blanco que le pone */
+.metal-campo:-webkit-autofill { -webkit-text-fill-color: #fff; caret-color: #fff; box-shadow: inset 0 0 0 99px #07090d, 0 0 0 1px #575e6a; }

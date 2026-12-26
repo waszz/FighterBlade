@@ -109,7 +109,7 @@ class Viajar extends Component
     
 
         if ($this->noPuedeViajar()) {
-            session()->flash('error', 'No puedes viajar mientras estás explorando o en combate.');
+            session()->flash('error', 'No puedes viajar mientras estás de expedición o en combate.');
             return;
         }
 
@@ -178,7 +178,7 @@ class Viajar extends Component
         }
 
         if ($this->noPuedeViajar()) {
-            session()->flash('error', 'No puedes teletransportarte mientras estás explorando o en combate.');
+            session()->flash('error', 'No puedes teletransportarte mientras estás de expedición o en combate.');
             return;
         }
 

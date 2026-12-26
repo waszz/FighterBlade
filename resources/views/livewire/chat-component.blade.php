@@ -1,6 +1,6 @@
 <div class="flex h-full w-full text-white" wire:poll.10s.visible>
     @php
-        $boton3d = 'flex items-center justify-center gap-1.5 rounded-lg border border-black text-xs font-bold bg-gradient-to-b from-[#2a3240] to-[#10141b] shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_2px_0_#000] hover:brightness-125 active:translate-y-[2px] active:shadow-none transition-all';
+        $boton3d = 'metal-boton flex items-center justify-center gap-1.5 rounded-lg text-xs font-bold bg-gradient-to-b from-[#2a3240] to-[#10141b]';
         // Color fijo del nombre para cada jugador (si no tiene un efecto de nombre comprado)
         $coloresNombre = ['text-emerald-400', 'text-sky-400', 'text-amber-400', 'text-pink-400', 'text-violet-400', 'text-lime-400', 'text-orange-400', 'text-cyan-300', 'text-rose-400', 'text-teal-300'];
         // (acá no va el dorado de conectado: los que escriben están todos conectados)
@@ -11,7 +11,7 @@
             if (! $pj) return 'default.png';
             return $fotosChat[$pj->id] ??= ($pj->fotoChat() ?? 'default.png');
         };
-        $bordeParte = ['equipo' => 'border-indigo-500', 'entrenamiento' => 'border-green-500', 'accesorio' => 'border-pink-500', 'joya' => 'border-amber-400', 'cofre' => 'border-amber-600', 'pocion' => 'border-fuchsia-500'];
+        $colorForja = ['' => 'text-gray-300', 'brillo-25' => 'text-sky-300', 'brillo-50' => 'text-purple-300', 'brillo-75' => 'text-orange-400', 'brillo-100' => 'text-yellow-300'];
         $abrev = ['fuerza' => 'FUE', 'resistencia' => 'RES', 'ataque' => 'ATA', 'defensa' => 'DEF', 'velocidad' => 'VEL', 'energia' => 'ENE'];
     @endphp
 
@@ -48,8 +48,7 @@
 
         {{-- Casilla: desplegable con las conversaciones privadas --}}
         @if ($panel === 'casilla')
-            <div class="absolute left-3 right-3 top-14 z-30 max-h-72 overflow-y-auto sidebar-pj p-2 rounded-xl border border-black
-                        bg-gradient-to-b from-[#1c2533] to-[#0a0e14] shadow-[inset_1px_1px_0_rgba(255,255,255,0.2),0_6px_0_#000,0_10px_20px_rgba(0,0,0,0.8)]">
+            <div class="metal-panel absolute left-3 right-3 top-14 z-30 max-h-72 overflow-y-auto sidebar-pj p-2 rounded-xl">
                 <p class="px-1 pb-1.5 text-[11px] font-bold uppercase tracking-wide text-yellow-300">Mensajes privados</p>
                     @forelse ($conversaciones as $conv)
                         @php $otro = $conv['personaje']; $ultimo = $conv['ultimo']; @endphp
@@ -117,26 +116,30 @@
                                 @break
 
                             @case('objeto')
-                                {{-- Objeto compartido: foto, nombre, set · parte · nivel y stats --}}
+                                {{-- Objeto compartido: el mismo marco del inventario, con su + y sus reflejos; nombre, parte · nivel y poder --}}
+                                @php
+                                    $tipoAdj = $adj['tipo'] ?? '';
+                                    $forjaAdj = (int) ($adj['forja'] ?? 0);
+                                    $poderAdj = \App\Support\PoderBatalla::total($adj['stats'] ?? []);
+                                @endphp
                                 <button type="button" wire:click="verObjeto({{ $msg->id }})" title="Ver el objeto"
-                                    class="mt-1 mb-1 flex items-center gap-2 p-1.5 pr-3 rounded-lg border border-black border-l-4 text-left {{ $bordeParte[$adj['tipo'] ?? ''] ?? 'border-l-gray-500' }} bg-black/30 hover:bg-white/5 transition">
+                                    class="panel-metal marco-{{ $tipoAdj }} {{ \App\Support\Herreria::brillo($forjaAdj) }} mt-2 mb-2 max-w-full flex items-center gap-2.5 p-2 text-left hover:brightness-125 transition">
                                     @if (! empty($adj['imagen']))
-                                        <img src="{{ asset($adj['imagen']) }}" alt="" loading="lazy"
-                                             class="w-11 h-11 shrink-0 rounded-md object-cover bg-black/50 border-2 {{ $bordeParte[$adj['tipo'] ?? ''] ?? 'border-black' }}">
+                                        <x-marco-parte marco :tipo="$tipoAdj" :forja="$forjaAdj" :nivel="$tipoAdj === 'pocion' ? null : ($adj['nivel'] ?? null)" class="w-16 h-16 shrink-0">
+                                            <img src="{{ asset($adj['imagen']) }}" alt="" loading="lazy">
+                                        </x-marco-parte>
                                     @endif
-                                    <div class="min-w-0">
-                                        <p class="truncate text-sm font-bold text-white">{{ $adj['nombre'] ?? 'Objeto' }}</p>
-                                        <p class="truncate font-mono text-[11px] text-gray-400">
-                                            {{ collect([$adj['set'] ?? null, ($adj['tipo'] ?? '') === 'pocion' ? 'Poción' : (\App\Support\ChatCompartir::NOMBRE_PARTE[$adj['tipo'] ?? ''] ?? null), ! empty($adj['nivel']) ? 'Nv ' . $adj['nivel'] : null])->filter()->implode(' · ') }}
-                                        </p>
-                                        @if (! empty($adj['stats']))
-                                            <p class="font-mono text-[10px] text-emerald-300">
-                                                {{ collect($adj['stats'])->map(fn ($v, $s) => ($abrev[$s] ?? strtoupper(substr($s, 0, 3))) . ' +' . $v)->implode('  ') }}
-                                            </p>
+                                    <span class="block min-w-0">
+                                        <span class="block break-words text-[13px] sm:text-sm font-bold leading-tight text-white">{{ $adj['nombre'] ?? 'Objeto' }}@if ($forjaAdj > 0) <span class="text-base font-extrabold leading-none [text-shadow:0_1px_0_#000] {{ $colorForja[\App\Support\Herreria::brillo($forjaAdj)] }}">+{{ $forjaAdj }}</span>@endif</span>
+                                        <span class="block truncate text-[11px] text-gray-300">
+                                            {{ collect([$tipoAdj === 'pocion' ? 'Poción' : (\App\Support\ChatCompartir::NOMBRE_PARTE[$tipoAdj] ?? null), $tipoAdj !== 'pocion' && ! empty($adj['nivel']) ? 'Nivel ' . $adj['nivel'] : null])->filter()->implode(' · ') }}
+                                        </span>
+                                        @if ($poderAdj > 0)
+                                            <span class="panel-dato mt-1 inline-block">Poder +{{ number_format($poderAdj, 0, ',', '.') }}</span>
                                         @elseif (! empty($adj['descripcion']))
-                                            <p class="text-[11px] text-gray-300">{{ $adj['descripcion'] }}</p>
+                                            <span class="block text-[11px] leading-snug text-gray-300">{{ $adj['descripcion'] }}</span>
                                         @endif
-                                    </div>
+                                    </span>
                                 </button>
                                 @break
 
@@ -211,20 +214,20 @@
             </div>
 
             @if(! $con && auth()->user()->role === 'admin')
-                <button type="button" wire:click="reiniciarChat"
-                    class="w-full bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg whitespace-nowrap text-sm"
-                    onclick="confirm('¿Estás seguro de reiniciar el chat? Se borrarán todos los mensajes, también los privados.') || event.stopImmediatePropagation()">
+                <x-confirmar titulo="¿Reiniciar el chat?" texto="Se borran todos los mensajes, también los privados." accion="reiniciarChat" boton="Reiniciar">
+                <button type="button"
+                    class="metal-boton bg-gradient-to-b from-red-500 to-red-800 w-full font-bold text-white px-4 py-2 rounded-lg whitespace-nowrap text-sm">
                     Reiniciar Chat
                 </button>
+                </x-confirmar>
             @endif
         </form>
         {{-- Modal: conectados (tocando a alguien se abre su perfil; el sobre abre el privado) --}}
         @if ($panel === 'online')
             <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-3" wire:click="alternarPanel('online')">
-                <div wire:click.stop class="relative w-full max-w-xs max-h-[80vh] flex flex-col p-4 rounded-xl border border-black text-white
-                            bg-gradient-to-b from-[#1c2533] to-[#0a0e14] shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_6px_0_#000,0_12px_24px_rgba(0,0,0,0.8)]">
+                <div wire:click.stop class="metal-panel relative w-full max-w-xs max-h-[80vh] flex flex-col p-4 rounded-xl text-white">
                     <button type="button" wire:click="alternarPanel('online')" aria-label="Cerrar"
-                        class="absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-md border border-black font-bold bg-gradient-to-b from-red-500 to-red-800 shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),0_2px_0_#000] hover:brightness-125">&times;</button>
+                        class="metal-boton absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-md font-bold bg-gradient-to-b from-red-500 to-red-800">&times;</button>
                     <h2 class="flex items-center justify-center gap-2 mb-3 text-lg font-bold text-yellow-300 [text-shadow:0_2px_0_#000]">
                         <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.9)]"></span>
                         Conectados · {{ $conectados->count() }}
@@ -267,40 +270,35 @@
                 $ov = $objetoVisto->adjunto ?? [];
                 $tipoOv = $ov['tipo'] ?? '';
                 $nombreParteOv = $tipoOv === 'pocion' ? 'Poción' : (\App\Support\ChatCompartir::NOMBRE_PARTE[$tipoOv] ?? ucfirst($tipoOv));
-                $textoParte = ['equipo' => 'text-indigo-300', 'entrenamiento' => 'text-green-300', 'accesorio' => 'text-pink-300', 'joya' => 'text-amber-300', 'cofre' => 'text-amber-400', 'pocion' => 'text-fuchsia-300'][$tipoOv] ?? 'text-gray-300';
-                $etiqueta3d = 'border border-black rounded bg-gradient-to-b from-[#2f5470] to-[#0a1a26] shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_2px_2px_rgba(0,0,0,0.6)]';
+                $textoParte = ['equipo' => 'text-indigo-300', 'entrenamiento' => 'text-yellow-300', 'accesorio' => 'text-pink-300', 'joya' => 'text-orange-300', 'cofre' => 'text-amber-400', 'pocion' => 'text-fuchsia-300'][$tipoOv] ?? 'text-gray-300';
+                $forjaOv = (int) ($ov['forja'] ?? 0);
+                $poderOv = \App\Support\PoderBatalla::total($ov['stats'] ?? []);
             @endphp
             <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-3" wire:click="cerrarObjeto">
-                <div wire:click.stop class="relative w-full max-w-xs max-h-[85vh] overflow-auto p-4 rounded-xl border border-black text-white text-center
-                            bg-gradient-to-b from-[#1c2533] to-[#0a0e14] shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_6px_0_#000,0_12px_24px_rgba(0,0,0,0.8)]">
+                <div wire:click.stop class="metal-panel relative w-full max-w-xs max-h-[85vh] overflow-auto p-4 rounded-xl text-white text-center">
                     <button type="button" wire:click="cerrarObjeto" aria-label="Cerrar"
-                        class="absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-md border border-black font-bold bg-gradient-to-b from-red-500 to-red-800 shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),0_2px_0_#000] hover:brightness-125">&times;</button>
+                        class="metal-boton absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-md font-bold bg-gradient-to-b from-red-500 to-red-800">&times;</button>
 
                     @if (! empty($ov['imagen']))
-                        <img src="{{ asset($ov['imagen']) }}" alt="{{ $ov['nombre'] ?? '' }}"
-                             class="mx-auto mt-2 mb-3 w-28 h-28 rounded-lg bg-black/50 border-[3px] {{ $bordeParte[$tipoOv] ?? 'border-black' }} {{ $tipoOv === 'pocion' ? 'object-contain p-2' : 'object-cover' }} shadow-[inset_0_0_0_1px_rgba(0,0,0,0.6),0_4px_0_#000,0_6px_10px_rgba(0,0,0,0.6)]">
+                        <x-marco-parte marco vitrina :tipo="$tipoOv" :forja="$forjaOv" :nivel="$tipoOv === 'pocion' ? null : ($ov['nivel'] ?? null)" class="w-32 h-32 mx-auto mt-5 mb-6">
+                            <img src="{{ asset($ov['imagen']) }}" alt="{{ $ov['nombre'] ?? '' }}">
+                        </x-marco-parte>
                     @endif
-                    <h2 class="text-lg font-bold text-white [text-shadow:0_2px_0_#000]">{{ $ov['nombre'] ?? 'Objeto' }}</h2>
+                    <h2 class="text-lg font-bold text-white [text-shadow:0_2px_0_#000]">{{ $ov['nombre'] ?? 'Objeto' }}@if ($forjaOv > 0) <span class="{{ $colorForja[\App\Support\Herreria::brillo($forjaOv)] }}">+{{ $forjaOv }}</span>@endif</h2>
                     <p class="text-xs font-bold uppercase tracking-wide {{ $textoParte }}">{{ $nombreParteOv }}</p>
                     <p class="mt-0.5 text-xs text-gray-300">
-                        {{ collect([! empty($ov['set']) ? 'Set ' . $ov['set'] : null, ! empty($ov['nivel']) ? 'Nivel ' . $ov['nivel'] : null])->filter()->implode(' · ') }}
+                        {{ collect([! empty($ov['set']) ? 'Set ' . $ov['set'] : null, $tipoOv !== 'pocion' && ! empty($ov['nivel']) ? 'Nivel ' . $ov['nivel'] : null])->filter()->implode(' · ') }}
                     </p>
 
-                    {{-- Tipo de daño y poderes del set (al pasar el mouse o tocarlos, nombre y descripción) --}}
-                    @if ($setVisto)
-                        <div class="mt-3">
-                            @include('livewire.partials.iconos-tipo-poderes', ['tipoIconos' => $setVisto->tipo, 'poderesIconos' => $setVisto->poderes])
-                        </div>
+                    @if ($poderOv > 0)
+                        <p class="panel-dato mx-auto mt-3 w-fit !text-sm">Poder +{{ number_format($poderOv, 0, ',', '.') }}</p>
+                        @if ($forjaOv > 0)<p class="mt-1.5 text-[11px] text-gray-300">Forja <b class="text-yellow-300">+{{ $forjaOv }}</b></p>@endif
                     @endif
 
-                    @if (! empty($ov['stats']))
-                        <div class="mt-3 font-mono rounded-lg p-2 grid grid-cols-2 gap-x-3 gap-y-1.5 border border-black bg-gradient-to-b from-[#2a3240] to-[#10141b] shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000]">
-                            @foreach ($ov['stats'] as $stat => $valor)
-                                <div class="flex items-center gap-2 text-sm">
-                                    <span class="w-8 h-6 shrink-0 flex items-center justify-center font-bold text-yellow-300 {{ $etiqueta3d }}">{{ $abrev[$stat] ?? strtoupper(substr($stat, 0, 3)) }}</span>
-                                    <span class="font-bold text-white">+{{ $valor }}</span>
-                                </div>
-                            @endforeach
+                    {{-- Tipo de daño de su set y los poderes que le salieron en la fusión (al pasar el mouse o tocarlos, nombre y descripción) --}}
+                    @if ($setVisto || $poderesVistos->isNotEmpty())
+                        <div class="mt-3">
+                            @include('livewire.partials.iconos-tipo-poderes', ['tipoIconos' => $setVisto?->tipo, 'poderesIconos' => $poderesVistos])
                         </div>
                     @endif
 

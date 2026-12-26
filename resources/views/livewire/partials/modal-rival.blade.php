@@ -1,19 +1,12 @@
 {{-- Modal del rival de una Misión o de un piso de la Torre (se abre tocando su card). Recibe $rivalModal (Post),
-     $escenarioModal (fondo) y $statsRivalModal (los stats con los que pelea) --}}
+     $escenarioModal (fondo), $statsRivalModal (los stats con los que pelea) y $forjaRivalModal (el + con el que sale) --}}
 @if ($rivalModal)
-  @php
-    $abreviaturasRival = ['fuerza' => 'FUE', 'resistencia' => 'RES', 'ataque' => 'ATA', 'defensa' => 'DEF', 'velocidad' => 'VEL', 'energia' => 'ENE'];
-  @endphp
   <div class="fixed inset-0 bg-black/80 flex items-center justify-center z-50 px-2" wire:click="$set('rivalModalId', null)">
-    <div class="relative w-full max-w-xs max-h-[85vh] overflow-auto p-4 rounded-xl border border-black text-white
-                bg-gradient-to-b from-[#1c2533] to-[#0a0e14]
-                shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_6px_0_#000,0_12px_24px_rgba(0,0,0,0.8)]"
+    <div class="metal-panel relative w-full max-w-xs max-h-[85vh] overflow-auto p-4 rounded-xl text-white"
          wire:click.stop>
 
       <button wire:click="$set('rivalModalId', null)"
-              class="absolute top-2 right-2 z-20 w-7 h-7 flex items-center justify-center rounded-md border border-black text-white font-bold
-                     bg-gradient-to-b from-red-500 to-red-800 shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),0_2px_0_#000]
-                     hover:brightness-125 active:translate-y-[2px] active:shadow-none transition-all">&times;</button>
+              class="metal-boton absolute top-2 right-2 z-20 w-7 h-7 flex items-center justify-center rounded-md text-white font-bold bg-gradient-to-b from-red-500 to-red-800">&times;</button>
 
       {{-- Gif del rival sobre su escenario --}}
       <div class="relative mx-auto mt-5 mb-3 h-32 w-48 flex items-end justify-center overflow-hidden rounded-lg border-2 border-black bg-black/50
@@ -27,33 +20,28 @@
         @endif
       </div>
 
-      <h2 class="text-xl font-bold text-center mb-1 [text-shadow:0_2px_0_#000]">{{ $rivalModal->titulo }}</h2>
+      <h2 class="text-xl font-bold text-center mb-1 [text-shadow:0_2px_0_#000]">{{ $rivalModal->titulo }} <x-poder-rival :forja="$forjaRivalModal" class="!text-sm" /></h2>
       <p class="text-center mb-3">
-        <span class="inline-block px-2 py-0.5 rounded-full border border-black text-xs font-bold text-yellow-300 bg-gradient-to-b from-[#2f5470] to-[#0a1a26] shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),0_2px_0_#000]">
-          Nivel {{ $rivalModal->nivel }}
+        <span class="metal-etiqueta inline-block px-2 py-0.5 rounded-full text-xs font-bold text-yellow-300 bg-gradient-to-b from-[#2f5470] to-[#0a1a26]">
+          Nivel {{ $nivelRivalModal ?? $rivalModal->nivel }}
         </span>
       </p>
 
-      {{-- Stats con los que pelea --}}
-      <div class="font-mono rounded-lg border border-black p-2 space-y-1.5 mb-3 bg-gradient-to-b from-[#2a3240] to-[#10141b]
-                  shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_6px_rgba(0,0,0,0.6)]">
-        @foreach ($abreviaturasRival as $stat => $abrev)
-          <div class="flex items-center gap-2 select-none text-sm">
-            <div class="w-9 h-6 flex items-center justify-center font-bold text-yellow-300 tracking-wide border border-black rounded bg-gradient-to-b from-[#2f5470] to-[#0a1a26] shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_2px_2px_rgba(0,0,0,0.6)]">{{ $abrev }}</div>
-            <div class="flex-1 font-bold text-white">{{ $statsRivalModal[$stat] ?? 0 }}</div>
-          </div>
-        @endforeach
+      {{-- Poder con el que pelea --}}
+      <div class="metal-caja font-mono rounded-lg p-2 space-y-1.5 mb-3">
+        <x-poder-batalla :stats="$statsRivalModal" />
+        @if ($forjaRivalModal)<p class="text-center text-xs font-bold text-green-400">Premio: {{ \App\Support\PoderRival::textoPremio($forjaRivalModal) }}</p>@endif
       </div>
 
       {{-- Tipo de daño y poderes: solo iconos (el nombre y la descripción al pasar el mouse o tocar) --}}
-      @if ($rivalModal->tipo || $rivalModal->poderes->isNotEmpty())
-        <div class="rounded-lg border border-black p-2 bg-gradient-to-b from-[#2a3240] to-[#10141b]
-                    shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_6px_rgba(0,0,0,0.6)]">
+      @php $poderesModal = \App\Support\PoderRival::poderes($rivalModal, (int) ($nivelRivalModal ?? $rivalModal->nivel)); @endphp
+      @if ($rivalModal->tipo || $poderesModal->isNotEmpty())
+        <div class="metal-caja rounded-lg p-2">
           <div class="flex flex-wrap justify-center gap-2">
             @if ($rivalModal->tipo)
               <x-icono-tipo :tipo="$rivalModal->tipo" tam="w-11 h-11" class="cursor-pointer" />
             @endif
-            @foreach ($rivalModal->poderes as $poder)
+            @foreach ($poderesModal as $poder)
               <x-icono-poder :poder="$poder" tam="w-11 h-11" class="cursor-pointer" />
             @endforeach
           </div>

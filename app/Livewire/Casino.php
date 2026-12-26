@@ -22,29 +22,33 @@ class Casino extends Component
     const SIMBOLOS = [
         // 3 pociones = pociones de drop (Búsqueda) al inventario (no paga oro/diamantes)
         // pesoTriple: aparece mucho en los rodillos, pero el triple sale como si pesara 5 (antes 10: salía demasiado)
-        'pocion'   => ['icono' => '🧪', 'imagen' => 'images/pocion-busqueda.png', 'peso' => 30, 'pesoTriple' => 5, 'pago' => 0],
+        'pocion'   => ['imagen' => 'images/pocion-busqueda.png', 'peso' => 30, 'pesoTriple' => 5, 'pago' => 0],
         // 3 cofres = un cofre de nivel 5 a 100 al inventario; 3 anillos = un anillo (joya) de nivel 5 a 100 con rareza.
         // Los dos salen con la misma chance que las pociones de drop (mismo pesoTriple)
-        'cofre'    => ['icono' => '🧰', 'imagen' => 'storage/posts/torre/cofre5.png', 'peso' => 5, 'pesoTriple' => 5, 'pago' => 0],
-        'anillo'   => ['icono' => '💍', 'imagen' => 'storage/posts/torre/joya5.png', 'peso' => 5, 'pesoTriple' => 5, 'pago' => 0],
-        'oro'      => ['icono' => '🪙', 'imagen' => 'images/oro.png', 'peso' => 18, 'pago' => 30],
-        'diamante' => ['icono' => '💚', 'imagen' => 'images/diamante.png', 'peso' => 9,  'pago' => 80],
+        'cofre'    => ['imagen' => 'images/torre/cofre1.png', 'peso' => 5, 'pesoTriple' => 5, 'pago' => 0],
+        'anillo'   => ['imagen' => 'images/torre/joya3.png', 'peso' => 5, 'pesoTriple' => 5, 'pago' => 0],
+        'oro'      => ['imagen' => 'images/oro.png', 'peso' => 18, 'pago' => 30],
+        'diamante' => ['imagen' => 'images/diamante.png', 'peso' => 9,  'pago' => 80],
         // 3 regalos = set aleatorio (no paga oro/diamantes). pesoTriple 7: el triple sale un poco menos que con su peso (8)
-        'set'      => ['icono' => '🎁', 'imagen' => 'images/casino-set.png', 'peso' => 8, 'pesoTriple' => 7, 'pago' => 0],
+        'set'      => ['imagen' => 'images/casino/set.png', 'peso' => 8, 'pesoTriple' => 7, 'pago' => 0],
         // 3 rayos = buff aleatorio de exp, oro o drop (no paga oro/diamantes)
-        'buff'     => ['icono' => '⏫', 'imagen' => 'images/buff-combo.png', 'peso' => 10, 'pago' => 0],
+        'buff'     => ['imagen' => 'images/buff-combo.png', 'peso' => 10, 'pago' => 0],
         // 3 cohetes = exploración rápida (no paga oro/diamantes)
-        'rapida'   => ['icono' => '⏱️', 'imagen' => 'images/casino-rapida.png', 'peso' => 8,  'pago' => 0],
+        'rapida'   => ['imagen' => 'images/casino/rapida.png', 'peso' => 8,  'pago' => 0],
         // 3 corazones = vidas extra de casino (pueden superar el máximo)
-        'vida'     => ['icono' => '❤️', 'imagen' => 'images/casino-vida.png', 'peso' => 8,  'pago' => 0],
+        'vida'     => ['imagen' => 'images/casino/vida.png', 'peso' => 8,  'pago' => 0],
         // 3 dianas = cargas de caza extra (pueden superar el máximo)
-        'caza'     => ['icono' => '🎯', 'imagen' => 'images/iconos/caza.svg', 'peso' => 8,  'pago' => 0],
-        // 3 pociones verdes = pociones de esmeraldas al inventario (cada una da 100 esmeraldas al usarla)
-        'pota_esmeralda' => ['icono' => '🧪', 'imagen' => 'images/pocion-diamantes.png', 'peso' => 8, 'pago' => 0],
+        'caza'     => ['imagen' => 'images/iconos/caza.png', 'peso' => 8,  'pago' => 0],
+        // 3 gemas = GEMAS_PREMIO gemas de la Herrería, de un tipo al azar
+        'gema'     => ['imagen' => 'images/iconos/gema-equipo.png', 'peso' => 8, 'pesoTriple' => 6, 'pago' => 0],
+        // 3 pociones verdes = pociones de esmeraldas al inventario (cada una da 100 esmeraldas al usarla). pesoTriple 4: el triple sale 8 veces menos
+        'pota_esmeralda' => ['imagen' => 'images/pocion-diamantes.png', 'peso' => 8, 'pesoTriple' => 4, 'pago' => 0],
     ];
 
     // Símbolos cuyo triple da un premio especial (con diamantes tienen x2 chances)
-    const ESPECIALES = ['set', 'buff', 'rapida', 'pocion', 'vida', 'caza', 'pota_esmeralda', 'cofre', 'anillo'];
+    const ESPECIALES = ['set', 'buff', 'rapida', 'pocion', 'vida', 'caza', 'pota_esmeralda', 'cofre', 'anillo', 'gema'];
+
+    const GEMAS_PREMIO = 5;
 
     // Rareza del anillo del tragamonedas (como el jefe de la Mazmorra en Normal)
     const RAREZA_ANILLO = ['normal' => 70, 'rara' => 25, 'legendaria' => 5];
@@ -233,8 +237,13 @@ class Casino extends Component
             $cargasCaza = null;
             $potasEsmeralda = null;
             $objetoGanado = null;
+            $gemas = null;
             if ($rodillos === ['cofre', 'cofre', 'cofre'] || $rodillos === ['anillo', 'anillo', 'anillo']) {
                 $objetoGanado = $this->darCofreOAnillo($personaje, $rodillos[0]);
+            } elseif ($rodillos === ['gema', 'gema', 'gema']) {
+                $tipoGema = array_rand(\App\Support\Gemas::TIPOS);
+                \App\Support\Gemas::dar($personaje, [$tipoGema => self::GEMAS_PREMIO]);
+                $gemas = ['cantidad' => self::GEMAS_PREMIO, 'nombre' => str_replace('Gema ', 'gemas ', \App\Support\Gemas::TIPOS[$tipoGema]['nombre'])];
             } elseif ($rodillos === ['set', 'set', 'set']) {
                 $set = $this->darSetAleatorio($personaje);
             } elseif ($rodillos === ['buff', 'buff', 'buff']) {
@@ -270,11 +279,12 @@ class Casino extends Component
             $especial = match (true) {
                 (bool) $set          => ['clave' => 'set',    'texto' => 'Set ' . $set['titulo']],
                 (bool) $buff         => ['clave' => 'buff',   'texto' => $buff['tipo'] . ' +' . $buff['porcentaje'] . '%'],
-                (bool) $rapida       => ['clave' => 'rapida', 'texto' => 'Explor. rápida ' . $rapida['horas'] . 'h'],
+                (bool) $rapida       => ['clave' => 'rapida', 'texto' => 'Exped. rápida ' . $rapida['horas'] . 'h'],
                 (bool) $pociones     => ['clave' => 'pocion', 'texto' => $pociones['cantidad'] . ' pociones drop'],
                 (bool) $vidasGanadas => ['clave' => 'vida',   'texto' => '+' . $vidasGanadas . ' vidas'],
                 (bool) $cargasCaza   => ['clave' => 'caza',   'texto' => '+' . $cargasCaza . ' cargas caza'],
                 (bool) $potasEsmeralda => ['clave' => 'pota_esmeralda', 'texto' => $potasEsmeralda . ' potas esmeralda'],
+                (bool) $gemas        => ['clave' => 'gema',   'texto' => $gemas['cantidad'] . ' ' . $gemas['nombre']],
                 (bool) $objetoGanado => ['clave' => $rodillos[0], 'texto' => $objetoGanado['nombre']],
                 default              => null,
             };
@@ -298,6 +308,7 @@ class Casino extends Component
                 'cargasCaza' => $cargasCaza,
                 'potasEsmeralda' => $potasEsmeralda,
                 'objetoGanado' => $objetoGanado,
+                'gemas'    => $gemas,
                 'tirada'   => $tirada->paraVista(),
                 'oro'      => $personaje->oro,
                 'diamante' => $personaje->diamante,
@@ -351,11 +362,13 @@ class Casino extends Component
         return ['nombre' => $drop['nombre'], 'imagen' => asset('storage/posts/' . $drop['imagen']), 'tipo' => $clave];
     }
 
-    // Entrega las 3 partes (equipo, entrenamiento, accesorio) de un set al azar, igual que la compra en el Mercado
+    // Entrega las 3 partes (equipo, entrenamiento, accesorio) de un set al azar, igual que la compra en el Mercado.
+    // Son los sets normales (sin los iniciales, como en el torneo). El poder de cada parte sale de su nivel (ver Objeto::getStatsAttribute)
+    // y vienen sin poderes: esos se consiguen fusionando en la Herrería
     private function darSetAleatorio(Personaje $personaje): ?array
     {
-        $post = Post::whereBetween('nivel', [self::NIVEL_SET_MIN, self::NIVEL_SET_MAX])
-            ->where('publicado', true)
+        $post = \App\Models\Torneo::setsNormales()
+            ->whereBetween('nivel', [self::NIVEL_SET_MIN, self::NIVEL_SET_MAX])
             ->whereNotNull('equipo_nombre')
             ->inRandomOrder()
             ->first();
@@ -370,6 +383,7 @@ class Casino extends Component
             'accesorio'     => [$post->accesorio_nombre, $post->accesorio_imagen, $post->ajustes_manuales_accesorio, $post->requisitos_accesorio],
         ];
 
+        $dadas = [];
         foreach ($partes as $tipo => [$nombre, $imagen, $ajustes, $requisitos]) {
             if (! $nombre) {
                 continue;
@@ -378,7 +392,7 @@ class Casino extends Component
             $stats      = is_array($ajustes) ? $ajustes : (json_decode($ajustes ?? '[]', true) ?: []);
             $requisitos = is_array($requisitos) ? $requisitos : (json_decode($requisitos ?? '[]', true) ?: []);
 
-            Objeto::create([
+            $dadas[] = Objeto::create([
                 'personaje_id'             => $personaje->id,
                 'nombre'                   => $nombre,
                 'tipo'                     => $tipo,
@@ -397,6 +411,11 @@ class Casino extends Component
             'titulo' => $post->titulo,
             'nivel'  => $post->nivel,
             'gif'    => $post->gif ? asset('storage/' . $post->gif) : null,
+            'estiloGif' => Post::estiloGif($post->gif),
+            'poder'  => array_sum(array_map(fn ($o) => \App\Support\PoderBatalla::total($o->stats), $dadas)),
+            'partes' => collect($dadas)->mapWithKeys(fn ($o) => [$o->tipo => ['nombre' => $o->nombre, 'imagen' => asset('storage/posts/' . $o->imagen)]])->all(),
+            // Si todavía no llega al nivel del set, el cartel avisa desde cuándo lo puede usar
+            'faltaNivel' => $personaje->nivel < $post->nivel,
             'imagen' => $post->imagen ? asset('storage/' . $post->imagen) : null,
         ];
     }
@@ -683,16 +702,17 @@ class Casino extends Component
         }
 
         return [
-            ['nombre' => 'Algún premio', 'icono' => '🎰',  'valor' => ($triplesDinero + array_sum($esp) + $par) * 100],
-            ['nombre' => 'Par (x2)', 'icono' => '🔁', 'valor' => $par * 100],
-            ['nombre' => '3 iguales', 'icono' => '🪙',  'valor' => $triplesDinero * 100],
+            ['nombre' => 'Algún premio', 'imagen' => 'images/casino/premio.png',  'valor' => ($triplesDinero + array_sum($esp) + $par) * 100],
+            ['nombre' => 'Par (x2)', 'imagen' => 'images/casino/par.png', 'valor' => $par * 100],
+            ['nombre' => '3 iguales', 'imagen' => 'images/oro.png', 'valor' => $triplesDinero * 100],
             ['nombre' => 'Buff', 'clave' => 'buff',             'valor' => $esp['buff'] * 100],
-            ['nombre' => 'Explor. rápida', 'clave' => 'rapida', 'valor' => $esp['rapida'] * 100],
+            ['nombre' => 'Exped. rápida', 'clave' => 'rapida', 'valor' => $esp['rapida'] * 100],
             ['nombre' => 'Set', 'clave' => 'set',               'valor' => $esp['set'] * 100],
             ['nombre' => 'Pociones drop', 'clave' => 'pocion',  'valor' => $esp['pocion'] * 100],
             ['nombre' => 'Vidas extra', 'clave' => 'vida',      'valor' => $esp['vida'] * 100],
             ['nombre' => 'Cargas caza', 'clave' => 'caza',      'valor' => $esp['caza'] * 100],
             ['nombre' => 'Potas esmeralda', 'clave' => 'pota_esmeralda', 'valor' => $esp['pota_esmeralda'] * 100],
+            ['nombre' => 'Gemas', 'clave' => 'gema',            'valor' => $esp['gema'] * 100],
             ['nombre' => 'Cofre', 'clave' => 'cofre',           'valor' => $esp['cofre'] * 100],
             ['nombre' => 'Anillo', 'clave' => 'anillo',         'valor' => $esp['anillo'] * 100],
         ];
@@ -735,8 +755,8 @@ class Casino extends Component
                 : [],
             'historialMax' => self::HISTORIAL_MAX,
             // Caras de personajes que se muestran en el rodillo cuando cae el símbolo del set
-            'carasSets' => Post::whereBetween('nivel', [self::NIVEL_SET_MIN, self::NIVEL_SET_MAX])
-                ->where('publicado', true)
+            'carasSets' => \App\Models\Torneo::setsNormales()
+                ->whereBetween('nivel', [self::NIVEL_SET_MIN, self::NIVEL_SET_MAX])
                 ->whereNotNull('imagen')
                 ->inRandomOrder()
                 ->limit(40)

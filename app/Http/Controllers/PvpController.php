@@ -72,7 +72,7 @@ class PvpController extends Controller
         }
         if (! $esDuelo && $personaje->fin_exploracion && now()->lt($personaje->fin_exploracion)) {
             return $personaje->exploracion_duracion > 0
-                ? 'Estás explorando. Terminá la exploración antes de pelear.'
+                ? 'Estás de expedición. Terminá la expedición antes de pelear.'
                 : 'Te estás recuperando. Esperá para pelear.';
         }
         if ($personaje->enemigo_actual_id || $personaje->enemigo_actual_personaje_id || $personaje->mision_activa_id

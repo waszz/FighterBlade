@@ -145,7 +145,7 @@ class Mazmorra extends Component
         }
         if ($personaje->fin_exploracion && now()->lt($personaje->fin_exploracion)) {
             return $personaje->exploracion_duracion > 0
-                ? 'Estás explorando. Terminá la exploración antes de pelear.'
+                ? 'Estás de expedición. Terminá la expedición antes de pelear.'
                 : 'Te estás recuperando. Esperá para pelear.';
         }
         if ($personaje->enemigo_actual_id || (session('combate_activo') === true && session()->has('enemigo'))) {
@@ -165,11 +165,13 @@ class Mazmorra extends Component
 
         $rivales = collect();
         if ($mazmorra->enCurso()) {
-            $posts = Post::conRivales()->with('poderes')->whereIn('id', collect($mazmorra->rivales)->pluck('post_id'))->get()->keyBy('id');
+            $posts = Post::conRivales()->with('poderesRival')->whereIn('id', collect($mazmorra->rivales)->pluck('post_id'))->get()->keyBy('id');
             $rivales = collect($mazmorra->rivales)->map(fn ($r, $i) => [
                 'paso'      => $i,
                 'post'      => $posts[$r['post_id']] ?? null,
                 'escenario' => $r['escenario'] ?? null,
+                'forja'     => $forja = ($post = $posts[$r['post_id']] ?? null) ? $mazmorra->forjaRival($i, (int) $post->nivel) : null,
+                'stats'     => $post ? Explorar::statsRivalMisionTorre($post, $mazmorra->lugarRival(), $forja, $mazmorra->factorStats($i)) : [],
             ]);
         }
 
@@ -182,9 +184,8 @@ class Mazmorra extends Component
             'recuperacion'    => $personaje?->segundosRecuperacion() ?? 0,
             'rivalModal'      => $modal['post'] ?? null,
             'escenarioModal'  => $modal['escenario'] ?? null,
-            'statsRivalModal' => ($modal['post'] ?? null)
-                ? Explorar::statsRivalMisionTorre($modal['post'], $mazmorra->factorStats($modal['paso']))
-                : [],
+            'forjaRivalModal' => $modal['forja'] ?? null,
+            'statsRivalModal' => $modal['stats'] ?? [],
         ]);
     }
 }

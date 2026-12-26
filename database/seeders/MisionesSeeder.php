@@ -107,7 +107,7 @@ class MisionesSeeder extends SetsSeeder
     ];
 
     // Premio: oro = nivel del rival × ORO_POR_NIVEL; diamantes suben parejo de DIAMANTES_PRIMERA a DIAMANTES_ULTIMA
-    const ORO_POR_NIVEL = 50;
+    const ORO_POR_NIVEL = 17.5;
     const DIAMANTES_PRIMERA = 20;
     const DIAMANTES_ULTIMA = 200;
 
@@ -200,7 +200,7 @@ class MisionesSeeder extends SetsSeeder
                 'orden'                => $orden,
                 'post_id'              => $post->id,
                 'escenario'            => $escenarios[$i % count($escenarios)],
-                'recompensa_oro'       => $nivel * self::ORO_POR_NIVEL,
+                'recompensa_oro'       => (int) round($nivel * self::ORO_POR_NIVEL),
                 'recompensa_diamantes' => self::diamantes($i, $total),
             ]);
             $creados++;

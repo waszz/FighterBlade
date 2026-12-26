@@ -54,15 +54,15 @@ public function enviarSolicitudIngreso()
     session()->flash('mensaje', '✅ Solicitud enviada correctamente.');
 }
 
-// Pestañas del ranking: clave => [título, tipo que entiende ranking-list]
+// Pestañas del ranking: clave => [título, tipo que entiende ranking-list, ícono, qué muestra]
 const PESTANAS = [
-    'nivel'      => ['Nivel', 'Nivel'],
-    'pvp'        => ['PvP', 'PvP'],
-    'pve'        => ['Exploración', 'PvE'],
-    'misiones'   => ['Misiones', 'Misiones'],
-    'torre'      => ['Torre', 'Torre'],
-    'clanes'     => ['Clanes', 'Clanes'],
-    'campeones'  => ['👑 Campeones', 'Campeones'],
+    'nivel'      => ['Nivel', 'Nivel', 'extra', 'Los de mayor nivel'],
+    'pvp'        => ['PvP', 'PvP', 'guerra', 'Peleas contra jugadores: ganadas y perdidas'],
+    'pve'        => ['Expedición', 'PvE', 'expedicion', 'Peleas de expedición: ganadas y perdidas'],
+    'misiones'   => ['Misiones', 'Misiones', 'misiones', 'Los que más misiones completaron'],
+    'torre'      => ['Torre', 'Torre', 'torre', 'Los que más alto llegaron en la Torre'],
+    'clanes'     => ['Clanes', 'Clanes', 'clan', 'Los clanes con más prestigio'],
+    'campeones'  => ['Campeones', 'Campeones', 'ranking', 'Los últimos en llegar al nivel 100'],
 ];
 
 public function render()

@@ -51,7 +51,7 @@ class Entrenar extends Component
         }
         // Mientras entrena no puede hacer nada de esto, así que tiene que empezar sin nada pendiente
         $motivo = match (true) {
-            $pj->fin_exploracion && now()->lt($pj->fin_exploracion) && $pj->exploracion_duracion > 0 => 'Estás explorando: terminá la exploración antes de entrenar.',
+            $pj->fin_exploracion && now()->lt($pj->fin_exploracion) && $pj->exploracion_duracion > 0 => 'Estás de expedición: terminá la expedición antes de entrenar.',
             $pj->viajando_hasta && now()->lt($pj->viajando_hasta) => 'Estás viajando: entrená cuando llegues.',
             $pj->enemigo_actual_id || $pj->enemigo_actual_personaje_id || $pj->mision_activa_id || $pj->torre_piso_activo => 'Terminá tu pelea actual antes de entrenar.',
             (bool) \App\Models\Caza::activaDe($pj->id) => 'Tenés una caza en curso: terminala antes de entrenar.',

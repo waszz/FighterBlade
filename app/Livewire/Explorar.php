@@ -126,17 +126,46 @@ class Explorar extends Component
 
     // Stats con los que pelea un rival de Misión o Torre: los del set reforzados como un jugador equipado de su nivel,
     // más sus poderes que suben stats (la misma cuenta que hace la pelea). Los usan los modales de Misiones y Torre
-    // ($extra: la Mazmorra lo hace más fuerte según la dificultad)
-    public static function statsRivalMisionTorre(Post $rival, float $extra = 1.0): array
+    // $lugar y $forja: el + con el que salió (ver App\Support\PoderRival). $extra: la Mazmorra lo hace más fuerte según la dificultad.
+    // $nivelVuelta: su nivel en una vuelta de la Torre o de las Misiones. $poderes: los que valen (sin los anulados); si no se pasan, los suyos (desde el nivel 50)
+    public static function statsRivalMisionTorre(Post $rival, string $lugar, ?int $forja, float $extra = 1.0, ?int $nivelVuelta = null, $poderes = null): array
     {
-        $stats  = Personaje::decodificarStats($rival->stats);
-        $factor = self::refuerzoRivalMisionTorre((int) ($rival->nivel ?? 1)) * $extra;
-        foreach ($stats as $stat => $valor) {
-            if (is_numeric($valor)) {
-                $stats[$stat] = (int) round($valor * $factor);
-            }
+        $nivel = $nivelVuelta ?? (int) ($rival->nivel ?? 1);
+        $stats = $nivelVuelta
+            ? self::statsRivalVuelta($rival, $nivelVuelta)
+            : self::multiplicarStats(Personaje::decodificarStats($rival->stats), self::refuerzoRivalMisionTorre($nivel) * $extra);
+
+        return \App\Support\PoderesStats::aplicar(\App\Support\PoderRival::aplicar($stats, $lugar, $nivel, $forja), $poderes ?? \App\Support\PoderRival::poderes($rival, $nivel));
+    }
+
+    public static function multiplicarStats(array $stats, float $factor): array
+    {
+        return array_map(fn ($valor) => is_numeric($valor) ? (int) round($valor * $factor) : $valor, $stats);
+    }
+
+    // El nivel con el que pelea el enemigo actual: el jefe, el del jugador; en las vueltas de la Torre y las Misiones, el de la vuelta
+    public function nivelEnemigo(): int
+    {
+        return $this->jefeActivo() ? (int) $this->personaje->nivel : ($this->nivelVueltaActual() ?? (int) ($this->enemigo->nivel ?? 1));
+    }
+
+    // El + con el que salió el rival actual, o null si no lleva (PvP, enemigo de bienvenida)
+    public function forjaRival(): ?int
+    {
+        if (! ($this->enemigo instanceof Post)) {
+            return null;
         }
-        return \App\Support\PoderesStats::aplicar($stats, $rival->poderes ?? collect());
+        $nivel = $this->nivelVueltaActual() ?? (int) $this->enemigo->nivel;
+
+        return match (true) {
+            (bool) ($mision = $this->misionActiva())     => $mision->forjaRival($this->personaje, $nivel),
+            (bool) ($piso = $this->torreActiva())        => $piso->forjaRival($this->personaje, $nivel),
+            (bool) ($mazmorra = $this->mazmorraActiva()) => $mazmorra->forjaRival($mazmorra->paso, $nivel),
+            (bool) ($intento = $this->jefeActivo())      => $intento->jefe->forjaRival((int) $this->personaje->nivel),
+            (bool) ($caza = $this->cazaActiva())         => $caza->forja,
+            (int) $this->enemigo->es_enemigo === self::ENEMIGO_ESPECIAL => null,
+            default => $this->personaje->enemigo_forja,
+        };
     }
 
     const EXP_POR_NIVEL = [
@@ -593,6 +622,8 @@ public function colorBarraPorStat($valor)
                 $this->personaje->comerciante_reciente = false;
             }
             $this->personaje->enemigo_actual_id = $enemigo->id;
+            // Con qué + sale (ver App\Support\PoderRival)
+            $this->personaje->enemigo_forja = \App\Support\PoderRival::alAzar('explorar', (int) $enemigo->nivel);
             $this->personaje->save();
 
             session([
@@ -783,7 +814,7 @@ public function colorBarraPorStat($valor)
         $this->personaje->refresh();
         if ($this->personaje->exploracion_duracion > 0 || $this->personaje->enemigo_actual_id
             || $this->personaje->enemigo_actual_personaje_id || $this->personaje->comerciante_oferta) {
-            $this->mensajeExploracion = '¡Ya estás explorando!';
+            $this->mensajeExploracion = '¡Ya estás de expedición!';
             $this->dispatch('recargar-pagina');
             return;
         }
@@ -796,34 +827,34 @@ public function colorBarraPorStat($valor)
 
         // Aturdido o Paralizado no dejan explorar (Congelado sí: solo impide viajar). Ver Personaje::ESTADOS_QUE_BLOQUEAN
         if ($estado = $this->personaje->estadoQueBloquea('pelear')) {
-            $this->mensajeExploracion = "No puedes explorar porque estás $estado.";
+            $this->mensajeExploracion = "No podés salir de expedición porque estás $estado.";
             return;
         }
 
         // Bloquear si tiene una misión en curso
         if ($this->personaje->mision_activa_id) {
-            $this->mensajeExploracion = '📜 Tenés una misión en curso. Peleá con tu rival antes de explorar.';
+            $this->mensajeExploracion = '📜 Tenés una misión en curso. Peleá con tu rival antes de salir de expedición.';
             return;
         }
 
         // Bloquear si está subiendo la Torre
         if ($this->personaje->torre_piso_activo) {
-            $this->mensajeExploracion = '🗼 Estás en la Torre. Peleá con el rival del piso antes de explorar.';
+            $this->mensajeExploracion = '🗼 Estás en la Torre. Peleá con el rival del piso antes de salir de expedición.';
             return;
         }
 
         // Bloquear si se está recuperando de un PvP que le llegó explorando
         if ($this->personaje->fin_recuperacion && now()->lt($this->personaje->fin_recuperacion)) {
             $restante                 = $this->personaje->fin_recuperacion->diffForHumans(now(), ['parts' => 1]);
-            $this->mensajeExploracion = "⏳ Debes esperar $restante antes de volver a explorar.";
+            $this->mensajeExploracion = "⏳ Debes esperar $restante antes de volver a salir de expedición.";
             return;
         }
 
         // Bloquear si está en una caza
         if ($cazaEnCurso = Caza::activaDe($this->personaje->id)) {
             $this->mensajeExploracion = $cazaEnCurso->estado === 'lista'
-                ? '🎯 Tu presa te está esperando. Peleá con ella antes de explorar.'
-                : '🎯 Estás rastreando una presa. Terminá la caza antes de explorar.';
+                ? '🎯 Tu presa te está esperando. Peleá con ella antes de salir de expedición.'
+                : '🎯 Estás rastreando una presa. Terminá la caza antes de salir de expedición.';
             return;
         }
 
@@ -831,20 +862,20 @@ public function colorBarraPorStat($valor)
         if ($this->personaje->viajando_hasta && now()->lt($this->personaje->viajando_hasta)) {
             $restante                 = $this->personaje->viajando_hasta->diffForHumans(now(), ['parts' => 1]);
             $restante                 = str_replace(' después', '', $restante);
-            $this->mensajeExploracion = "Estás viajando... Llegás en $restante y recién ahí podrás explorar.";
+            $this->mensajeExploracion = "Estás viajando... Llegás en $restante y recién ahí podrás salir de expedición.";
             return;
         }
 
         // Bloquear si aún está en cooldown por exploración anterior
         if ($this->personaje->fin_exploracion && now()->lt($this->personaje->fin_exploracion)) {
             $restante                 = $this->personaje->fin_exploracion->diffForHumans(now(), ['parts' => 1]);
-            $this->mensajeExploracion = "⏳ Debes esperar $restante antes de volver a explorar.";
+            $this->mensajeExploracion = "⏳ Debes esperar $restante antes de volver a salir de expedición.";
             return;
         }
 
         // ❌ Bloquear si ya está explorando
         if ($this->tiempoExploracion && $this->tiempoExploracion > 0) {
-            $this->mensajeExploracion = '¡Ya estás explorando!';
+            $this->mensajeExploracion = '¡Ya estás de expedición!';
             return;
         }
 
@@ -934,7 +965,7 @@ public function colorBarraPorStat($valor)
     public function toggleExplorar()
     {
         if ($this->personaje->comerciante_oferta) {
-            $this->mensajeExploracion = 'Despedite del comerciante para volver a explorar.';
+            $this->mensajeExploracion = 'Despedite del comerciante para volver a salir de expedición.';
             $this->mostrarOpciones    = false;
             return;
         }
@@ -948,14 +979,14 @@ public function colorBarraPorStat($valor)
         // Si está en cooldown
         if ($this->personaje->fin_exploracion && now()->lt($this->personaje->fin_exploracion)) {
             $restante                 = \Carbon\Carbon::parse($this->personaje->fin_exploracion)->diffForHumans(now(), ['parts' => 1]);
-            $this->mensajeExploracion = "⏳ Debes esperar $restante antes de volver a explorar.";
+            $this->mensajeExploracion = "⏳ Debes esperar $restante antes de volver a salir de expedición.";
             $this->mostrarOpciones    = false;
             return;
         }
 
         // Si está explorando
         if ($this->tiempoExploracion && $this->tiempoExploracion > 0) {
-            $this->mensajeExploracion = "¡Ya estás explorando!";
+            $this->mensajeExploracion = "¡Ya estás de expedición!";
             $this->mostrarOpciones    = false;
             return;
         }
@@ -1231,18 +1262,8 @@ public function colorBarraPorStat($valor)
                 }
             }
 
+            // Deja lo ganado en $this->recompensas (antes se volvía a sumar acá y la exp se mostraba al doble de la que se cobraba)
             $recompensasBase = $this->asignarRecompensas($minutosOriginales, $statsOriginal, $statsRecurso);
-
-            unset($recompensasBase['diamante']);
-            unset($recompensasBase['oro']);
-
-            if (! isset($this->recompensas)) {
-                $this->recompensas = [];
-            }
-
-            foreach ($recompensasBase as $key => $valor) {
-                $this->recompensas[$key] = ($this->recompensas[$key] ?? 0) + $valor;
-            }
 
             // Marcamos el resultado como victoria
             $this->resultadoFinal = 'Victoria';
@@ -1290,8 +1311,8 @@ public function colorBarraPorStat($valor)
             if ($this->esPvp) {
                 $this->personaje->pvp_perdidas = ($this->personaje->pvp_perdidas ?? 0) + 1;
                 $this->darExpAlRivalPvp();
-                // El atacado ganó: si peleó con una poción de stat equipada, gasta un uso (como cuando gana atacando)
-                Personaje::find($this->enemigo->id ?? null)?->gastarUsoPocionDeStat();
+                // El atacado ganó: si peleó con una Poción de Poder equipada, gasta un uso (como cuando gana atacando)
+                Personaje::find($this->enemigo->id ?? null)?->gastarUsoPocionDePoder();
             } elseif ($this->esExploracion()) {
                 $this->personaje->pve_perdidas = ($this->personaje->pve_perdidas ?? 0) + 1;
             }
@@ -1381,23 +1402,28 @@ if ($tieneSiempreEnPie) {
             $gifMostrar = $this->personaje->post?->gif ?? $this->personaje->gif ?? null;
         }
 
-        $poderesPersonaje = collect();
+        $poderesPersonaje = collect($this->personaje->postDeCombate()?->poderes)
+            ->map(fn($p) => strtoupper($p['nombre'] ?? ''));
 
-        if ($equipo && $entrenamiento && $accesorio &&
-            $equipo->origen_post_id === $entrenamiento->origen_post_id &&
-            $equipo->origen_post_id === $accesorio->origen_post_id) {
+        // De dónde salió la pelea: para "Mis Drops" y para los puntos del Pase de batalla
+        $origenPelea = match (true) {
+            $this->esDuelo => 'duelo',
+            (bool) $this->esPvp => 'pvp',
+            (bool) $this->misionActiva() => 'mision',
+            (bool) $this->torreActiva() => 'torre',
+            (bool) $this->mazmorraActiva() => 'mazmorra',
+            (bool) $this->jefeActivo() => 'jefe',
+            (bool) $this->cazaActiva() => 'caza',
+            default => 'explorar',
+        };
 
-            $postEquipado = \App\Models\Post::find($equipo->origen_post_id);
-
-            if ($postEquipado && $postEquipado->poderes) {
-                $poderesPersonaje = collect($postEquipado->poderes)
-                    ->map(fn($p) => strtoupper($p['nombre'] ?? ''));
+        // ⭐ Pase de batalla: cada victoria suma puntos (los duelos no)
+        if ($this->resultadoFinal === 'Victoria') {
+            $puntosPase = \App\Support\PaseBatalla::puntos($origenPelea, $minutosOriginales, (bool) $this->mazmorraActiva()?->esJefe());
+            \App\Support\PaseBatalla::sumar($this->personaje, $puntosPase);
+            if ($puntosPase > 0) {
+                $this->recompensas['pase'] = $puntosPase;
             }
-        }
-
-        if ($poderesPersonaje->isEmpty()) {
-            $poderesPersonaje = collect($this->personaje->post->poderes ?? [])
-                ->map(fn($p) => strtoupper($p['nombre'] ?? ''));
         }
 
         $datosCombateCompleto = [
@@ -1407,6 +1433,7 @@ if ($tieneSiempreEnPie) {
             'oro_ganado'        => $oroGanado ?? 0,
             'drop'              => $this->recompensas['drop'] ?? null,
             'diamante'          => $this->recompensas['diamante'] ?? 0,
+            'gemas'             => $this->recompensas['gemas'] ?? [],
             'gif_personaje'     => $gifMostrar,
             'gif_enemigo'       => $this->gifEnemigo(),
             'nombre_personaje'  => $this->personaje->nombre,
@@ -1424,16 +1451,7 @@ if ($tieneSiempreEnPie) {
             'tipo_enemigo'      => $this->gifsEnemigo()?->tipo ?? $this->enemigo->tipo ?? 'fisico',
             'ciudad_id'         => $this->ciudadActual->id ?? null,
             // Para "Mis Drops": de dónde salió la pelea y cuántos minutos se exploró
-            'origen'            => match (true) {
-                $this->esDuelo => 'duelo',
-                (bool) $this->esPvp => 'pvp',
-                (bool) $this->misionActiva() => 'mision',
-                (bool) $this->torreActiva() => 'torre',
-                (bool) $this->mazmorraActiva() => 'mazmorra',
-                (bool) $this->jefeActivo() => 'jefe',
-                (bool) $this->cazaActiva() => 'caza',
-                default => 'explorar',
-            },
+            'origen'            => $origenPelea,
             'minutos'           => (int) ($this->personaje->exploracion_duracion ?? 0) ?: null,
             'escenario_mision'  => $this->escenarioMision,
             'rondas'            => $this->resultadosRondas,
@@ -1605,61 +1623,8 @@ if ($tieneSiempreEnPie) {
     // $poderes: los que valen en la pelea (sin los anulados por el rival); si no se pasan, los del set con el que pelea
     public function obtenerStatsCompletos($poderes = null)
     {
-        $statsBase = is_string($this->personaje->stats)
-        ? json_decode($this->personaje->stats, true) ?: []
-        : ($this->personaje->stats ?? []);
-
-        $statsEquipo = is_string($this->equipo->stats ?? '')
-        ? json_decode($this->equipo->stats ?? '[]', true)
-        : ($this->equipo->stats ?? []);
-
-        $statsEntrenamiento = is_string($this->entrenamiento->stats ?? '')
-        ? json_decode($this->entrenamiento->stats ?? '[]', true)
-        : ($this->entrenamiento->stats ?? []);
-
-        $statsAccesorio = is_string($this->accesorio->stats ?? '')
-        ? json_decode($this->accesorio->stats ?? '[]', true)
-        : ($this->accesorio->stats ?? []);
-
-        // Joya de la Torre (2 stats)
-        $joya = $this->personaje->joya_id ? \App\Models\Objeto::find($this->personaje->joya_id) : null;
-        $statsJoya = Personaje::decodificarStats($joya?->stats ?? []);
-
-        $statsCombinados = [];
-
-        foreach (['fuerza', 'ataque', 'velocidad', 'resistencia', 'defensa', 'energia'] as $stat) {
-            $statsCombinados[$stat] =
-                ($statsBase[$stat] ?? 0) +
-                ($statsEquipo[$stat] ?? 0) +
-                ($statsEntrenamiento[$stat] ?? 0) +
-                ($statsAccesorio[$stat] ?? 0) +
-                (int) ($statsJoya[$stat] ?? 0);
-        }
-
-        // Aplicar multiplicador de la poción si está equipada y tiene stats válidos
-        if ($this->pocionEquipada && isset($this->pocionEquipada->stats['afecta']) && isset($this->pocionEquipada->stats['multiplicador'])) {
-            $afectaStat    = $this->pocionEquipada->stats['afecta'];
-            $multiplicador = $this->pocionEquipada->stats['multiplicador'];
-
-            if (isset($statsCombinados[$afectaStat])) {
-                $statsCombinados[$afectaStat] = intval($statsCombinados[$afectaStat] * $multiplicador);
-            }
-        }
-
-        // Poderes que suben stats (SUPER DEFENSA, ENERGIZADO...): los mismos puntos amarillos que muestra el panel
-        $statsCombinados = \App\Support\PoderesStats::aplicar($statsCombinados, $poderes ?? $this->personaje->postDeCombate()?->poderes ?? collect());
-
-        // dd para debug (podés comentar o borrar después)
-        // dd([
-        //  'equipo' => $this->equipo,
-        //  'statsEquipo' => $statsEquipo,
-        //  'entrenamiento' => $this->entrenamiento,
-        //  'statsEntrenamiento' => $statsEntrenamiento,
-        //  'accesorio' => $this->accesorio,
-        //  'statsAccesorio' => $statsAccesorio,
-        //  'pocionEquipada' => $this->pocionEquipada,
-        //  'statsCombinados' => $statsCombinados,
-        // ]);
+        // Los mismos que muestra el panel: su poder, lo equipado, la poción y los poderes que suben stats
+        $statsCombinados = $this->personaje->statsDeCombate($poderes);
 
  foreach ($this->personaje->estadosTemporales->filter(fn($e) => $e->estaActivo()) as $estado) {
     if (is_array($estado->stats_afectados) && $estado->porcentaje) {
@@ -1784,7 +1749,7 @@ private function aplicarReduccionDanioPorTipo($danio, $poderes, $tipoDanio)
         $statsEnemigo   = $this->statsEnemigoEnPelea($poderesEnemigoPelea);
 
         $nivelPersonaje = $this->personaje->nivel;
-        $nivelEnemigo   = $this->jefeActivo() ? (int) $this->personaje->nivel : ($this->nivelVueltaActual() ?? ($this->enemigo->nivel ?? 1));
+        $nivelEnemigo   = $this->nivelRivalPelea = $this->nivelEnemigo();
 
         $tipoPersonaje    = 'fisico';
         $poderesPersonaje = [];
@@ -3494,6 +3459,9 @@ foreach (['personaje', 'enemigo'] as $tipoAbsorvedor) {
     private function asignarRecompensas(int $minutos, ?array $statsOriginal = null, ?array $statsRecurso = null): array
     {
         $minutosOriginales = $minutos;
+        // Rival con +: más oro y experiencia (ver App\Support\PoderRival). Se mira antes de sumar la exp: el + del jefe depende del nivel
+        $forjaRival  = $this->forjaRival();
+        $factorForja = 1 + \App\Support\PoderRival::premio($forjaRival) / 100;
 // Reducir minutos reales si tiene exploración rápida activa
         if (ExploracionRapida::activaPara($this->personaje->id)) {
             if ($minutos == 5) {
@@ -3505,8 +3473,8 @@ foreach (['personaje', 'enemigo'] as $tipoAbsorvedor) {
             }
         }
 
-        // Oro por zona: El Comienzo (nivel 0) da 50 y cada zona suma 50 más (La Revuelta 100, El Barco 150, ... Dojo 1050)
-        $oroBase        = self::ORO_ZONA_INICIAL + 10 * (int) ($this->ciudadActual->nivel ?? 0);
+        // Oro por zona: El Comienzo (nivel 0) da 28 y sube 4 por nivel (zona 25: 128, zona 100: 428)
+        $oroBase        = self::ORO_ZONA_INICIAL + self::ORO_POR_NIVEL_ZONA * (int) ($this->ciudadActual->nivel ?? 0);
         $oro            = $oroBase;
         $diamantesExtra = 0;
         $nivelPersonaje = $this->personaje->nivel ?? 1;
@@ -3543,7 +3511,7 @@ foreach (['personaje', 'enemigo'] as $tipoAbsorvedor) {
         };
 
 // 🔥 Esta es la experiencia real a sumar
-        $exp = round($expNecesaria * $porcentajeExp);
+        $exp = round($expNecesaria * $porcentajeExp * $factorForja);
 
         $bonus = 0;
 
@@ -3652,7 +3620,7 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
             $oro = $mision->recompensa_oro;
         }
 
-        // 🗼 Torre: oro propio según el nivel del piso (100 en el primero, sube con cada piso)
+        // 🗼 Torre: oro propio según el nivel del piso (ver RecompensasTorre::oro)
         if ($pisoOroTorre = $this->torreActiva()) {
             $oro = \App\Support\RecompensasTorre::oro((int) ($this->nivelVueltaActual() ?? $pisoOroTorre->nivel));
         }
@@ -3671,9 +3639,19 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
             $diamantesExtra += \App\Models\JefeSemanal::PREMIO_ESMERALDAS;
         }
 
+        $oro = (int) round($oro * $factorForja);
+
         $this->personaje->oro += $oro;
         $this->personaje->diamante += $diamantesExtra;
         $this->personaje->save();
+
+        // 💎 Gemas de la Herrería: a veces en las expediciones y siempre del jefe de la semana (ver App\Support\Gemas)
+        $gemas = match (true) {
+            $this->jefeActivo() !== null => array_fill_keys(array_keys(\App\Support\Gemas::TIPOS), \App\Support\Gemas::cantidadJefe((int) $nivelPersonaje)),
+            $this->esExploracion() && ! $esEnemigoEspecial => \App\Support\Gemas::deExpedicion($minutosOriginales, (int) $nivelCiudad, $this->esZonaInicial()),
+            default => [],
+        };
+        \App\Support\Gemas::dar($this->personaje, $gemas);
 
         $this->expGanada      = $exp;
         $this->oroGanado      = $oro;
@@ -3685,16 +3663,10 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
         // (las misiones y el PvP no dan drops: el premio de las misiones es oro y diamantes)
         if (! $esEnemigoEspecial && ! $mision && ! $this->esPvp && ! $this->torreActiva() && ! $this->mazmorraActiva()) { // la Torre tampoco da drops (sus recompensas se definen aparte)
 
-            // Definición de pociones normales
-            $pocionesNormales = [
-                ['nombre' => 'Poción de Defensa', 'afecta' => 'defensa', 'multiplicador' => 1.5, 'usos_restantes' => 1, 'usos_totales' => 1, 'imagen' => 'pocion-defensa.png', 'descripcion' => 'Multiplica la defensa por 1.5'],
-                ['nombre' => 'Poción de Ataque', 'afecta' => 'ataque', 'multiplicador' => 1.5, 'usos_restantes' => 1, 'usos_totales' => 1, 'imagen' => 'pocion-ataque.png', 'descripcion' => 'Multiplica el ataque por 1.5'],
-                ['nombre' => 'Poción de Energía', 'afecta' => 'energia', 'multiplicador' => 1.5, 'usos_restantes' => 1, 'usos_totales' => 1, 'imagen' => 'pocion-energia.png', 'descripcion' => 'Multiplica la Energia por 1.5'],
-                ['nombre' => 'Poción de Velocidad', 'afecta' => 'velocidad', 'multiplicador' => 1.5, 'usos_restantes' => 1, 'usos_totales' => 1, 'imagen' => 'pocion-velocidad.png', 'descripcion' => 'Multiplica la velocidad por 1.5'],
-                ['nombre' => 'Poción de Fuerza', 'afecta' => 'fuerza', 'multiplicador' => 1.5, 'usos_restantes' => 1, 'usos_totales' => 1, 'imagen' => 'pocion-fuerza.png', 'descripcion' => 'Multiplica la fuerza por 1.5'],
-                ['nombre' => 'Poción de Resistencia', 'afecta' => 'resistencia', 'multiplicador' => 1.5, 'usos_restantes' => 1, 'usos_totales' => 1, 'imagen' => 'pocion-resistencia.png', 'descripcion' => 'Multiplica la Resistencia por 1.5'],
-                ['nombre' => 'Poción de Recuperacion', 'afecta' => 'recuperacion', 'multiplicador' => 15, 'usos_restantes' => 1, 'usos_totales' => 1, 'imagen' => 'pocion-recuperacion.png', 'descripcion' => 'Recuperación de 15 segundos'],
-            ];
+            // Poción normal: 6 de 7 una de Poder (su rareza la decide App\Support\PocionPoder) y 1 de 7 la de Recuperación
+            $pocionNormal = rand(1, 7) <= 6
+                ? \App\Support\PocionPoder::alAzar()
+                : ['nombre' => 'Poción de Recuperacion', 'afecta' => 'recuperacion', 'multiplicador' => 15, 'imagen' => 'pocion-recuperacion.png', 'descripcion' => 'Recuperación de 15 segundos'];
 
             $pocionDiamante = [
                 'nombre'         => 'Poción de Esmeraldas',
@@ -3717,7 +3689,7 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
             ];
 
                                      // 🎯 Probabilidades
-            $diamanteChance     = 1; // 1%
+            $diamanteChance     = 3; // 0,3% (de cada 1000)
             $oroChance          = 1; // 1%
             $pocionChance       = 1; // 1%
             $recuperacionChance = 1;
@@ -3748,7 +3720,7 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
                 ];
             }
 
-            if ($drop === null && rand(1, 50) <= $diamanteChance) {
+            if ($drop === null && random_int(1, 1000) <= $diamanteChance) {
                 $drop = [
                     'tipo'        => 'pocion',
                     'nombre'      => 'Poción de Esmeraldas',
@@ -3783,13 +3755,13 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
             }
 
             if ($drop === null && rand(1, 100) <= $pocionChance) {
-                $e    = $pocionesNormales[array_rand($pocionesNormales)];
+                $e    = $pocionNormal;
                 $drop = [
                     'tipo'        => 'pocion',
                     'nombre'      => $e['nombre'],
                     'stats'       => [
-                        'usos_restantes' => $e['usos_restantes'],
-                        'usos_totales'   => $e['usos_totales'],
+                        'usos_restantes' => 1,
+                        'usos_totales'   => 1,
                         'multiplicador'  => $e['multiplicador'],
                         'afecta'         => $e['afecta'],
                     ],
@@ -3813,21 +3785,21 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
                 switch ($tipo) {
                     case 'equipo':
                         $nombre = $setEnemigo->equipo_nombre ?? 'Objeto Equipo';
-                        $stats  = $this->decodificarCampoArray($setEnemigo->ajustes_manuales_equipo);
+                        $stats  = $setEnemigo->statsDeParte();
                         $img    = $setEnemigo->equipo_imagen ?? 'default_equipo.png';
-                        $req    = $this->decodificarCampoArray($setEnemigo->requisitos_equipo);
+                        $req    = [];
                         break;
                     case 'entrenamiento':
                         $nombre = $setEnemigo->entrenamiento_nombre ?? 'Objeto Entrenamiento';
-                        $stats  = $this->decodificarCampoArray($setEnemigo->ajustes_manuales_entrenamiento);
+                        $stats  = $setEnemigo->statsDeParte();
                         $img    = $setEnemigo->entrenamiento_imagen ?? 'default_entrenamiento.png';
-                        $req    = $this->decodificarCampoArray($setEnemigo->requisitos_entrenamiento);
+                        $req    = [];
                         break;
                     case 'accesorio':
                         $nombre = $setEnemigo->accesorio_nombre ?? 'Objeto Accesorio';
-                        $stats  = $this->decodificarCampoArray($setEnemigo->ajustes_manuales_accesorio);
+                        $stats  = $setEnemigo->statsDeParte();
                         $img    = $setEnemigo->accesorio_imagen ?? 'default_accesorio.png';
-                        $req    = $this->decodificarCampoArray($setEnemigo->requisitos_accesorio);
+                        $req    = [];
                         break;
                 }
 
@@ -3872,10 +3844,10 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
                 $drop = [
                     'tipo'           => $parte,
                     'nombre'         => $setOriginal->{$parte . '_nombre'} ?: (ucfirst($parte) . ' de ' . $setOriginal->titulo),
-                    'stats'          => $this->decodificarCampoArray($setOriginal->{'ajustes_manuales_' . $parte}),
+                    'stats'          => $setOriginal->statsDeParte(),
                     'imagen'         => $setOriginal->{$parte . '_imagen'} ?: preg_replace('#^posts/#', '', (string) $setOriginal->imagen),
                     'nivel'          => $setOriginal->nivel,
-                    'requisitos'     => $this->decodificarCampoArray($setOriginal->{'requisitos_' . $parte}),
+                    'requisitos'     => [],
                     'origen_post_id' => $setOriginal->id,
                 ];
             }
@@ -3925,7 +3897,9 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
             'bonus_exp' => $bonus,
             'oro'       => $oro,
             'diamante'  => $diamantesExtra,
+            'gemas'     => $gemas, // [tipo => cantidad]
             'drop'      => $drop,
+            'forja'     => $forjaRival, // el + del rival, para mostrar de dónde sale el extra
         ];
 
         $this->dispatch('recompensasActualizadas');
@@ -4044,12 +4018,28 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
 
     protected $cacheJefe = false;
 
+    // Los poderes del enemigo actual, antes de las anulaciones: en PvP los del set completo equipado del rival; los rivales del juego
+    // recién los tienen desde el nivel 50 (ver App\Support\PoderRival)
+    public function poderesDelEnemigo(): \Illuminate\Support\Collection
+    {
+        if ($this->enemigo instanceof Personaje) {
+            return collect($this->gifsEnemigo()?->poderes);
+        }
+        // Con la pelea terminada ya no se sabe si era un jefe o una vuelta: vale el nivel con el que peleó
+        $nivel = $this->resultadoFinal ? ($this->nivelRivalPelea ?? $this->nivelEnemigo()) : $this->nivelEnemigo();
+
+        return \App\Support\PoderRival::poderes($this->enemigo, $nivel);
+    }
+
+    // Nivel con el que peleó el rival de la última pelea
+    public ?int $nivelRivalPelea = null;
+
     // Poderes que valen en la pelea [personaje, enemigo]: los del set con el que pelea cada uno (en PvP el set completo
     // equipado del rival), sin los que le anula el rival con ANULACIÓN DE PODER
     public function poderesDePelea(): array
     {
         $poderesPersonajeBase = collect($this->personaje->postDeCombate()?->poderes ?? []);
-        $poderesEnemigoBase   = collect(($this->enemigo instanceof Personaje ? $this->gifsEnemigo()?->poderes : $this->enemigo->poderes) ?? []);
+        $poderesEnemigoBase   = $this->poderesDelEnemigo();
 
         return [
             \App\Support\AnulacionPoder::filtrar($poderesPersonajeBase, $poderesEnemigoBase),
@@ -4058,62 +4048,47 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
     }
 
     // Stats con los que pelea el enemigo actual (los usan la pelea y el modal del enemigo, así muestran lo mismo):
-    // los del set (o del jugador en PvP), el refuerzo de exploración / misión / torre / mazmorra, sus poderes que suben
-    // stats (sin los anulados) y el refuerzo de la presa de caza
+    // los del set (o del jugador en PvP), el refuerzo de cada lugar, el + con el que salió (ver App\Support\PoderRival)
+    // y sus poderes que suben stats (sin los anulados)
     public function statsEnemigoEnPelea($poderesEnemigoPelea): array
     {
         // PvP: el rival es un jugador → sus stats base más los de sus partes equipadas
-        $statsEnemigo = $this->enemigo instanceof Personaje
-            ? $this->enemigo->statsDeCombate($poderesEnemigoPelea)
-            : Personaje::decodificarStats($this->enemigo->stats);
+        if ($this->enemigo instanceof Personaje) {
+            return $this->enemigo->statsDeCombate($poderesEnemigoPelea);
+        }
 
-        // 📜🗼 Misión o Torre: el rival pelea como un jugador equipado de su nivel.
-        // 🧭 Exploración: también (ver EQUIPO_RIVAL_EXPLORACION)
-        $mazmorraPelea = $this->mazmorraActiva();
-        $esRivalMisionTorre = $this->misionActiva() || $this->torreActiva() || $mazmorraPelea; // la mazmorra, como la Torre
-        $esEnemigoExploracion = $this->esExploracion() && ($this->enemigo->es_enemigo ?? null) != self::ENEMIGO_ESPECIAL;
-        if (! ($this->enemigo instanceof Personaje) && ($esRivalMisionTorre || $esEnemigoExploracion)) {
-            $factorRival = self::refuerzoRivalMisionTorre(
-                (int) ($this->enemigo->nivel ?? 1),
-                $esRivalMisionTorre ? self::EQUIPO_RIVAL_MISION_TORRE : self::EQUIPO_RIVAL_EXPLORACION
-            );
-            // 🕳️ Mazmorra: más fuerte según la dificultad (y el jefe un poco más)
-            if ($mazmorraPelea) {
-                $factorRival *= $mazmorraPelea->factorStats();
-            }
-            // 🗼📜 Vueltas de la Torre o de las Misiones: el rival pelea al nivel de la vuelta (101, 102...)
-            if ($nivelVuelta = $this->nivelVueltaActual()) {
-                $statsEnemigo = self::statsRivalVuelta($this->enemigo, $nivelVuelta);
-                $factorRival = 1;
-            }
-            foreach ($statsEnemigo as $stat => $valor) {
-                if (is_numeric($valor)) {
-                    $statsEnemigo[$stat] = (int) round($valor * $factorRival);
-                }
-            }
+        $forja = $this->forjaRival();
+        $nivel = (int) ($this->enemigo->nivel ?? 1);
+
+        // 📜🗼🕳️ Misión, Torre o Mazmorra: el rival pelea como un jugador equipado de su nivel (en las vueltas, del nivel de la
+        // vuelta: 101, 102...). La Mazmorra, más fuerte según la dificultad (y el jefe un poco más)
+        $mazmorra = $this->mazmorraActiva();
+        $lugar = match (true) {
+            (bool) $this->misionActiva() => 'mision',
+            (bool) $this->torreActiva()  => 'torre',
+            (bool) $mazmorra             => $mazmorra->lugarRival(),
+            default                      => null,
+        };
+        if ($lugar) {
+            return self::statsRivalMisionTorre($this->enemigo, $lugar, $forja, $mazmorra?->factorStats() ?? 1.0, $this->nivelVueltaActual(), $poderesEnemigoPelea);
         }
 
         // 👑 Jefe de la semana: stats propios según el nivel del jugador (ver JefeSemanal::statsPara)
         if ($intentoJefe = $this->jefeActivo()) {
-            $statsEnemigo = $intentoJefe->jefe->statsPara((int) $this->personaje->nivel);
-        }
-
-        // Enemigos del juego: sus poderes que suben stats también cuentan (los jugadores ya los traen en statsDeCombate)
-        if (! ($this->enemigo instanceof Personaje)) {
-            $statsEnemigo = \App\Support\PoderesStats::aplicar($statsEnemigo, $poderesEnemigoPelea);
-        }
-
-        // 🎯 Presa de caza: stats reforzados según la rareza
-        if ($caza = $this->cazaActiva()) {
-            $factorCaza = $caza->rarezaInfo()['stats'];
-            foreach ($statsEnemigo as $stat => $valor) {
-                if (is_numeric($valor)) {
-                    $statsEnemigo[$stat] = (int) round($valor * $factorCaza);
-                }
+            $stats = $intentoJefe->jefe->statsPara((int) $this->personaje->nivel);
+        } else {
+            $stats = Personaje::decodificarStats($this->enemigo->stats);
+            // 🎯 Presa de caza: reforzada según la rareza
+            if ($caza = $this->cazaActiva()) {
+                $stats = \App\Support\PoderRival::aplicar(self::multiplicarStats($stats, $caza->rarezaInfo()['stats']), $caza->lugarRival(), $nivel, $forja);
+            }
+            // 🧭 Expedición: reforzado con medio set (ver EQUIPO_RIVAL_EXPLORACION). El enemigo de bienvenida va como está
+            elseif ((int) $this->enemigo->es_enemigo !== self::ENEMIGO_ESPECIAL) {
+                $stats = \App\Support\PoderRival::aplicar(self::multiplicarStats($stats, self::refuerzoRivalMisionTorre($nivel, self::EQUIPO_RIVAL_EXPLORACION)), 'explorar', $nivel, $forja);
             }
         }
 
-        return $statsEnemigo;
+        return \App\Support\PoderesStats::aplicar($stats, $poderesEnemigoPelea);
     }
 
     // Poderes del personaje en la pelea que se acaba de jugar: sin los que le anuló el rival (atacar los deja en la relación);
@@ -4148,7 +4123,8 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
     // 🌱 Zona inicial (El Comienzo, la ciudad de nivel 0): exploraciones cortas y variantes que sueltan una parte fija
     const MINUTOS_ZONA_INICIAL = 2;
     const MINUTOS_ZONA_INICIAL_RAPIDA = 1;
-    const ORO_ZONA_INICIAL = 50; // oro por exploración en El Comienzo; cada zona suma 10 por nivel
+    const ORO_ZONA_INICIAL = 28; // oro por expedición en El Comienzo
+    const ORO_POR_NIVEL_ZONA = 4; // lo que suma cada nivel de la zona
 
     public function esZonaInicial(): bool
     {

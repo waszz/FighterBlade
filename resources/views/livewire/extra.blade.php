@@ -1,7 +1,7 @@
 <div class="p-4 space-y-6 text-white">
 
     {{-- ⚠️ Aviso para menores --}}
-    <div class="bg-gradient-to-b from-red-700 to-red-900 p-3 rounded-lg border border-black border-l-4 border-l-red-400 text-sm text-center shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000,0_6px_10px_rgba(0,0,0,0.6)]">
+    <div class="metal-etiqueta bg-gradient-to-b from-red-700 to-red-900 p-3 rounded-lg border-l-4 border-l-red-400 text-sm text-center">
         ⚠️ Si sos menor de edad, <span class="font-bold text-yellow-300">NO OLVIDES consultar a tus padres</span> antes
         de realizar cualquier tipo de compra por internet.
     </div>
@@ -11,7 +11,7 @@
         $proximaRecarga = $personaje->proximaRecargaEsmeraldas();
         $segundosRecarga = $proximaRecarga ? max(0, $proximaRecarga->timestamp - now()->timestamp) : 0;
     @endphp
-    <div class="bg-gradient-to-b from-[#1c2533] to-[#0a0e14] shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000,0_6px_10px_rgba(0,0,0,0.6)] p-3 rounded-xl border border-emerald-500 text-center text-sm space-y-1">
+    <div class="metal-panel p-3 rounded-xl border-emerald-500 text-center text-sm space-y-1">
         <h2 class="text-lg font-bold text-emerald-300 flex items-center justify-center gap-2">
             <img src="{{ asset('images/diamante.png') }}" alt="" class="h-5 w-5"> Recarga diaria de esmeraldas
         </h2>
@@ -31,12 +31,12 @@
 
 
 
-    <div class="bg-gradient-to-b from-[#1c2533] to-[#0a0e14] shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000,0_6px_10px_rgba(0,0,0,0.6)] p-4 rounded-xl border border-yellow-500 space-y-4">
+    <div class="metal-panel p-4 rounded-xl border-yellow-500 space-y-4">
         <h2 class="text-xl font-bold text-center text-yellow-400">💰 Comprar Oro</h2>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-center">
             @foreach ($costos as $cantidad => $costo)
-            <div class="bg-gradient-to-b from-[#2a3240] to-[#10141b] shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_6px_rgba(0,0,0,0.6)] p-3 rounded-lg border border-yellow-600">
+            <div class="metal-caja p-3 rounded-lg border-yellow-600">
                 <p class="text-yellow-300 text-lg font-bold flex justify-center items-center gap-2">
                     <img src="{{ asset('images/oro.png') }}" alt="Oro" class="h-5 w-5">
                     {{ number_format($cantidad, 0, ',', '.') }} Oro
@@ -44,7 +44,34 @@
                 <p class="text-white text-sm">Costo: <img src="{{ asset('images/diamante.png') }}" alt="Esmeraldas" class="inline-block h-4 w-4 align-[-0.2em]"> <span class="font-bold bg-gradient-to-r from-[#6ee7b7] via-[#34d399] to-[#10b981] bg-clip-text text-transparent [filter:drop-shadow(1px_1px_0_#000)]">{{ number_format($costo, 0, ',', '.')
                         }}</span></p>
                 <button wire:click="comprarOro({{ $cantidad }})"
-                    class="mt-2 px-3 py-1 bg-gradient-to-b from-green-500 to-green-800 text-white font-bold rounded border border-black shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-[inset_1px_1px_0_rgba(255,255,255,0.2),inset_-1px_-1px_0_rgba(0,0,0,0.6)] transition-all duration-100 disabled:opacity-50 disabled:active:translate-y-0">Comprar</button>
+                    class="metal-boton mt-2 px-3 py-1 bg-gradient-to-b from-green-500 to-green-800 text-white font-bold rounded disabled:opacity-50">Comprar</button>
+            </div>
+            @endforeach
+        </div>
+    </div>
+
+
+    {{-- Gemas para forjar en la Herrería (App\Support\Gemas) --}}
+    <div class="metal-panel p-4 rounded-xl border-purple-500 space-y-4">
+        <div class="text-center">
+            <h2 class="text-xl font-bold text-purple-300 [text-shadow:0_2px_0_#000]">Gemas para la Herrería</h2>
+            <p class="mt-1 text-sm text-gray-300">Se gastan al forjar: cada parte usa las de su tipo y los anillos, las de Accesorio. También caen en las expediciones, las da el jefe de la semana y salen en el Casino.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-center">
+            @foreach (\App\Support\Gemas::TIPOS as $tipoGema => $datosGema)
+            <div wire:key="gema-{{ $tipoGema }}" class="metal-caja p-3 rounded-lg {{ $datosGema['borde'] }}">
+                <x-gema :tipo="$tipoGema" class="!w-16 !h-16" />
+                <h4 class="font-bold {{ $datosGema['texto'] }}">{{ $datosGema['nombre'] }}</h4>
+                <p class="text-xs text-gray-400">Tenés {{ number_format(\App\Support\Gemas::tiene($personaje, $tipoGema), 0, ',', '.') }}</p>
+                <div class="mt-2 space-y-1.5">
+                    @foreach (\App\Support\Gemas::PAQUETES as $cantidadGemas => $costoGemas)
+                    <button wire:click="comprarGemas('{{ $tipoGema }}', {{ $cantidadGemas }})" wire:loading.attr="disabled" @disabled($personaje->diamante < $costoGemas)
+                        class="metal-boton w-full flex items-center justify-between px-3 py-1.5 rounded text-sm font-bold text-white bg-gradient-to-b from-green-500 to-green-800 disabled:opacity-50">
+                        <span>×{{ $cantidadGemas }}</span>
+                        <span class="flex items-center gap-1"><img src="{{ asset('images/diamante.png') }}" alt="Esmeraldas" class="h-4 w-4">{{ number_format($costoGemas, 0, ',', '.') }}</span>
+                    </button>
+                    @endforeach
+                </div>
             </div>
             @endforeach
         </div>
@@ -63,9 +90,7 @@
          en PC se ve siempre --}}
     <div x-data="{ abierto: false }">
     <button type="button" x-show="! abierto" @click="abierto = true"
-        class="lg:hidden w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl border border-fuchsia-500 text-left
-               bg-gradient-to-b from-[#1c2533] to-[#0a0e14] shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000,0_6px_10px_rgba(0,0,0,0.6)]
-               active:translate-y-[3px] transition-all">
+        class="metal-boton lg:hidden w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl border-fuchsia-500 text-left bg-gradient-to-b from-[#1c2533] to-[#0a0e14]">
         <span>
             <span class="block text-xl font-bold text-fuchsia-300 [text-shadow:0_2px_0_#000]">✨ Cosméticos</span>
             <span class="block text-xs text-gray-300">{{ collect($tiposCos)->pluck('titulo')->implode(' · ') }}</span>
@@ -73,7 +98,7 @@
         <i class="fa-solid fa-chevron-right text-fuchsia-300"></i>
     </button>
     <div :class="abierto ? 'fixed inset-0 z-50 overflow-y-auto rounded-none' : 'hidden lg:block rounded-xl'"
-        class="bg-gradient-to-b from-[#1c2533] to-[#0a0e14] shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000,0_6px_10px_rgba(0,0,0,0.6)] p-4 border border-fuchsia-500 space-y-4">
+        class="metal-panel p-4 border-fuchsia-500 space-y-4">
         <div class="relative">
             {{-- Volver (solo celular) --}}
             <button type="button" @click="abierto = false" aria-label="Volver"
@@ -88,8 +113,7 @@
         <div class="flex flex-wrap justify-center gap-2">
             @foreach ($tiposCos as $claveTipo => $datosTipo)
             <button wire:click="$set('tipoCosmetico', '{{ $claveTipo }}')"
-                class="px-4 py-1.5 rounded-lg border border-black text-sm font-bold transition-all duration-100 shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),0_3px_0_#000] active:translate-y-[3px] active:shadow-none
-                       {{ $tipoCosmetico === $claveTipo ? 'bg-gradient-to-b from-fuchsia-500 to-fuchsia-800 text-white' : 'bg-gradient-to-b from-[#2a3240] to-[#10141b] text-gray-300 hover:brightness-125' }}">
+                class="metal-boton px-4 py-1.5 rounded-lg text-sm font-bold {{ $tipoCosmetico === $claveTipo ? 'bg-gradient-to-b from-fuchsia-500 to-fuchsia-800 text-white' : 'bg-gradient-to-b from-[#2a3240] to-[#10141b] text-gray-300 hover:brightness-125' }}">
                 {{ $datosTipo['icono'] }} {{ $datosTipo['titulo'] }}
             </button>
             @endforeach
@@ -102,7 +126,7 @@
                 $comprado = in_array($claveCos, $cosmeticosComprados, true);
                 $puesto = $equipadoCos === $claveCos;
             @endphp
-            <div class="p-3 rounded-lg border {{ $puesto ? 'border-fuchsia-400' : 'border-black' }} bg-gradient-to-b from-[#2a3240] to-[#10141b] shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_6px_rgba(0,0,0,0.6)] flex flex-col items-center gap-2 text-center">
+            <div class="metal-caja p-3 rounded-lg {{ $puesto ? 'border-fuchsia-400' : 'border-black' }} flex flex-col items-center gap-2 text-center">
                 <h4 class="font-bold text-white">{{ $cos['nombre'] }}</h4>
 
                 {{-- Vista previa --}}
@@ -136,20 +160,20 @@
                     @if ($puesto)
                         <span class="text-xs font-bold text-fuchsia-300">✔ Puesto</span>
                         <button wire:click="quitarCosmetico('{{ $cos['tipo'] }}')"
-                            class="w-full px-3 py-1 rounded border border-black text-white text-sm font-bold bg-gradient-to-b from-gray-500 to-gray-800 shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-none transition-all duration-100">
+                            class="metal-boton w-full px-3 py-1 rounded text-white text-sm font-bold bg-gradient-to-b from-gray-500 to-gray-800">
                             Quitar
                         </button>
                     @else
                         <span class="text-xs font-bold text-emerald-300">Comprado</span>
                         <button wire:click="equiparCosmetico('{{ $claveCos }}')"
-                            class="w-full px-3 py-1 rounded border border-black text-white text-sm font-bold bg-gradient-to-b from-fuchsia-500 to-fuchsia-800 shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-none transition-all duration-100">
+                            class="metal-boton w-full px-3 py-1 rounded text-white text-sm font-bold bg-gradient-to-b from-fuchsia-500 to-fuchsia-800">
                             Poner
                         </button>
                     @endif
                 @else
                     <div class="font-bold text-sm"><img src="{{ asset('images/diamante.png') }}" alt="Esmeraldas" class="inline-block h-4 w-4 align-[-0.2em]"> <span class="font-bold bg-gradient-to-r from-[#6ee7b7] via-[#34d399] to-[#10b981] bg-clip-text text-transparent [filter:drop-shadow(1px_1px_0_#000)]">{{ number_format($cos['precio'], 0, ',', '.') }}</span></div>
                     <button wire:click="comprarCosmetico('{{ $claveCos }}')" wire:loading.attr="disabled"
-                        class="w-full px-3 py-1 rounded border border-black text-white text-sm font-bold bg-gradient-to-b from-green-500 to-green-800 shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-none transition-all duration-100 disabled:opacity-50">
+                        class="metal-boton w-full px-3 py-1 rounded text-white text-sm font-bold bg-gradient-to-b from-green-500 to-green-800 disabled:opacity-50">
                         Comprar
                     </button>
                 @endif
@@ -159,10 +183,10 @@
     </div>
     </div>
 
-    {{-- Super Pociones por diamantes --}}
+    {{-- Pociones de Poder por esmeraldas --}}
 
-    <div class="bg-gradient-to-b from-[#1c2533] to-[#0a0e14] shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000,0_6px_10px_rgba(0,0,0,0.6)] p-4 mt-6 rounded-xl border border-red-500 space-y-4">
-        <h2 class="text-xl font-bold text-red-400 text-center">🧪 Super Pociones</h2>
+    <div class="metal-panel p-4 mt-6 rounded-xl border-red-500 space-y-4">
+        <h2 class="text-xl font-bold text-red-400 text-center">🧪 Pociones de Poder</h2>
         <div wire:key="extra-{{ $reloadExtra}}">
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-center">
                 @forelse ($superPociones as $pocion)
@@ -172,7 +196,7 @@
                 $usosRestantes = $stats['usos_restantes'] ?? $usosTotales;
                 @endphp
 
-                <div class="bg-gradient-to-b from-[#2a3240] to-[#10141b] shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_6px_rgba(0,0,0,0.6)] p-3 rounded-lg border border-red-600">
+                <div class="metal-caja p-3 rounded-lg border-red-600">
                     <h4 class="text-pink-300 font-bold text-lg mb-2">{{ $pocion->nombre }}</h4>
                     <img src="{{ asset('images/' . $pocion->imagen) }}" alt="{{ $pocion->nombre }}"
                         class="w-20 h-20 mx-auto rounded mb-2">
@@ -183,12 +207,12 @@
                     <div class="font-bold text-sm mb-2"><img src="{{ asset('images/diamante.png') }}" alt="Esmeraldas" class="inline-block h-4 w-4 align-[-0.2em]"> <span class="font-bold bg-gradient-to-r from-[#6ee7b7] via-[#34d399] to-[#10b981] bg-clip-text text-transparent [filter:drop-shadow(1px_1px_0_#000)]">{{ number_format($pocion->precio) }}</span></div>
 
                     <button wire:click="comprarSuperPocion({{ $pocion->id }})"
-                        class="mt-1 px-3 py-1 bg-gradient-to-b from-green-500 to-green-800 text-white font-bold rounded w-full text-sm border border-black shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-[inset_1px_1px_0_rgba(255,255,255,0.2),inset_-1px_-1px_0_rgba(0,0,0,0.6)] transition-all duration-100 disabled:opacity-50 disabled:active:translate-y-0">
+                        class="metal-boton mt-1 px-3 py-1 bg-gradient-to-b from-green-500 to-green-800 text-white font-bold rounded w-full text-sm disabled:opacity-50">
                         Comprar
                     </button>
                 </div>
                 @empty
-                <p class="col-span-3 text-center text-gray-400 italic">No hay super pociones disponibles.</p>
+                <p class="col-span-3 text-center text-gray-400 italic">No hay pociones de poder disponibles.</p>
                 @endforelse
             </div>
         </div>
@@ -243,12 +267,12 @@
     @php
         $tiposBuff = [
             'xp'   => ['nombre' => 'Experiencia', 'icono' => 'fa-brain', 'imagen' => 'images/buff-exp.png', 'ajuste' => 'translate-y-1', 'color' => 'text-green-400',  'borde' => 'border-green-400 shadow-[0_0_10px_rgba(74,222,128,0.6)]'],
-            'drop' => ['nombre' => 'Drops',       'icono' => 'fa-dice', 'imagen' => 'images/buff-drop.png', 'redonda' => true,  'color' => 'text-orange-500', 'borde' => 'border-orange-400 shadow-[0_0_10px_rgba(251,146,60,0.6)]'],
+            'drop' => ['nombre' => 'Drops',       'icono' => 'fa-dice', 'imagen' => 'images/buff-drop.png', 'color' => 'text-orange-500', 'borde' => 'border-orange-400 shadow-[0_0_10px_rgba(251,146,60,0.6)]'],
             'oro'  => ['nombre' => 'Oro',         'icono' => 'fa-coins', 'imagen' => 'images/oro.png', 'color' => 'text-yellow-400', 'borde' => 'border-yellow-400 shadow-[0_0_10px_rgba(250,204,21,0.6)]'],
         ];
     @endphp
     <div class="mt-6 grid gap-6 md:grid-cols-2 max-w-4xl mx-auto">
-    <div class="p-4 rounded-xl border-2 border-gray-500/70 bg-gradient-to-b from-[#1c2533] to-[#0a0e14] shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000,0_6px_10px_rgba(0,0,0,0.6)] w-full max-w-md mx-auto space-y-3">
+    <div class="metal-panel p-4 rounded-xl border-gray-500/70 w-full max-w-md mx-auto space-y-3">
         {{-- Título --}}
         <h2 class="flex items-center justify-center gap-2 text-2xl font-extrabold uppercase tracking-wide bg-gradient-to-b from-yellow-300 via-orange-400 to-red-500 bg-clip-text text-transparent [filter:drop-shadow(1px_1px_0_#000)]">
             <img src="{{ asset('images/buff-combo.png') }}" alt="" class="h-12 w-12 object-contain">
@@ -292,8 +316,8 @@
 
             <button type="button" wire:click="comprarBuff" wire:loading.attr="disabled" {{ !$tipoBuff || !$porcentajeBuff ? 'disabled' : '' }}
                 title="Comprar +{{ $porcentajeBuff }}% de {{ $tiposBuff[$tipoBuff]['nombre'] ?? '' }}"
-                class="flex items-center gap-2 pl-3 pr-1 py-1 rounded-full border-2 border-gray-400 bg-gradient-to-b from-gray-600 to-gray-900 shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-none transition-all disabled:opacity-50">
-                <i class="fa-solid fa-cart-shopping text-lg text-white"></i>
+                class="metal-boton flex items-center gap-2 pl-3 pr-1 py-1 rounded-full border-gray-400 bg-gradient-to-b from-gray-600 to-gray-900 disabled:opacity-50">
+                <span class="text-xl">🛒</span>
                 <span class="flex items-center gap-1 pl-1 pr-2.5 py-0.5 rounded-full bg-black/60 border border-gray-500">
                     <img src="{{ asset('images/diamante.png') }}" alt="" class="h-4 w-4">
                     <span class="text-sm font-bold bg-gradient-to-r from-[#6ee7b7] via-[#34d399] to-[#10b981] bg-clip-text text-transparent [filter:drop-shadow(1px_1px_0_#000)]">{{ number_format($costoBuff, 0, ',', '.') }}</span>
@@ -308,14 +332,14 @@
         $rapidaActiva = \App\Models\ExploracionRapida::activaPara($personaje->id);
     @endphp
     <div x-data="{ dias: 3, costos: @js($opcionesRapida) }"
-        class="p-4 rounded-xl border-2 border-gray-500/70 bg-gradient-to-b from-[#1c2533] to-[#0a0e14] shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000,0_6px_10px_rgba(0,0,0,0.6)] w-full max-w-md mx-auto space-y-3">
+        class="metal-panel p-4 rounded-xl border-gray-500/70 w-full max-w-md mx-auto space-y-3">
         {{-- Título --}}
         <h2 class="flex items-center justify-center gap-2 text-2xl font-extrabold uppercase tracking-wide bg-gradient-to-b from-sky-200 via-blue-400 to-indigo-500 bg-clip-text text-transparent [filter:drop-shadow(1px_1px_0_#000)]">
-            <img src="{{ asset('images/casino-rapida.png') }}" alt="" class="h-8 w-8 object-contain">
-            Exploración rápida
+            <img src="{{ asset('images/casino/rapida.png') }}" alt="" class="icono-pixel h-8 w-8">
+            Expedición rápida
         </h2>
         <p class="text-sm font-semibold text-white leading-snug">
-            Activá la exploración rápida y explorá más rápido durante los días que elijas!
+            Activá la expedición rápida y tus expediciones duran menos durante los días que elijas!
         </p>
 
         @if ($rapidaActiva)
@@ -344,9 +368,9 @@
                 </div>
 
                 <button type="button" @click="$wire.comprarExploracionRapida(dias)" wire:loading.attr="disabled"
-                    :title="'Activar exploración rápida por ' + dias + ' días'"
-                    class="flex items-center gap-2 pl-3 pr-1 py-1 rounded-full border-2 border-gray-400 bg-gradient-to-b from-gray-600 to-gray-900 shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-none transition-all disabled:opacity-50">
-                    <i class="fa-solid fa-cart-shopping text-lg text-white"></i>
+                    :title="'Activar expedición rápida por ' + dias + ' días'"
+                    class="metal-boton flex items-center gap-2 pl-3 pr-1 py-1 rounded-full border-gray-400 bg-gradient-to-b from-gray-600 to-gray-900 disabled:opacity-50">
+                    <span class="text-xl">🛒</span>
                     <span class="flex items-center gap-1 pl-1 pr-2.5 py-0.5 rounded-full bg-black/60 border border-gray-500">
                         <img src="{{ asset('images/diamante.png') }}" alt="" class="h-4 w-4">
                         <span class="text-sm font-bold bg-gradient-to-r from-[#6ee7b7] via-[#34d399] to-[#10b981] bg-clip-text text-transparent [filter:drop-shadow(1px_1px_0_#000)]" x-text="costos[dias]"></span>

@@ -13,9 +13,8 @@
          x-data="{ fin: {{ \App\Livewire\Mercado::proximaRotacion()->timestamp }}, s: 0,
                    get fecha() { return new Date(this.fin * 1000).toLocaleString('es', { weekday: 'long', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }); } }"
          x-init="const tick = () => s = Math.max(0, Math.floor(fin - Date.now() / 1000)); tick(); setInterval(tick, 1000)">
-        <div class="px-4 py-2 rounded-lg border border-black text-center font-mono bg-gradient-to-b from-[#2a3240] to-[#10141b]
-                    shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000]">
-            <p class="text-xs text-gray-300">🔄 El mercado se renueva los lunes y los sábados</p>
+        <div class="metal-caja px-4 py-2 rounded-lg text-center font-mono">
+            <p class="text-xs text-gray-300">⏳ El mercado se renueva los lunes y los sábados</p>
             <template x-if="s > 0">
                 <p class="text-sm font-bold">
                     <span class="text-yellow-300">Próxima: <span class="capitalize" x-text="fecha"></span></span>
@@ -30,8 +29,8 @@
     </div>
     @if ($esAdmin)
     <div class="flex justify-center mb-4">
-        <button wire:click="forzarActualizacion" class="bg-gradient-to-b from-red-500 to-red-800 px-3 py-1 rounded text-white font-bold text-center text-sm border border-black shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-[inset_1px_1px_0_rgba(255,255,255,0.2),inset_-1px_-1px_0_rgba(0,0,0,0.6)] transition-all duration-100 disabled:opacity-50 disabled:active:translate-y-0">
-            🔄 Actualizar Mercado
+        <button wire:click="forzarActualizacion" class="metal-boton bg-gradient-to-b from-red-500 to-red-800 px-3 py-1 rounded text-white font-bold text-center text-sm disabled:opacity-50">
+            🛒 Actualizar Mercado
         </button>
     </div>
     @endif
@@ -53,13 +52,13 @@
             // Algunos campos vienen casteados como array desde el modelo y otros como string JSON
             $decodificar = fn($valor) => is_array($valor) ? $valor : (json_decode($valor ?? '{}', true) ?: []);
 
-            $ajustesEquipo = $decodificar($post->ajustes_manuales_equipo);
-            $ajustesEntrenamiento = $decodificar($post->ajustes_manuales_entrenamiento);
-            $ajustesAccesorio = $decodificar($post->ajustes_manuales_accesorio);
+            $ajustesEquipo = $post->statsDeParte();
+            $ajustesEntrenamiento = $post->statsDeParte();
+            $ajustesAccesorio = $post->statsDeParte();
 
-            $requisitosEquipo = $decodificar($post->requisitos_equipo);
-            $requisitosEntrenamiento = $decodificar($post->requisitos_entrenamiento);
-            $requisitosAccesorio = $decodificar($post->requisitos_accesorio);
+            $requisitosEquipo = [];
+            $requisitosEntrenamiento = [];
+            $requisitosAccesorio = [];
 
             $poderes = $post->poderes ?? collect();
 
@@ -89,7 +88,7 @@
             ];
             @endphp
 
-            <div class="flex-shrink-0 w-60 bg-gradient-to-b from-[#1c2533] to-[#0a0e14] border border-black shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000,0_6px_10px_rgba(0,0,0,0.6)] p-3 text-white transition rounded-lg">
+            <div class="metal-panel flex-shrink-0 w-60 p-3 text-white transition rounded-lg">
                 {{-- Imagen principal --}}
                 {{-- Misma escala que en las peleas (según el alto del personaje en el gif): todos quedan del mismo tamaño --}}
                 <div class="h-24 mb-2 flex items-end justify-center overflow-hidden">
@@ -113,10 +112,12 @@
                 <div class="flex justify-center gap-2 mb-3">
                     @foreach ($items as $item)
                     {{-- Icono de la parte: cuadrado 3D con el borde y el texto del color de su ranura (como en el inventario y Mis Drops) --}}
-                    @php [$bordeParte, $textoParte] = ['Equipo' => ['border-indigo-500', 'text-indigo-300'], 'Entrenamiento' => ['border-green-500', 'text-green-300'], 'Accesorio' => ['border-pink-500', 'text-pink-300']][$item['tipo']]; @endphp
+                    @php [$bordeParte, $textoParte] = ['Equipo' => ['border-indigo-500', 'text-indigo-300'], 'Entrenamiento' => ['border-yellow-400', 'text-yellow-300'], 'Accesorio' => ['border-pink-500', 'text-pink-300']][$item['tipo']]; @endphp
                     <div class="text-center w-[4.5rem]">
-                        <img src="{{ asset('storage/posts/' . $item['imagen']) }}" alt="{{ $item['tipo'] }}" loading="lazy"
+                        <x-marco-parte :tipo="strtolower($item['tipo'])" :nivel="$post->nivel" class="w-14 h-14 mx-auto mb-2">
+                            <img src="{{ asset('storage/posts/' . $item['imagen']) }}" alt="{{ $item['tipo'] }}" loading="lazy"
                             class="w-12 h-12 rounded-md object-cover mx-auto mb-1 bg-black/50 border-2 {{ $bordeParte }} shadow-[inset_0_0_0_1px_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_6px_rgba(0,0,0,0.6)]">
+                        </x-marco-parte>
 
                         {{-- Texto con tipo debajo de la imagen --}}
                         <p class="text-[10px] font-bold {{ $textoParte }} mb-1.5 select-none">
@@ -128,7 +129,7 @@
                         <div class="mb-2 flex flex-wrap justify-center gap-1 text-[10px] font-semibold text-green-600">
                             @foreach($item['ajustes'] as $stat => $valor)
                             @if($valor > 0)
-                            <span class="border border-black bg-gradient-to-b from-green-600 to-green-900 shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_2px_0_#000] text-white px-2 py-0.5 rounded">
+                            <span class="metal-etiqueta bg-gradient-to-b from-green-600 to-green-900 text-white px-2 py-0.5 rounded">
                                 {{ $abreviaturas[$stat] ?? strtoupper($stat) }} +{{ $valor }}
                             </span>
                             @endif
@@ -160,7 +161,7 @@
 
                 {{-- Botón Comprar --}}
                 <button wire:click="comprarPersonaje({{ $post->id }})" wire:loading.attr="disabled"
-                    class="w-full bg-gradient-to-b from-blue-500 to-blue-800 text-white font-bold text-xs py-1.5 rounded border border-black shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-[inset_1px_1px_0_rgba(255,255,255,0.2),inset_-1px_-1px_0_rgba(0,0,0,0.6)] transition-all duration-100 disabled:opacity-50 disabled:active:translate-y-0 disabled:cursor-not-allowed">
+                    class="metal-boton w-full bg-gradient-to-b from-blue-500 to-blue-800 text-white font-bold text-xs py-1.5 rounded disabled:opacity-50 disabled:cursor-not-allowed">
                     <span wire:loading.remove wire:target="comprarPersonaje({{ $post->id }})">
                       
                         <span>Comprar por <img src="{{ asset('images/diamante.png') }}" alt="Esmeraldas" class="inline-block h-4 w-4 align-[-0.2em]"> <span class="num-esmeralda">{{ $costo }}</span> </span>
@@ -203,8 +204,8 @@
         $tipo = $parte['tipo'];
         $imagen = $parte['imagen'];
         $nombre = $parte['nombre'];
-        $ajustes = is_string($parte['ajustes']) ? json_decode($parte['ajustes'], true) : ($parte['ajustes'] ?? []);
         $nivel = $parte['nivel'] ?? 1;
+        $ajustes = ['poder' => $nivel]; // 1 de poder por nivel
         $costo = 50 * $nivel;
         $estilo = $parte['estilo'] ?? null;
         // Set de origen (tipo de daño y poderes): el guardado en la oferta o, en las viejas, buscado por nombre
@@ -213,17 +214,6 @@
             : \App\Models\Post::with('poderes')->where($tipo . '_nombre', $nombre)->where('nivel', $nivel)->first();
         $estilo = $postParte?->tipo ?? $estilo;
         $requisitos = [];
-
-        if ($tipo === 'equipo' && isset($parte['requisitos_equipo'])) {
-        $requisitos = is_string($parte['requisitos_equipo']) ? json_decode($parte['requisitos_equipo'], true) :
-        $parte['requisitos_equipo'];
-        } elseif ($tipo === 'entrenamiento' && isset($parte['requisitos_entrenamiento'])) {
-        $requisitos = is_string($parte['requisitos_entrenamiento']) ? json_decode($parte['requisitos_entrenamiento'],
-        true) : $parte['requisitos_entrenamiento'];
-        } elseif ($tipo === 'accesorio' && isset($parte['requisitos_accesorio'])) {
-        $requisitos = is_string($parte['requisitos_accesorio']) ? json_decode($parte['requisitos_accesorio'], true) :
-        $parte['requisitos_accesorio'];
-        }
         $abreviaturas = [
         'fuerza' => 'FUE',
         'ataque' => 'ATQ',
@@ -235,8 +225,8 @@
         @endphp
 
         @if($nombre && $imagen)
-        <div class="bg-gradient-to-b from-[#2a3240] to-[#10141b] border border-black shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_6px_rgba(0,0,0,0.6)] p-3 rounded-lg text-center text-sm text-white">
-            @php [$bordeParte, $textoParte] = ['equipo' => ['border-indigo-500', 'text-indigo-300'], 'entrenamiento' => ['border-green-500', 'text-green-300'], 'accesorio' => ['border-pink-500', 'text-pink-300']][$tipo] ?? ['border-black', 'text-gray-300']; @endphp
+        <div class="metal-caja p-3 rounded-lg text-center text-sm text-white">
+            @php [$bordeParte, $textoParte] = ['equipo' => ['border-indigo-500', 'text-indigo-300'], 'entrenamiento' => ['border-yellow-400', 'text-yellow-300'], 'accesorio' => ['border-pink-500', 'text-pink-300']][$tipo] ?? ['border-black', 'text-gray-300']; @endphp
             <img src="{{ asset('storage/posts/' . $imagen) }}" alt="{{ $nombre }}" loading="lazy"
                 class="w-16 h-16 mx-auto object-cover rounded-md mb-2 bg-black/50 border-2 {{ $bordeParte }} shadow-[inset_0_0_0_1px_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_6px_rgba(0,0,0,0.6)]">
             <p class="text-xs font-bold uppercase mb-1 {{ $textoParte }}">{{ ucfirst($tipo) }}</p>
@@ -250,7 +240,7 @@
             <div class="flex flex-wrap justify-center gap-1 text-xs mb-1">
                 @foreach($ajustes as $stat => $valor)
                 @if($valor > 0)
-                <span class="border border-black bg-gradient-to-b from-green-600 to-green-900 shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_2px_0_#000] text-white px-2 rounded">
+                <span class="metal-etiqueta bg-gradient-to-b from-green-600 to-green-900 text-white px-2 rounded">
                     {{ $abreviaturas[$stat] ?? strtoupper($stat) }} +{{ $valor }}
                 </span>
                 @endif
@@ -278,7 +268,7 @@
 </p>
             {{-- Botón Comprar --}}
             <button wire:click="comprarParteAleatoria({{ $index }})"
-                class="bg-gradient-to-b from-green-500 to-green-800 text-white font-bold border border-black shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-[inset_1px_1px_0_rgba(255,255,255,0.2),inset_-1px_-1px_0_rgba(0,0,0,0.6)] transition-all duration-100 disabled:opacity-50 disabled:active:translate-y-0 py-1 px-3 rounded-lg text-xs w-full">
+                class="metal-boton bg-gradient-to-b from-green-500 to-green-800 text-white font-bold disabled:opacity-50 py-1 px-3 rounded-lg text-xs w-full">
                 Comprar
             </button>
         </div>
@@ -329,10 +319,12 @@
         : asset('storage/posts/' . $objeto->imagen);
         @endphp
 
-        <div class="bg-gradient-to-b from-[#2a3240] to-[#10141b] border border-black shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_6px_rgba(0,0,0,0.6)] p-3 rounded-lg text-center text-sm text-white">
-            @php [$bordeParte, $textoParte] = ['equipo' => ['border-indigo-500', 'text-indigo-300'], 'entrenamiento' => ['border-green-500', 'text-green-300'], 'accesorio' => ['border-pink-500', 'text-pink-300']][$objeto->tipo] ?? ['border-black', 'text-gray-300']; @endphp
+        <div class="metal-caja p-3 rounded-lg text-center text-sm text-white">
+            @php [$bordeParte, $textoParte] = ['equipo' => ['border-indigo-500', 'text-indigo-300'], 'entrenamiento' => ['border-yellow-400', 'text-yellow-300'], 'accesorio' => ['border-pink-500', 'text-pink-300']][$objeto->tipo] ?? ['border-black', 'text-gray-300']; @endphp
+            <x-marco-parte :tipo="$objeto->tipo" :forja="$objeto->forja" :nivel="$objeto->nivel" class="w-16 h-16 mx-auto mb-2 rounded-md">
             <img src="{{ $rutaImagen }}" alt="{{ $objeto->nombre }}" loading="lazy"
-                class="mx-auto w-16 h-16 mb-2 rounded-md {{ $esPocion ? 'object-contain' : 'object-cover bg-black/50 border-2 ' . $bordeParte . ' shadow-[inset_0_0_0_1px_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_6px_rgba(0,0,0,0.6)]' }}">
+                class="w-16 h-16 rounded-md {{ $esPocion ? 'object-contain' : 'object-cover bg-black/50 border-2 ' . $bordeParte . ' shadow-[inset_0_0_0_1px_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_6px_rgba(0,0,0,0.6)]' }}">
+            </x-marco-parte>
             <p class="text-xs font-bold uppercase mb-1 {{ $textoParte }}">{{ ucfirst($objeto->tipo) }}</p>
             <p class="font-bold text-white truncate">{{ $objeto->nombre ?? 'Objeto Misterioso' }}</p>
             <p class="text-xs text-white mb-1">Nivel: {{ $objeto->nivel ?? 1 }}</p>
@@ -357,6 +349,8 @@
             }
             if ($afectaTexto === 'drop_partes') {
             $afectaTexto = '100% de drop de partes';
+            } elseif ($afectaTexto === 'poder') {
+            $afectaTexto = $objeto->descripcion;
             }
             @endphp
 
@@ -368,7 +362,8 @@
 
             {{-- Tipo de daño y poderes del set de la parte (no en pociones) --}}
             @if (!$esPocion)
-            @include('livewire.partials.iconos-tipo-poderes', ['tipoIconos' => $objeto->post?->tipo ?? $objeto->estilo, 'poderesIconos' => $objeto->post?->poderes])
+            @include('livewire.partials.iconos-tipo-poderes', ['tipoIconos' => $objeto->post?->tipo ?? $objeto->estilo, 'poderesIconos' => []])
+            <x-forja-parte :objeto="$objeto" class="mb-1" />
             @endif
 
             {{-- Stats SOLO si no es poción --}}
@@ -376,7 +371,7 @@
             <div class="flex flex-wrap justify-center gap-1 text-xs mb-1">
                 @foreach ($stats as $stat => $valor)
                 @if($valor > 0)
-                <span class="border border-black bg-gradient-to-b from-green-600 to-green-900 shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_2px_0_#000] text-white px-2 rounded">
+                <span class="metal-etiqueta bg-gradient-to-b from-green-600 to-green-900 text-white px-2 rounded">
                     {{ ($abreviaturas[strtolower($stat)] ?? strtoupper(substr($stat, 0, 3))) }} +{{ $valor }}
                 </span>
                 @endif
@@ -405,12 +400,12 @@
             </p>
 
             @if($objeto->personaje_id === $personaje->id)
-            <button disabled class="mt-1 bg-gradient-to-b from-gray-500 to-gray-700 border border-black text-white py-1 px-2 rounded-lg text-xs cursor-not-allowed w-full opacity-70 shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6)]">
+            <button disabled class="metal-boton mt-1 bg-gradient-to-b from-gray-500 to-gray-700 text-white py-1 px-2 rounded-lg text-xs cursor-not-allowed w-full opacity-70">
                 Tu objeto
             </button>
             @else
             <button wire:click="comprarObjeto({{ $objeto->id }})"
-                class="mt-1 bg-gradient-to-b from-green-500 to-green-800 text-white font-bold border border-black shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-[inset_1px_1px_0_rgba(255,255,255,0.2),inset_-1px_-1px_0_rgba(0,0,0,0.6)] transition-all duration-100 disabled:opacity-50 disabled:active:translate-y-0 py-1 px-2 rounded-lg text-xs w-full">
+                class="metal-boton mt-1 bg-gradient-to-b from-green-500 to-green-800 text-white font-bold disabled:opacity-50 py-1 px-2 rounded-lg text-xs w-full">
                 Comprar
             </button>
             @endif

@@ -1,10 +1,10 @@
 <div class="p-2 text-white text-sm flex flex-col items-center">
     @php
       // Estilos 3D del juego
-      $panel3d = 'border border-black bg-gradient-to-b from-[#1c2533] to-[#0a0e14] shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000,0_8px_16px_rgba(0,0,0,0.6)]';
-      $caja3d = 'border border-black bg-gradient-to-b from-[#2a3240] to-[#10141b] shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000]';
-      $etiqueta3d = 'border border-black rounded bg-gradient-to-b from-[#2f5470] to-[#0a1a26] shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_2px_2px_rgba(0,0,0,0.6)]';
-      $input3d = 'px-3 py-1.5 rounded-lg border border-black bg-black/50 text-white placeholder-gray-500 shadow-[inset_0_2px_6px_rgba(0,0,0,0.9)] focus:outline-none focus:ring-2 focus:ring-green-500 text-sm';
+      $panel3d = 'metal-panel';
+      $caja3d = 'metal-caja';
+      $etiqueta3d = 'metal-etiqueta rounded bg-gradient-to-b from-[#2f5470] to-[#0a1a26]';
+      $input3d = 'metal-campo px-3 py-1.5 rounded-lg text-white text-sm';
       $abreviaturas = ['fuerza' => 'FUE', 'ataque' => 'ATA', 'velocidad' => 'VEL', 'resistencia' => 'RES', 'defensa' => 'DEF', 'energia' => 'ENE'];
     @endphp
 
@@ -24,8 +24,7 @@
         </select>
 
         <button wire:click="buscar"
-            class="w-full md:w-auto px-6 py-1.5 rounded-lg border border-black text-white font-bold text-sm bg-gradient-to-b from-emerald-500 to-emerald-800
-                   shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-none transition-all duration-100">
+            class="metal-boton w-full md:w-auto px-6 py-1.5 rounded-lg text-white font-bold text-sm bg-gradient-to-b from-emerald-500 to-emerald-800">
             Buscar
         </button>
     </div>
@@ -76,23 +75,24 @@
                 @php
                 $imagenParte = $personaje->{$tipoParte . '_imagen'} ?? null;
                 $nombreParte = $personaje->{$tipoParte . '_nombre'} ?: ($label . ' de ' . $personaje->titulo);
-                $ajustes = array_filter((array) ($personaje->{'ajustes_manuales_' . $tipoParte} ?? []), fn ($v) => $v > 0);
-                $requisitos = $personaje->{'requisitos_' . $tipoParte} ?? [];
-                $requisitos = array_filter(is_string($requisitos) ? (json_decode($requisitos, true) ?: []) : (array) $requisitos, fn ($v) => $v > 0);
-                [$bordeParte, $textoParte] = ['equipo' => ['border-indigo-500', 'text-indigo-300'], 'entrenamiento' => ['border-green-500', 'text-green-300'], 'accesorio' => ['border-pink-500', 'text-pink-300']][$tipoParte];
+                $ajustes = array_filter($personaje->statsDeParte(), fn ($v) => $v > 0);
+                $requisitos = [];
+                [$bordeParte, $textoParte] = ['equipo' => ['border-indigo-500', 'text-indigo-300'], 'entrenamiento' => ['border-yellow-400', 'text-yellow-300'], 'accesorio' => ['border-pink-500', 'text-pink-300']][$tipoParte];
                 @endphp
                 <div x-data="{ ver: false }" class="flex flex-col items-center gap-1 p-1.5 rounded-lg cursor-pointer hover:brightness-125 transition {{ $caja3d }}"
                      x-on:click="ver = true" title="Ver {{ $label }}">
                     @if ($imagenParte)
-                    <img src="{{ asset('storage/posts/' . $imagenParte) }}" alt="{{ $label }}" loading="lazy"
+                    <x-marco-parte :tipo="$tipoParte" :nivel="$personaje->nivel" class="w-14 h-14 mb-1">
+                        <img src="{{ asset('storage/posts/' . $imagenParte) }}" alt="{{ $label }}" loading="lazy"
                         class="w-11 h-11 rounded-md object-cover bg-black/50 border-2 {{ $bordeParte }} shadow-[inset_0_0_0_1px_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_6px_rgba(0,0,0,0.6)]" />
+                    </x-marco-parte>
                     @else
                     <div class="w-11 h-11 rounded-md bg-black/50 border-2 {{ $bordeParte }}"></div>
                     @endif
                     <span class="text-[9px] font-bold uppercase tracking-tight leading-none {{ $textoParte }} select-none">{{ $label }}</span>
                     <div class="flex flex-wrap justify-center gap-0.5">
                         @foreach ($ajustes as $stat => $valor)
-                        <span class="border border-black bg-gradient-to-b from-green-600 to-green-900 shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_2px_0_#000] text-white text-[10px] font-bold px-1 rounded whitespace-nowrap">
+                        <span class="metal-etiqueta bg-gradient-to-b from-green-600 to-green-900 text-white text-[10px] font-bold px-1 rounded whitespace-nowrap">
                             {{ $abreviaturas[strtolower($stat)] ?? strtoupper(substr($stat, 0, 3)) }} +{{ $valor }}
                         </span>
                         @endforeach
@@ -107,14 +107,16 @@
                     <template x-teleport="body">
                     <div x-show="ver" x-cloak x-transition.opacity x-on:click.self="ver = false" x-on:keydown.escape.window="ver = false"
                          class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3">
-                        <div class="w-full max-w-[220px] text-white bg-gradient-to-b from-[#232c3a] to-[#0c0f14] shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000] border-2 border-black rounded-xl p-3 relative">
+                        <div class="metal-panel w-full max-w-[220px] text-white rounded-xl p-3 relative">
                             <button type="button" x-on:click="ver = false" class="absolute top-1 right-2 text-gray-400 hover:text-white text-2xl leading-none transition">&times;</button>
                             <div class="flex flex-col items-center text-center">
                                 <p class="text-sm font-bold text-white mb-1 px-4 truncate max-w-full">{{ $nombreParte }}</p>
                                 <p class="text-[11px] font-bold uppercase mb-2 {{ $textoParte }}">{{ $label }} · Nivel {{ $personaje->nivel }}</p>
                                 @if ($imagenParte)
-                                <img src="{{ asset('storage/posts/' . $imagenParte) }}" alt="{{ $nombreParte }}"
+                                <x-marco-parte :tipo="$tipoParte" :nivel="$personaje->nivel" vitrina class="w-24 h-24 my-3">
+                                    <img src="{{ asset('storage/posts/' . $imagenParte) }}" alt="{{ $nombreParte }}"
                                      class="w-20 h-20 object-cover rounded-lg mb-2 bg-black/50 border-2 {{ $bordeParte }} shadow-[inset_0_0_0_1px_rgba(0,0,0,0.6),0_3px_0_#000]" />
+                                </x-marco-parte>
                                 @endif
                                 @if ($personaje->tipo)
                                 <div class="mb-1 flex justify-center"><x-icono-tipo :tipo="$personaje->tipo" tam="w-8 h-8" /></div>

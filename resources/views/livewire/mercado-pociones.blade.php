@@ -1,5 +1,5 @@
 <div>
-  <div class="pocion-mercado grid grid-cols-2 gap-3 max-w-md mx-auto p-3 bg-gradient-to-b from-[#1c2533] to-[#0a0e14] border border-black shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000,0_6px_10px_rgba(0,0,0,0.6)] rounded-lg" wire:key="mercado-{{ $reloadMercadoPocion }}">
+  <div class="metal-panel pocion-mercado grid grid-cols-2 gap-3 max-w-md mx-auto p-3 rounded-lg" wire:key="mercado-{{ $reloadMercadoPocion }}">
 
     @if ($mensajeTemporal)
       <div
@@ -43,7 +43,7 @@
 
       @continue(!$esBusqueda && $pocion->nombre !== 'Poción de Recuperación')
 
-      <div class="bg-gradient-to-b from-[#2a3240] to-[#10141b] border border-black shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_6px_rgba(0,0,0,0.6)] rounded-lg p-2.5 flex flex-col items-center text-center space-y-1">
+      <div class="metal-caja rounded-lg p-2.5 flex flex-col items-center text-center space-y-1">
           <h4 class="text-yellow-400 font-bold text-sm">{{ $pocion->nombre }}</h4>
           <img src="{{ asset('images/' . $pocion->imagen) }}" alt="{{ $pocion->nombre }}" class="w-14 h-14 mx-auto mb-1 rounded-md" />
           <p class="text-xs text-white mb-1">Nivel: {{ $pocion->nivel }}</p>
@@ -67,7 +67,7 @@
 >
     <button 
         type="button"
-        class="bg-gradient-to-b from-red-500 to-red-800 text-white font-bold px-2 py-1 rounded border border-black shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-[inset_1px_1px_0_rgba(255,255,255,0.2),inset_-1px_-1px_0_rgba(0,0,0,0.6)] transition-all duration-100 disabled:opacity-50 disabled:active:translate-y-0"
+        class="metal-boton bg-gradient-to-b from-red-500 to-red-800 text-white font-bold px-2 py-1 rounded disabled:opacity-50"
         @click="cantidad = Math.max(1, cantidad - 1)"
     >−</button>
 
@@ -83,18 +83,18 @@
 />
     <button 
         type="button"
-        class="bg-gradient-to-b from-green-500 to-green-800 text-white font-bold px-2 py-1 rounded border border-black shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-[inset_1px_1px_0_rgba(255,255,255,0.2),inset_-1px_-1px_0_rgba(0,0,0,0.6)] transition-all duration-100 disabled:opacity-50 disabled:active:translate-y-0"
+        class="metal-boton bg-gradient-to-b from-green-500 to-green-800 text-white font-bold px-2 py-1 rounded disabled:opacity-50"
         @click="cantidad++"
     >+</button>
 </div>
 
 
           @if($bloqueadaPorNivel)
-              <button disabled class="bg-gradient-to-b from-gray-500 to-gray-700 border border-black text-white py-1 px-3 rounded w-full text-xs cursor-not-allowed opacity-50 shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6)]">
+              <button disabled class="metal-boton bg-gradient-to-b from-gray-500 to-gray-700 text-white py-1 px-3 rounded w-full text-xs cursor-not-allowed opacity-50">
                   Requiere nivel 20
               </button>
           @else
-              <button wire:click="comprarPocion({{ $pocion->id }})" class="bg-gradient-to-b from-green-500 to-green-800 text-white font-bold border border-black shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-[inset_1px_1px_0_rgba(255,255,255,0.2),inset_-1px_-1px_0_rgba(0,0,0,0.6)] transition-all duration-100 disabled:opacity-50 disabled:active:translate-y-0 py-1 px-3 rounded w-full text-xs">
+              <button wire:click="comprarPocion({{ $pocion->id }})" class="metal-boton bg-gradient-to-b from-green-500 to-green-800 text-white font-bold disabled:opacity-50 py-1 px-3 rounded w-full text-xs">
                   Comprar
               </button>
           @endif

@@ -37,8 +37,7 @@
         {{-- Tooltip --}}
         <template x-teleport="body">
         <span x-init="tip = $el" x-show="ver" x-cloak :class="listo ? 'opacity-100' : 'opacity-0'" :style="`left:${x}px;top:${y}px`"
-              class="pointer-events-none fixed z-[9999] whitespace-nowrap rounded border border-black bg-gradient-to-b from-gray-800 to-black px-2 py-1 text-[11px] font-bold not-italic normal-case text-yellow-300
-                     shadow-[inset_1px_1px_0_rgba(255,255,255,0.2),0_3px_0_#000]">{{ $nombreTipo }}</span>
+              class="metal-etiqueta pointer-events-none fixed z-[9999] whitespace-nowrap rounded bg-gradient-to-b from-gray-800 to-black px-2 py-1 text-[11px] font-bold not-italic normal-case text-yellow-300">{{ $nombreTipo }}</span>
         </template>
     @endif
 </span>

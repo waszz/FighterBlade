@@ -19,6 +19,12 @@ class TorrePiso extends Model
         return $this->belongsTo(Post::class, 'post_id')->withoutGlobalScope(Post::SCOPE_SIN_RIVALES);
     }
 
+    // El + con el que sale el rival para ese personaje: siempre el mismo hasta que lo vence (en cada vuelta cambia)
+    public function forjaRival(Personaje $personaje, int $nivel): int
+    {
+        return \App\Support\PoderRival::fija('torre', $nivel, "{$personaje->id}-" . (int) $personaje->torre_vuelta . "-{$this->piso}");
+    }
+
     // Piso que le toca pelear (el siguiente al más alto superado), o null si ya terminó la torre
     public static function siguientePara(Personaje $personaje): ?self
     {

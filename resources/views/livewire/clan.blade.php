@@ -7,10 +7,10 @@
 
     @php
       // Estilos 3D del juego
-      $panel3d = 'border border-black bg-gradient-to-b from-[#1c2533] to-[#0a0e14] shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_6px_0_#000,0_12px_24px_rgba(0,0,0,0.6)]';
-      $caja3d = 'border border-black bg-gradient-to-b from-[#2a3240] to-[#10141b] shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000]';
-      $boton3d = 'px-4 py-2 rounded-lg border border-black text-white text-sm font-bold bg-gradient-to-b shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-none transition-all duration-100';
-      $input3d = 'w-full p-2 rounded-lg border border-black bg-black/50 text-white placeholder-gray-500 shadow-[inset_0_2px_6px_rgba(0,0,0,0.9)] focus:outline-none focus:ring-2 focus:ring-yellow-500 disabled:opacity-50';
+      $panel3d = 'metal-panel';
+      $caja3d = 'metal-caja';
+      $boton3d = 'metal-boton px-4 py-2 rounded-lg text-white text-sm font-bold bg-gradient-to-b';
+      $input3d = 'metal-campo w-full p-2 rounded-lg text-white disabled:opacity-50';
     @endphp
     @if($clan)
     {{-- Información del clan (panel 3D) --}}
@@ -76,7 +76,7 @@
         <div wire:key="reload-{{ $reloadClan }}" class="w-full">
             @php
             $abreviaturasSlot = ['fuerza' => 'FUE', 'ataque' => 'ATA', 'velocidad' => 'VEL', 'resistencia' => 'RES', 'defensa' => 'DEF', 'energia' => 'ENE'];
-            $casilla = 'relative rounded-full sm:rounded-md border-[3px] sm:border-2 w-full aspect-square sm:w-[100px] sm:h-[100px] sm:aspect-auto flex flex-col items-center justify-center p-1 select-none';
+            $casilla = 'metal-etiqueta relative rounded-md w-full aspect-square sm:w-[100px] sm:h-[100px] sm:aspect-auto flex flex-col items-center justify-center p-1 select-none';
             @endphp
             <div class="grid grid-cols-5 gap-2 sm:flex sm:flex-wrap sm:justify-center sm:gap-3">
                 @foreach ($inventario->filter(fn ($item) => $item->objeto) as $item)
@@ -85,7 +85,7 @@
                     $esPocion = $objeto->tipo === 'pocion';
                     [$borde, $texto] = match ($objeto->tipo) {
                         'equipo' => ['border-indigo-500', 'text-indigo-400'],
-                        'entrenamiento' => ['border-green-500', 'text-green-400'],
+                        'entrenamiento' => ['border-yellow-400', 'text-yellow-300'],
                         'accesorio' => ['border-pink-500', 'text-pink-400'],
                         'pocion' => ['border-pink-500 sm:border-black', 'text-pink-400'],
                         default => ['border-black', 'text-gray-400'],
@@ -98,19 +98,21 @@
                     <div wire:key="clan-slot-{{ $item->id }}"
                          @if ($esFundador) wire:click="abrirModalRetirarObjeto({{ $item->id }})" @endif
                          title="{{ $objeto->nombre }} — Nivel {{ $objeto->nivel }} — {{ ucfirst($objeto->tipo) }}{{ $tooltip ? ' — ' . $tooltip : '' }}"
-                         class="{{ $casilla }} {{ $borde }} bg-gradient-to-b from-[#34405a] to-[#10151d] shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_6px_rgba(0,0,0,0.6)] {{ $esFundador ? 'cursor-pointer hover:brightness-125 hover:ring-2 hover:ring-indigo-400' : '' }} transition">
+                         class="{{ $casilla }} {{ $borde }} bg-gradient-to-b from-[#34405a] to-[#10151d] {{ $esFundador ? 'cursor-pointer hover:brightness-125 hover:ring-2 hover:ring-indigo-400' : '' }} transition">
                         @if ($esPocion)
                             <img src="{{ asset('images/' . $objeto->imagen) }}" alt="{{ $objeto->nombre }}"
                                  class="w-4/5 h-4/5 sm:w-12 sm:h-12 object-contain" />
                         @else
-                            <img src="{{ asset('storage/posts/' . $objeto->imagen) }}" alt="{{ $objeto->nombre }}"
-                                 class="w-full h-full sm:w-12 sm:h-12 object-cover rounded-full sm:rounded" />
+                            <x-marco-parte :tipo="$objeto->tipo" :forja="$objeto->forja" :nivel="$objeto->nivel" class="w-full h-full sm:w-14 sm:h-14">
+            <img src="{{ asset('storage/posts/' . $objeto->imagen) }}" alt="{{ $objeto->nombre }}"
+                                 class="w-full h-full object-cover rounded-full sm:rounded" />
+            </x-marco-parte>
                         @endif
                         <p class="hidden sm:block text-white text-[9px] font-semibold truncate w-full text-center px-1 mt-0.5">{{ $objeto->nombre }}</p>
                         @if ($esPocion && isset($statsItem['usos_restantes'], $statsItem['usos_totales']))
                             <p class="absolute -bottom-1 right-0 sm:static px-1 rounded sm:px-0 bg-black/80 sm:bg-transparent text-pink-400 text-[8px] leading-none">{{ $statsItem['usos_restantes'] }}/{{ $statsItem['usos_totales'] }}</p>
                         @else
-                            <p class="hidden sm:block {{ $texto }} text-[8px] leading-none uppercase">{{ $objeto->tipo }} · Nv {{ $objeto->nivel }}</p>
+                            <p class="hidden sm:block {{ $texto }} text-[8px] leading-none uppercase">{{ $objeto->tipo }} · Nv {{ $objeto->nivel }}{{ $objeto->forja > 0 ? ' · +' . $objeto->forja : '' }}</p>
                         @endif
                     </div>
                 @endforeach
@@ -138,9 +140,7 @@
     <div class="fixed inset-0 bg-black/80 flex items-center justify-center z-50 px-2" wire:click="$set('modalFundarClan', false)">
         <div class="relative w-full max-w-md p-5 rounded-xl text-white {{ $panel3d }}" wire:click.stop>
             <button type="button" wire:click="$set('modalFundarClan', false)"
-                    class="absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-md border border-black text-white font-bold
-                           bg-gradient-to-b from-red-500 to-red-800 shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),0_2px_0_#000]
-                           hover:brightness-125 active:translate-y-[2px] active:shadow-none transition-all">&times;</button>
+                    class="metal-boton absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-md text-white font-bold bg-gradient-to-b from-red-500 to-red-800">&times;</button>
 
             <h2 class="text-xl font-bold mb-4 text-center text-yellow-400 [text-shadow:0_2px_0_#000]">Fundar clan</h2>
             @if($mensajeRequisitos)
@@ -194,17 +194,21 @@
     <div class="fixed inset-0 bg-black/80 flex items-center justify-center z-50 px-2" wire:click.self="cerrarModalRetirarObjeto">
         <div class="relative w-full max-w-sm p-5 rounded-xl text-white animate-fade-in-scale {{ $panel3d }}" wire:click.stop>
             <button type="button" wire:click="cerrarModalRetirarObjeto" aria-label="Cerrar"
-                    class="absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-md border border-black text-white font-bold
-                           bg-gradient-to-b from-red-500 to-red-800 shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),0_2px_0_#000]
-                           hover:brightness-125 active:translate-y-[2px] active:shadow-none transition-all">&times;</button>
+                    class="metal-boton absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-md text-white font-bold bg-gradient-to-b from-red-500 to-red-800">&times;</button>
 
             <h3 class="text-xl font-bold mb-1 text-center text-yellow-400 truncate px-6 [text-shadow:0_2px_0_#000]">{{ $objModal->nombre }}</h3>
             <p class="text-center text-xs uppercase text-gray-300 mb-3">{{ $objModal->tipo }} · Nivel {{ $objModal->nivel }}</p>
 
+            @if (in_array($objModal->tipo, \App\Support\Herreria::FORJABLES, true))
+            <x-marco-parte :tipo="$objModal->tipo" :forja="$objModal->forja" :nivel="$objModal->nivel" vitrina class="w-28 h-28 mx-auto mt-2 mb-5">
+                <img src="{{ asset('storage/posts/' . $objModal->imagen) }}" alt="{{ $objModal->nombre }}">
+            </x-marco-parte>
+            @else
             <div class="w-28 h-28 mx-auto mb-3 rounded-xl overflow-hidden border-2 border-black bg-black/50 shadow-[inset_0_4px_10px_rgba(0,0,0,0.9)] flex items-center justify-center">
                 <img src="{{ $objModal->tipo === 'pocion' ? asset('images/' . $objModal->imagen) : asset('storage/posts/' . $objModal->imagen) }}"
                      alt="{{ $objModal->nombre }}" class="{{ $objModal->tipo === 'pocion' ? 'w-4/5 h-4/5 object-contain' : 'w-full h-full object-cover' }}" />
             </div>
+            @endif
 
             @if ($statsVisibles->isNotEmpty())
             <div class="flex flex-wrap justify-center gap-1 mb-3">
@@ -259,7 +263,7 @@
 
     @if($modalSolicitudes)
     <div class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4" wire:click.self="$set('modalSolicitudes', false)">
-        <div class="bg-gray-900 rounded-xl p-6 w-full max-w-lg text-white shadow-2xl">
+        <div class="metal-panel rounded-xl p-6 w-full max-w-lg text-white">
             @foreach($miembrosDelClan as $miembro)
             <li class="py-3 flex justify-between items-center">
                 <div>
@@ -270,7 +274,7 @@
                 </div>
                 @if($esFundador && $miembro->user_id !== auth()->id())
                 <button wire:click="expulsarMiembro({{ $miembro->id }})"
-                    class="bg-red-600 hover:bg-red-700 px-3 py-1 rounded text-sm">
+                    class="metal-boton bg-gradient-to-b from-red-500 to-red-800 px-3 py-1 rounded-md font-bold text-sm">
                     Expulsar
                 </button>
                 @endif
@@ -295,9 +299,9 @@
                     </div>
                     <div class="flex gap-2">
                         <button wire:click="aceptarSolicitud({{ $solicitud->id }})"
-                            class="bg-green-600 hover:bg-green-700 px-3 py-1 rounded text-sm">Aceptar</button>
+                            class="metal-boton bg-gradient-to-b from-green-500 to-green-800 px-3 py-1 rounded-md font-bold text-sm">Aceptar</button>
                         <button wire:click="rechazarSolicitud({{ $solicitud->id }})"
-                            class="bg-red-700 hover:bg-red-800 px-3 py-1 rounded text-sm">Rechazar</button>
+                            class="metal-boton bg-gradient-to-b from-red-500 to-red-800 px-3 py-1 rounded-md font-bold text-sm">Rechazar</button>
                     </div>
                 </li>
                 @endforeach
@@ -308,7 +312,7 @@
 
             <div class="mt-6 text-center">
                 <button wire:click="$set('modalSolicitudes', false)"
-                    class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded">Cerrar</button>
+                    class="metal-boton bg-gradient-to-b from-gray-600 to-gray-800 px-4 py-2 rounded-lg font-bold">Cerrar</button>
             </div>
         </div>
     </div>
@@ -316,14 +320,14 @@
 
     @if($modalConfirmarSalir)
     <div class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4" wire:click.self="$set('modalConfirmarSalir', false)">
-        <div class="bg-gray-900 rounded-xl p-6 w-full max-w-md text-white shadow-2xl">
+        <div class="metal-panel rounded-xl p-6 w-full max-w-md text-white">
             <h2 class="text-xl font-bold mb-4 text-center">Confirmar salida</h2>
             <p class="mb-6 text-center">¿Estás seguro que querés salir del clan?</p>
             <div class="flex justify-center gap-4">
-                <button wire:click="confirmarSalirDelClan" class="bg-red-600 hover:bg-red-700 px-4 py-2 rounded">Sí,
+                <button wire:click="confirmarSalirDelClan" class="metal-boton bg-gradient-to-b from-red-500 to-red-800 px-4 py-2 rounded-lg font-bold">Sí,
                     salir</button>
                 <button wire:click="$set('modalConfirmarSalir', false)"
-                    class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded">Cancelar</button>
+                    class="metal-boton bg-gradient-to-b from-gray-600 to-gray-800 px-4 py-2 rounded-lg font-bold">Cancelar</button>
             </div>
         </div>
     </div>
@@ -331,14 +335,14 @@
 
     @if($modalConfirmarEliminarClan)
     <div class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4" wire:click.self="$set('modalConfirmarEliminarClan', false)">
-        <div class="bg-gray-900 rounded-xl p-6 w-full max-w-md text-white shadow-2xl">
+        <div class="metal-panel rounded-xl p-6 w-full max-w-md text-white">
             <h2 class="text-xl font-bold mb-4 text-center">Confirmar eliminación</h2>
             <p class="mb-6 text-center">¿Estás seguro que querés eliminar el clan? Esta acción no se puede deshacer.</p>
             <div class="flex justify-center gap-4">
-                <button wire:click="eliminarClan" class="bg-red-600 hover:bg-red-700 px-4 py-2 rounded">Sí,
+                <button wire:click="eliminarClan" class="metal-boton bg-gradient-to-b from-red-500 to-red-800 px-4 py-2 rounded-lg font-bold">Sí,
                     eliminar</button>
                 <button wire:click="$set('modalConfirmarEliminarClan', false)"
-                    class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded">Cancelar</button>
+                    class="metal-boton bg-gradient-to-b from-gray-600 to-gray-800 px-4 py-2 rounded-lg font-bold">Cancelar</button>
             </div>
         </div>
     </div>

@@ -87,6 +87,7 @@ class Caza extends Component
                 'post_id'      => $presa['post']->id,
                 'ciudad_id'    => $personaje->ciudadActual?->id,
                 'rareza'       => $presa['rareza'],
+                'forja'        => $presa['forja'],
                 'parte'        => $this->parte,
                 // Los admins no esperan (igual que en Explorar)
                 'fin_rastreo'  => auth()->user()->isAdmin() ? now() : now()->addMinutes($minutos),
@@ -198,7 +199,7 @@ class Caza extends Component
         }
         if ($personaje->fin_exploracion && now()->lt($personaje->fin_exploracion)) {
             return $personaje->exploracion_duracion > 0
-                ? 'Estás explorando. Terminá la exploración antes de cazar.'
+                ? 'Estás de expedición. Terminá la expedición antes de cazar.'
                 : 'Te estás recuperando. Esperá para salir a cazar.';
         }
         // En combate: enemigo guardado, o marca de combate con un enemigo cargado en la sesión

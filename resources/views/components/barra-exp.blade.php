@@ -13,7 +13,7 @@
 @endphp
 
 <div {{ $attributes->merge(['class' => 'flex items-center gap-2 select-none']) }}>
-    <div class="w-8 h-6 shrink-0 flex items-center justify-center border border-black rounded bg-gradient-to-b from-[#2f5470] to-[#0a1a26] shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_2px_2px_rgba(0,0,0,0.6)] text-sm font-bold uppercase tracking-wide text-fuchsia-400">Exp</div>
+    <div class="metal-etiqueta w-8 h-6 shrink-0 flex items-center justify-center rounded bg-gradient-to-b from-[#2f5470] to-[#0a1a26] text-sm font-bold uppercase tracking-wide text-fuchsia-400">Exp</div>
     <div class="group relative flex-1 min-w-0">
         <div class="h-5 rounded-sm overflow-hidden relative bg-[#0a1020] border border-black shadow-[inset_0_1px_3px_rgba(0,0,0,0.8),0_0_0_1px_rgba(90,130,200,0.35)] cursor-help">
             <div class="h-full transition-all duration-700 ease-in-out"

@@ -68,6 +68,7 @@ protected $casts = [
     'fin_recuperacion' => 'datetime',
     'viajando_hasta' => 'datetime',
     'minutos_originales' => 'integer',
+    'poder_entrenado' => 'integer', // Poder de Batalla comprado con oro (ver App\Support\PoderBatalla)
     'casino_vidas' => 'integer',
     'casino_vidas_desde' => 'datetime',
     'caza_cargas' => 'integer',
@@ -78,7 +79,7 @@ protected $casts = [
 
   
 
-    // Poderes del personaje = los de su set (se usan cuando es el rival en PvP)
+    // Relación vieja con los poderes del set base: la pelea la reemplaza por los que valen (ver Explorar::poderesDePelea)
     public function poderes()
     {
         return $this->belongsToMany(Poder::class, 'poder_post', 'post_id', 'poder_id', 'post_id', 'id');
@@ -213,7 +214,8 @@ protected $casts = [
         return $this->recarga_esmeraldas_en?->copy()->addHours(self::HORAS_RECARGA_ESMERALDAS);
     }
 
-    // Set con el que pelea (sus gifs y apariencia): el del set completo equipado, o su set base
+    // Set con el que pelea (sus gifs y apariencia): el del set completo equipado, o su set base.
+    // Sus poderes son los que le salieron en la fusión (ver App\Support\Herreria)
     public function postDeCombate(): ?Post
     {
         $equipo = $this->equipo;
@@ -224,56 +226,96 @@ protected $casts = [
             && $equipo->origen_post_id === $accesorio->origen_post_id) {
             $completo = Post::find($equipo->origen_post_id);
             if ($completo) {
-                return $completo;
+                return $completo->setRelation('poderes', \App\Support\Herreria::poderesDelSet([$equipo, $entrenamiento, $accesorio]));
             }
         }
-        return $this->post;
+        // Sin set completo no hay poderes (una copia, para no cambiarle los poderes a la relación)
+        return $this->post ? (clone $this->post)->setRelation('poderes', new \Illuminate\Database\Eloquent\Collection()) : null;
     }
 
-    // Stats para pelear: los base más los de las partes equipadas y la joya, y los poderes que suben stats
+    // Torneo: el personaje pelea con los stats del set del torneo y no con los de su poder (ver Torneo::personajeDeTorneo).
+    // Solo en memoria, no se guarda
+    public ?array $statsFijos = null;
+
+    // Poder de Batalla propio, sin nada equipado: el de su nivel más el entrenado (ver App\Support\PoderBatalla)
+    public function poderBase(): int
+    {
+        return \App\Support\PoderBatalla::porNivel((int) $this->nivel) + (int) $this->poder_entrenado;
+    }
+
+    // Las 3 partes que lleva puestas, si son del mismo set; si no, null
+    public function partesSetCompleto(): ?\Illuminate\Support\Collection
+    {
+        $partes = collect([$this->equipo, $this->entrenamiento, $this->accesorio])->filter();
+
+        return $partes->count() === 3 && $partes[0]->origen_post_id && $partes->pluck('origen_post_id')->unique()->count() === 1 ? $partes : null;
+    }
+
+    // Bonus por llevar el set completo: ['porcentaje' => 10, 'poder' => 25], o null (ver App\Support\PoderBatalla::BONUS_SET)
+    public function bonusSet(): ?array
+    {
+        $partes = $this->partesSetCompleto();
+
+        return $partes ? [
+            'porcentaje' => \App\Support\PoderBatalla::porcentajeSet((int) $partes->min('forja')),
+            'poder'      => \App\Support\PoderBatalla::bonusSet($partes),
+        ] : null;
+    }
+
+    // Lo que suman sus partes (con la forja), el bonus del set completo y su joya
+    public function poderEquipado(): int
+    {
+        return collect(['equipo', 'entrenamiento', 'accesorio', 'joya'])
+            ->sum(fn ($parte) => $this->$parte ? \App\Support\PoderBatalla::total($this->$parte->stats) : 0) + ($this->bonusSet()['poder'] ?? 0);
+    }
+
+    // Su poder (el propio más lo equipado) repartido en los 6 atributos que usa la pelea, según el tipo de daño del set con el que pelea
+    public function statsDelPoder(): array
+    {
+        // Torneo: los stats fijos y, repartido, lo que suma la joya (sin su forja, que tampoco cuenta la de las partes)
+        $tipo = $this->postDeCombate()?->tipo;
+        if ($this->statsFijos) {
+            $stats = $this->statsFijos;
+            foreach (\App\Support\PoderBatalla::repartir($this->poderEquipado() - (int) $this->joya?->forja, $tipo) as $stat => $valor) {
+                $stats[$stat] = ($stats[$stat] ?? 0) + $valor;
+            }
+            return $stats;
+        }
+        return \App\Support\PoderBatalla::repartir($this->poderBase() + $this->poderEquipado(), $tipo);
+    }
+
+    // Stats para pelear: los de su poder, más la Poción de Poder y los poderes que suben stats
     // del set con el que pelea (igual que el panel de atributos, ver App\Support\PoderesStats)
     // $poderes: los que valen en la pelea (sin los anulados por el rival); si no se pasan, los del set con el que pelea
     public function statsDeCombate($poderes = null): array
     {
-        $stats = self::decodificarStats($this->stats);
-        foreach (['equipo', 'entrenamiento', 'accesorio', 'joya'] as $parte) {
-            $objeto = $this->$parte;
-            if (! $objeto) {
-                continue;
-            }
-            foreach (self::decodificarStats($objeto->stats) as $stat => $valor) {
-                if (isset($stats[$stat]) && is_numeric($valor)) {
-                    $stats[$stat] += (int) $valor;
-                }
-            }
-        }
-        // Poción de stat equipada (×1.5, super ×2): también cuenta cuando lo atacan en PvP (igual que en el panel)
-        if ($pocion = $this->pocionDeStat()) {
-            $stats[$pocion['afecta']] = intval($stats[$pocion['afecta']] * $pocion['multiplicador']);
+        $stats = $this->statsDelPoder();
+        // Poción de Poder equipada (+10%, +20% o +30% a todo): también cuenta cuando lo atacan en PvP (igual que en el panel)
+        if ($pocion = $this->pocionDePoder()) {
+            $stats = array_map(fn ($v) => (int) round($v * $pocion['multiplicador']), $stats);
         }
         return \App\Support\PoderesStats::aplicar($stats, $poderes ?? $this->postDeCombate()?->poderes ?? collect());
     }
 
-    // La poción equipada si sube un stat (no recuperación, búsqueda, oro...): [objeto, afecta, multiplicador]
-    public function pocionDeStat(): ?array
+    // La poción equipada si es de poder (no recuperación, búsqueda, oro...): [objeto, multiplicador]
+    public function pocionDePoder(): ?array
     {
         if (! $this->objeto_consumible_id) {
             return null;
         }
         $objeto = Objeto::find($this->objeto_consumible_id);
         $stats  = $objeto ? self::decodificarStats($objeto->stats) : [];
-        $afecta = $stats['afecta'] ?? null;
-        if (! in_array($afecta, ['fuerza', 'ataque', 'velocidad', 'resistencia', 'defensa', 'energia'], true)
+        if (($stats['afecta'] ?? null) !== \App\Support\PocionPoder::AFECTA
             || ! is_numeric($stats['multiplicador'] ?? null)) {
             return null;
         }
-        return ['objeto' => $objeto, 'afecta' => $afecta, 'multiplicador' => (float) $stats['multiplicador']];
+        return ['objeto' => $objeto, 'multiplicador' => (float) $stats['multiplicador']];
     }
 
-    // Gasta un uso de la poción de stat equipada (con el último se termina y se desequipa)
-    public function gastarUsoPocionDeStat(): void
+    // Gasta un uso de la Poción de Poder equipada (con el último se termina y se desequipa)
+    public function gastarUsoPocionDePoder(): void
     {
-        if (! $pocion = $this->pocionDeStat()) {
+        if (! $pocion = $this->pocionDePoder()) {
             return;
         }
         $objeto = $pocion['objeto'];
@@ -531,6 +573,33 @@ public function claseAura(): string
 public function claseRanking(): string
 {
     return \App\Support\Cosmeticos::clase($this->efecto_ranking);
+}
+
+// Su foto en los rankings: la del set completo que lleva puesto o la de su personaje
+public function fotoRanking(): ?string
+{
+    static $fotos = [];
+    $sets = array_unique([$this->equipo?->origen_post_id, $this->entrenamiento?->origen_post_id, $this->accesorio?->origen_post_id]);
+    $set = count($sets) === 1 ? $sets[0] : null;
+    if ($set && ! array_key_exists($set, $fotos)) {
+        $fotos[$set] = Post::whereKey($set)->value('imagen');
+    }
+    return ($set ? $fotos[$set] : null) ?? $this->post?->imagen ?? $this->imagen;
+}
+
+// Sus datos para una fila de x-ranking. $dato: lo que se compara en esa lista (nivel, piso, peleas...)
+public function filaRanking($dato, bool $yo = false): array
+{
+    return [
+        'id' => $this->id, 'nombre' => $this->nombre, 'foto' => $this->fotoRanking(), 'tag' => $this->clan ? ($this->clan->tag ?: $this->clan->nombre) : null,
+        'clase' => $this->claseNombre(), 'marca' => $this->claseRanking(), 'dato' => $dato, 'yo' => $yo,
+    ];
+}
+
+// "3/1" con las ganadas en verde y las perdidas en rojo
+public static function ganadasPerdidas($ganadas, $perdidas): \Illuminate\Support\HtmlString
+{
+    return new \Illuminate\Support\HtmlString('<span class="text-green-400">' . (int) $ganadas . '</span><span class="text-white">/</span><span class="text-red-400">' . (int) $perdidas . '</span>');
 }
 
 // Sets cuya foto puede elegir para el chat: su set base y los que equipó alguna vez (los de "Mis personajes")

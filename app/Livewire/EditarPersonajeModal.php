@@ -10,18 +10,13 @@ class EditarPersonajeModal extends Component
    
     public Personaje $personaje;
 
-    public $fuerza, $ataque, $velocidad, $resistencia, $defensa, $energia;
+    public $poder_entrenado;
     public $oro, $diamante, $nivel;
 
     public $modalOpen = false;
 
     protected $rules = [
-        'fuerza' => 'required|integer|min:0',
-        'ataque' => 'required|integer|min:0',
-        'velocidad' => 'required|integer|min:0',
-        'resistencia' => 'required|integer|min:0',
-        'defensa' => 'required|integer|min:0',
-        'energia' => 'required|integer|min:0',
+        'poder_entrenado' => 'required|integer|min:0|max:100000',
         'oro' => 'required|integer|min:0',
         'diamante' => 'required|integer|min:0',
         'nivel' => 'required|integer|min:1|max:100',
@@ -36,17 +31,7 @@ class EditarPersonajeModal extends Component
     {
         $this->personaje = $this->personaje->fresh();
 
-        $stats = $this->personaje->stats ?? [];
-        if (is_string($stats)) {
-            $stats = json_decode($stats, true) ?? [];
-        }
-
-        $this->fuerza = $stats['fuerza'] ?? 0;
-        $this->ataque = $stats['ataque'] ?? 0;
-        $this->velocidad = $stats['velocidad'] ?? 0;
-        $this->resistencia = $stats['resistencia'] ?? 0;
-        $this->defensa = $stats['defensa'] ?? 0;
-        $this->energia = $stats['energia'] ?? 0;
+        $this->poder_entrenado = $this->personaje->poder_entrenado ?? 0;
 
         $this->oro = $this->personaje->oro ?? 0;
         $this->diamante = $this->personaje->diamante ?? 0;
@@ -62,17 +47,10 @@ class EditarPersonajeModal extends Component
 
     public function save()
     {
+        abort_unless(auth()->user()?->isAdmin(), 403);
         $this->validate();
 
-        $this->personaje->stats = [
-            'fuerza' => $this->fuerza,
-            'ataque' => $this->ataque,
-            'velocidad' => $this->velocidad,
-            'resistencia' => $this->resistencia,
-            'defensa' => $this->defensa,
-            'energia' => $this->energia,
-
-        ];
+        $this->personaje->poder_entrenado = $this->poder_entrenado;
 
         $nivelAnterior = $this->personaje->nivel ?? 1;
 

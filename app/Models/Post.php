@@ -88,8 +88,18 @@ protected $casts = [
     // Relación muchos a muchos con poderes
 public function poderes()
 {
-    return $this->belongsToMany(Poder::class, 'poder_post', 'post_id', 'poder_id');
+    // Solo los rivales especiales (misiones, torre...) tienen poderes propios. Los sets no: se consiguen en la Herrería
+    // (los que tenían siguen en poder_post, sin usarse)
+    return $this->belongsToMany(Poder::class, 'poder_post', 'post_id', 'poder_id')
+        ->whereIn('poder_post.post_id', fn ($q) => $q->select('id')->from('posts')->where('es_enemigo', self::RIVAL_MISION));
 }
+    // Los poderes con los que pelea cuando es un rival del juego: también los sets comunes, con los que traían de fábrica.
+    // Usar siempre App\Support\PoderRival::poderes, que además mira el nivel
+    public function poderesRival()
+    {
+        return $this->belongsToMany(Poder::class, 'poder_post', 'post_id', 'poder_id');
+    }
+
     // En tu modelo Post:
 public function getNombreAttribute()
 {
@@ -637,10 +647,20 @@ public function getNombreAttribute()
         return true;
     }
 
-    // Stats para mostrar del set: lo que da el set completo equipado, la suma de sus 3 partes (solo los stats que da).
+    // Lo que suma cada parte del set sin forjar: 1 de poder por nivel (ver Objeto::getStatsAttribute)
+    public function statsDeParte(): array
+    {
+        return ['poder' => max(1, (int) $this->nivel)];
+    }
+
+    // Stats para mostrar del set: lo que da el set completo equipado sin forjar, sus 3 partes más el bonus de set (solo los stats que da).
     // Si no tiene tipo o las partes no tienen nada cargado, los stats del set
     public function statsSetCompleto(): array
     {
+        if ((int) $this->es_enemigo !== self::RIVAL_MISION) {
+            $partes = count(self::PARTES_REQUISITO) * $this->statsDeParte()['poder'];
+            return ['poder' => $partes + (int) round($partes * \App\Support\PoderBatalla::porcentajeSet(0) / 100)];
+        }
         $propios = is_array($this->stats) ? $this->stats : (json_decode($this->stats ?? '[]', true) ?: []);
         if (! $this->statsPorTipo()) {
             return $propios;

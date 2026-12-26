@@ -215,14 +215,16 @@ class ChatComponent extends Component
 
         $conectados = $this->conectados();
 
-        // Objeto que se está viendo: los datos guardados al compartirlo y, del set, el tipo de daño y los poderes
+        // Objeto que se está viendo: los datos guardados al compartirlo el tipo de daño de su set y los poderes que le salieron en la fusión
         $objetoVisto = $this->objetoVistoId ? Mensaje::with('personaje')->find($this->objetoVistoId) : null;
         $setVisto = null;
+        $poderesVistos = collect();
         if ($objetoVisto) {
             $adj = $objetoVisto->adjunto ?? [];
+            $poderesVistos = ! empty($adj['poderes']) ? \App\Models\Poder::whereIn('id', $adj['poderes'])->get() : $poderesVistos;
             $setVisto = ! empty($adj['set_id'])
-                ? \App\Models\Post::conRivales()->with('poderes')->find($adj['set_id'])
-                : (! empty($adj['set']) ? \App\Models\Post::conRivales()->with('poderes')->where('titulo', $adj['set'])->first() : null);
+                ? \App\Models\Post::conRivales()->find($adj['set_id'])
+                : (! empty($adj['set']) ? \App\Models\Post::conRivales()->where('titulo', $adj['set'])->first() : null);
         }
 
         return view('livewire.chat-component', [
@@ -233,6 +235,7 @@ class ChatComponent extends Component
             'conectados'     => $conectados,
             'objetoVisto'    => $objetoVisto,
             'setVisto'       => $setVisto,
+            'poderesVistos'  => $poderesVistos,
         ]);
     }
 }

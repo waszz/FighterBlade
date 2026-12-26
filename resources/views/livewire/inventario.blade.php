@@ -1,9 +1,5 @@
 <div class="text-white">
  
-  <h2
-    class="text-4xl md:text-5xl font-extrabold text-center mb-6 uppercase tracking-widest text-gradient bg-clip-text text-transparent bg-gradient-to-r from-yellow-400 via-red-500 to-purple-600 drop-shadow-lg">
-    Inventario
-  </h2>
   <div wire:key="inventario-{{ $reloadInventario }}">
     @php
     $equipo = $personaje->equipo;
@@ -37,11 +33,12 @@
     @endphp
 
     {{-- Info del personaje --}}
-    <div
-      class="flex flex-col items-center justify-center mb-4 p-4 w-full bg-gradient-to-br from-gray-800 to-gray-900 rounded-lg shadow-lg text-white">
+    @php $forjaSet = $mostrarImagenCompleta ? min($equipo->forja, $entrenamiento->forja, $accesorio->forja) : 0; @endphp
+    <div class="panel-metal {{ \App\Support\Herreria::brillo((int) $forjaSet) }} mt-5 mb-4 mx-1 p-4 flex flex-col items-center text-white">
+      <h2 class="panel-placa !-mt-8 !text-lg !px-6">Inventario</h2>
 
       {{-- Nombre y clan --}}
-      <p class="text-lg text-yellow-400  font-bold mb-1 truncate text-center max-w-full">
+      <p class="mt-3 text-lg text-yellow-400 font-bold mb-1 truncate [text-shadow:0_2px_0_#000] text-center max-w-full">
         {{ $personaje->nombre }}
         <span class="text-sm font-semibold text-gray-400 ml-2">
           {{ $clan->nombre ?? '(Sin clan)' }}
@@ -59,13 +56,16 @@
 
       {{-- Imagen --}}
       @if($imagen)
-      <img src="{{ asset('storage/' . $imagen) }}" alt="Imagen de {{ $personaje->nombre }}"
-        class="w-24 h-24 sm:w-28 sm:h-28 object-cover rounded-md border-2 border-black shadow-md ring-1 ring-black mt-3">
-      @else
-      <div
-        class="w-20 h-20 sm:w-24 sm:h-24 bg-gray-700 rounded-md flex items-center justify-center text-white text-xs shadow-inner mt-3">
-        Sin imagen
-      </div>
+      {{-- Con el set completo puesto, el marco brilla según su parte menos forjada --}}
+      <x-marco-parte marco vitrina :forja="$forjaSet" :nivel="$personaje->nivel" class="w-28 h-28 mt-4 mb-3">
+        <img src="{{ asset('storage/' . $imagen) }}" alt="Imagen de {{ $personaje->nombre }}">
+      </x-marco-parte>
+      @endif
+      {{-- Bonus por llevar las 3 partes del mismo set; sube con la parte menos forjada --}}
+      @if ($bonusSet = $personaje->bonusSet())
+      @php $proximoBonus = collect(\App\Support\PoderBatalla::BONUS_SET)->filter(fn ($p, $desde) => $desde > $forjaSet)->keys()->min(); @endphp
+      <p class="panel-dato mt-2">Set completo: +{{ $bonusSet['porcentaje'] }}% · Poder +{{ $bonusSet['poder'] }}</p>
+      @if ($proximoBonus)<p class="mt-1.5 text-center text-[11px] text-gray-300">Con las 3 partes en +{{ $proximoBonus }} pasa a <b class="text-yellow-300">+{{ \App\Support\PoderBatalla::BONUS_SET[$proximoBonus] }}%</b></p>@endif
       @endif
       {{-- Formulario para editar la frase --}}
       <div class="mt-4 w-full text-center">
@@ -73,15 +73,15 @@
         <form wire:submit.prevent="actualizarFrase">
           <div class="flex flex-wrap items-center justify-center gap-2">
             <input type="text" wire:model.defer="nuevaFrase"
-              class="w-60 max-w-full px-3 py-1 text-sm text-black rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-purple-500"
+              class="campo-metal w-60 max-w-full"
               placeholder="Escribí una nueva frase..." maxlength="100">
             <button type="submit"
-              class="bg-purple-600 hover:bg-purple-700 text-white text-sm font-semibold px-4 py-1 rounded shadow">
+              class="boton-metal boton-violeta">
               Guardar frase
             </button>
             {{-- Imagen que se ve en el chat: la de tu set (por defecto) o una subida --}}
             <button type="button" wire:click="abrirModalFotoChat"
-              class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold pl-1 pr-3 py-0.5 rounded shadow">
+              class="boton-metal boton-azul !py-[3px] !pl-1.5">
               <img src="{{ asset('storage/' . $personaje->fotoChat()) }}" alt="" class="w-6 h-6 rounded-full object-cover border border-white/40">
               Subir imagen
             </button>
@@ -92,12 +92,9 @@
       @if ($modalFotoChatAbierto)
       @php $usaImagenSubida = $personaje->foto_chat_post_id === 0 && $personaje->foto_chat_propia; @endphp
       <div class="fixed inset-0 bg-black/80 flex items-center justify-center z-50 px-2" wire:click="cerrarModalFotoChat">
-        <div class="relative w-full max-w-xs p-5 rounded-xl border border-black text-white bg-gradient-to-b from-[#1c2533] to-[#0a0e14]
-                    shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_6px_0_#000,0_12px_24px_rgba(0,0,0,0.8)]" wire:click.stop>
+        <div class="panel-metal w-full max-w-xs p-5 text-white" wire:click.stop>
           <button wire:click="cerrarModalFotoChat"
-                  class="absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-md border border-black text-white font-bold
-                         bg-gradient-to-b from-red-500 to-red-800 shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),0_2px_0_#000]
-                         hover:brightness-125 active:translate-y-[2px] active:shadow-none transition-all">&times;</button>
+                  class="metal-boton absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-md text-white font-bold bg-gradient-to-b from-red-500 to-red-800">&times;</button>
 
           <h3 class="text-lg font-bold text-center text-yellow-400 mb-1 [text-shadow:0_2px_0_#000]">Imagen del chat</h3>
           <p class="text-xs text-center text-gray-400 mb-4">La que ven los demás en tus mensajes.</p>
@@ -136,317 +133,50 @@
     </div>
 
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2 my-2">
+    <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-x-3 gap-y-6 mt-6 mb-4 px-1">
 
-      {{-- Equipo --}}
-      <div class="relative bg-[#0c0f14] border border-indigo-500/30 p-3 rounded-2xl shadow-lg flex flex-col items-center"
-        style="background-image: radial-gradient(rgba(255,255,255,0.04) 1px, transparent 1px); background-size: 14px 14px;">
-
-        <div class="text-indigo-400 font-bold text-xs tracking-wider uppercase mb-2">
-          Equipo
-        </div>
-
-        @if(isset($personaje->equipo))
-        @if($personaje->equipo->nombre)
-        <h3 class="text-sm font-bold text-indigo-200 mb-1 text-center w-full max-w-xs truncate">
-          {{ $personaje->equipo->nombre }}
-        </h3>
-        @endif
-        <div class="flex flex-col items-center">
-          @if($personaje->equipo->imagen)
-          <img src="{{ asset('storage/posts/' . $personaje->equipo->imagen) }}" alt="Equipo"
-            class="w-24 h-24 object-cover rounded-xl shadow-lg transition-transform duration-200 hover:scale-105 cursor-pointer"
-            wire:click="abrirModalDesequipar('equipo')" title="Haz clic para desequipar" />
-          @else
-          <div
-            class="w-24 h-24 bg-gray-700 rounded-xl flex items-center justify-center text-indigo-400 text-xs font-bold select-none"
-            title="Sin imagen">Sin imagen</div>
-          @endif
-
-          <div class="mt-1 w-full max-w-xs border border-indigo-500 rounded-md p-1 bg-gray-900 text-white text-xs">
-            @if (isset($personaje->equipo->stats) && is_array($personaje->equipo->stats) &&
-            count($personaje->equipo->stats) > 0)
-            @foreach ($personaje->equipo->stats as $stat => $valor)
-            @if ($valor > 0)
-            <p class="text-white text-center font-bold uppercase truncate">{{ ucfirst($stat) }} +{{ $valor }}</p>
-            @endif
-            @endforeach
-            @else
-            <p class="text-gray-400 italic">Sin stats</p>
-            @endif
-
-            <div class="flex justify-between items-center mt-1 text-[9px] text-gray-400">
-              <span>Nivel {{ $personaje->equipo->nivel ?? 'N/A' }}</span>
-              @if (!empty($personaje->equipo->requisitos_equipo))
-              @php
-              $abreviaturas = [
-              'fuerza' => 'FUE',
-              'ataque' => 'ATQ',
-              'velocidad' => 'VEL',
-              'resistencia' => 'RES',
-              'defensa' => 'DEF',
-              'energia' => 'ENE',
-              ];
-              @endphp
-
-              <span class="text-purple-400 italic truncate max-w-[70px]"
-                title="@foreach ($personaje->equipo->requisitos_equipo as $stat => $valor) {{ $valor }} {{ $abreviaturas[$stat] ?? strtoupper(substr($stat, 0, 3)) }}@if (!$loop->last), @endif @endforeach">
-                @foreach ($personaje->equipo->requisitos_equipo as $stat => $valor)
-                {{ $valor }} {{ $abreviaturas[$stat] ?? strtoupper(substr($stat, 0, 3)) }}@if (!$loop->last), @endif
-                @endforeach
-              </span>
-
-              @else
-              <span class="text-purple-400 italic">Sin reqs</span>
-              @endif
-            </div>
-          </div>
-        </div>
+      @foreach (['equipo' => 'Equipo', 'entrenamiento' => 'Entrenamiento', 'accesorio' => 'Accesorio', 'joya' => 'Joya'] as $lugar => $titulo)
+      @php $puesto = $personaje->$lugar; @endphp
+      <x-casilla-equipada :titulo="$titulo" :tipo="$lugar" :objeto="$puesto" :abrir="$lugar" :vacio="$lugar === 'joya' ? 'Se gana en la Torre' : null">
+        <p class="panel-dato">Poder +{{ $puesto ? \App\Support\PoderBatalla::total($puesto->stats) : 0 }}</p>
+        @if ($puesto?->forja > 0)
+        <p class="mt-1.5 text-[11px] text-gray-300">Nivel {{ $puesto->nivel }} · Forja <b class="text-yellow-300">+{{ $puesto->forja }}</b></p>
         @else
-        <div class="w-14 h-14 rounded-full border-2 border-dashed border-gray-600 flex items-center justify-center text-gray-500 text-2xl mb-2">+</div>
-        <p class="text-gray-500 text-xs">Vacío</p>
+        <p class="mt-1.5 text-[11px] text-gray-300">Nivel {{ $puesto?->nivel }}</p>
         @endif
-      </div>
-
-      {{-- Entrenamiento --}}
-      <div class="relative bg-[#0c0f14] border border-green-500/30 p-3 rounded-2xl shadow-lg flex flex-col items-center"
-        style="background-image: radial-gradient(rgba(255,255,255,0.04) 1px, transparent 1px); background-size: 14px 14px;">
-
-        <div class="text-green-400 font-bold text-xs tracking-wider uppercase mb-2">
-          Entrenamiento
-        </div>
-
-        @if(isset($personaje->entrenamiento))
-        @if($personaje->entrenamiento->nombre)
-        <h3 class="text-sm font-bold text-green-200 mb-1 text-center w-full max-w-xs truncate">
-          {{ $personaje->entrenamiento->nombre }}
-        </h3>
-        @endif
-        <div class="flex flex-col items-center">
-          @if($personaje->entrenamiento->imagen)
-          <img src="{{ asset('storage/posts/' . $personaje->entrenamiento->imagen) }}" alt="Entrenamiento"
-            class="w-24 h-24 object-cover rounded-xl shadow-lg transition-transform duration-200 hover:scale-105 cursor-pointer"
-            wire:click="abrirModalDesequipar('entrenamiento')" title="Haz clic para desequipar" />
-          @else
-          <div
-            class="w-24 h-24 bg-gray-700 rounded-xl flex items-center justify-center text-indigo-400 text-xs font-bold select-none"
-            title="Sin imagen">Sin imagen</div>
-          @endif
-
-          <div class="mt-1 w-full max-w-xs border border-indigo-500 rounded-md p-1 bg-gray-900 text-white text-xs">
-            @if (isset($personaje->entrenamiento->stats) && is_array($personaje->entrenamiento->stats) &&
-            count($personaje->entrenamiento->stats) > 0)
-            @foreach ($personaje->entrenamiento->stats as $stat => $valor)
-            @if ($valor > 0)
-            <p class="text-white text-center font-bold uppercase truncate">{{ ucfirst($stat) }} +{{ $valor }}</p>
-            @endif
-            @endforeach
-            @else
-            <p class="text-gray-400 italic">Sin stats</p>
-            @endif
-
-            <div class="flex justify-between items-center mt-1 text-[9px] text-gray-400">
-              <span>Nivel {{ $personaje->entrenamiento->nivel ?? 'N/A' }}</span>
-              @if (!empty($personaje->entrenamiento->requisitos_entrenamiento))
-              @php
-              $abreviaturas = [
-              'fuerza' => 'FUE',
-              'ataque' => 'ATQ',
-              'velocidad' => 'VEL',
-              'resistencia' => 'RES',
-              'defensa' => 'DEF',
-              'energia' => 'ENE',
-              ];
-              @endphp
-
-              <span class="text-purple-400 italic truncate max-w-[70px]"
-                title="@foreach ($personaje->entrenamiento->requisitos_entrenamiento as $stat => $valor) {{ $valor }} {{ $abreviaturas[$stat] ?? strtoupper(substr($stat, 0, 3)) }}@if (!$loop->last), @endif @endforeach">
-                @foreach ($personaje->entrenamiento->requisitos_entrenamiento as $stat => $valor)
-                {{ $valor }} {{ $abreviaturas[$stat] ?? strtoupper(substr($stat, 0, 3)) }}@if (!$loop->last), @endif
-                @endforeach
-              </span>
-              @else
-              <span class="text-purple-400 italic">Sin reqs</span>
-              @endif
-            </div>
-          </div>
-        </div>
-        @else
-        <div class="w-14 h-14 rounded-full border-2 border-dashed border-gray-600 flex items-center justify-center text-gray-500 text-2xl mb-2">+</div>
-        <p class="text-gray-500 text-xs">Vacío</p>
-        @endif
-      </div>
-
-      {{-- Accesorio --}}
-      <div class="relative bg-[#0c0f14] border border-pink-500/30 p-3 rounded-2xl shadow-lg flex flex-col items-center"
-        style="background-image: radial-gradient(rgba(255,255,255,0.04) 1px, transparent 1px); background-size: 14px 14px;">
-
-        <div class="text-pink-400 font-bold text-xs tracking-wider uppercase mb-2">
-          Accesorio
-        </div>
-
-        @if(isset($personaje->accesorio))
-        @if($personaje->accesorio->nombre)
-        <h3 class="text-sm font-bold text-pink-200 mb-1 text-center w-full max-w-xs truncate">
-          {{ $personaje->accesorio->nombre }}
-        </h3>
-        @endif
-        <div class="flex flex-col items-center">
-          @if($personaje->accesorio->imagen)
-          <img src="{{ asset('storage/posts/' . $personaje->accesorio->imagen) }}" alt="Accesorio"
-            class="w-24 h-24 object-cover rounded-xl shadow-lg transition-transform duration-200 hover:scale-105 cursor-pointer"
-            wire:click="abrirModalDesequipar('accesorio')" title="Haz clic para desequipar" />
-          @else
-          <div
-            class="w-24 h-24 bg-gray-700 rounded-xl flex items-center justify-center text-indigo-400 text-xs font-bold select-none"
-            title="Sin imagen">Sin imagen</div>
-          @endif
-
-          <div class="mt-1 w-full max-w-xs border border-indigo-500 rounded-md p-1 bg-gray-900 text-white text-xs">
-            @if (isset($personaje->accesorio->stats) && is_array($personaje->accesorio->stats) &&
-            count($personaje->accesorio->stats) > 0)
-            @foreach ($personaje->accesorio->stats as $stat => $valor)
-            @if ($valor > 0)
-            <p class="text-white text-center font-bold uppercase truncate">{{ ucfirst($stat) }} +{{ $valor }}</p>
-            @endif
-            @endforeach
-            @else
-            <p class="text-gray-400 italic">Sin stats</p>
-            @endif
-
-            <div class="flex justify-between items-center mt-1 text-[9px] text-gray-400">
-              <span>Nivel {{ $personaje->accesorio->nivel ?? 'N/A' }}</span>
-              @if (!empty($personaje->accesorio->requisitos_accesorio))
-              @php
-              $abreviaturas = [
-              'fuerza' => 'FUE',
-              'ataque' => 'ATQ',
-              'velocidad' => 'VEL',
-              'resistencia' => 'RES',
-              'defensa' => 'DEF',
-              'energia' => 'ENE',
-              ];
-              @endphp
-
-              <span class="text-purple-400 italic truncate max-w-[70px]"
-                title="@foreach ($personaje->accesorio->requisitos_accesorio as $stat => $valor) {{ $valor }} {{ $abreviaturas[$stat] ?? strtoupper(substr($stat, 0, 3)) }}@if (!$loop->last), @endif @endforeach">
-                @foreach ($personaje->accesorio->requisitos_accesorio as $stat => $valor)
-                {{ $valor }} {{ $abreviaturas[$stat] ?? strtoupper(substr($stat, 0, 3)) }}@if (!$loop->last), @endif
-                @endforeach
-              </span>
-              @else
-              <span class="text-purple-400 italic">Sin reqs</span>
-              @endif
-            </div>
-          </div>
-        </div>
-        @else
-        <div class="w-14 h-14 rounded-full border-2 border-dashed border-gray-600 flex items-center justify-center text-gray-500 text-2xl mb-2">+</div>
-        <p class="text-gray-500 text-xs">Vacío</p>
-        @endif
-      </div>
-      {{-- Joya (anillo de la Torre): 2 stats --}}
-      <div class="relative bg-[#0c0f14] border border-amber-500/30 p-3 rounded-2xl shadow-lg flex flex-col items-center"
-        style="background-image: radial-gradient(rgba(255,255,255,0.04) 1px, transparent 1px); background-size: 14px 14px;">
-        <div class="text-amber-400 font-bold text-xs tracking-wider uppercase mb-2">Joya</div>
-        @if ($personaje->joya)
-        <h3 class="text-sm font-bold text-amber-200 mb-1 text-center w-full max-w-xs truncate">{{ $personaje->joya->nombre }}</h3>
-        <div class="flex flex-col items-center">
-          <img src="{{ asset('storage/posts/' . $personaje->joya->imagen) }}" alt="Joya"
-            class="w-24 h-24 object-contain drop-shadow-[0_4px_6px_rgba(0,0,0,0.8)] transition-transform duration-200 hover:scale-105 cursor-pointer"
-            wire:click="abrirModalDesequipar('joya')" title="Haz clic para desequipar" />
-          <div class="mt-1 w-full max-w-xs border border-amber-500 rounded-md p-1 bg-gray-900 text-white text-xs">
-            @foreach ((array) $personaje->joya->stats as $stat => $valor)
-              @if ($valor > 0)
-              <p class="text-white text-center font-bold uppercase truncate">{{ ucfirst($stat) }} +{{ $valor }}</p>
-              @endif
-            @endforeach
-            <div class="mt-1 text-center text-[9px] text-gray-400">Nivel {{ $personaje->joya->nivel }}</div>
-          </div>
-        </div>
-        @else
-        <div class="w-14 h-14 rounded-full border-2 border-dashed border-gray-600 flex items-center justify-center text-gray-500 text-2xl mb-2">+</div>
-        <p class="text-gray-500 text-xs text-center">Vacío<br><span class="text-[10px] text-gray-600">Se gana en la Torre</span></p>
-        @endif
-      </div>
+      </x-casilla-equipada>
+      @endforeach
 @php
     // Decodificar stats para tener los valores correctos
     $stats = $objetoEquipado ? (is_array($objetoEquipado->stats) ? $objetoEquipado->stats : json_decode($objetoEquipado->stats, true)) : [];
 @endphp
 
 {{-- Poción --}}
-
-<div class="relative bg-[#0c0f14] border border-teal-500/30 p-3 rounded-2xl shadow-lg flex flex-col items-center"
-    style="background-image: radial-gradient(rgba(255,255,255,0.04) 1px, transparent 1px); background-size: 14px 14px;">
-
-    @if($objetoEquipado && $objetoEquipado->pocion && ($stats['usos_restantes'] ?? 1) > 0)
+@php $pocionPuesta = $objetoEquipado && $objetoEquipado->pocion && ($stats['usos_restantes'] ?? 1) > 0 ? $objetoEquipado : null; @endphp
+<x-casilla-equipada titulo="Poción" tipo="pocion" :objeto="$pocionPuesta" carpeta="images/">
+    @if ($pocionPuesta)
     {{-- Compartir en el chat (esquina de la tarjeta) --}}
     <button type="button" wire:click="compartirEnChat({{ $objetoEquipado->id }})" wire:loading.attr="disabled" wire:target="compartirEnChat"
       title="Compartir en el chat" aria-label="Compartir en el chat"
-      class="absolute -top-3 -left-3 z-20 w-9 h-9 flex items-center justify-center rounded-full border-2 border-black text-white text-sm
-             bg-gradient-to-b from-red-700 to-red-950 shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_8px_rgba(0,0,0,0.7)]
-             hover:brightness-125 active:translate-y-[2px] active:shadow-none transition-all disabled:opacity-50">
+      class="metal-boton absolute -top-3 -left-3 z-20 w-9 h-9 flex items-center justify-center rounded-full text-white text-sm bg-gradient-to-b from-red-700 to-red-950 disabled:opacity-50">
       <i class="fa-solid fa-share-nodes"></i>
     </button>
+    {{-- Mismo texto que la poción en el inventario (su descripción); las viejas decían "diamantes" --}}
+    <p class="text-xs text-gray-200">{{ str_ireplace(['diamantes', 'diamante'], ['esmeraldas', 'esmeralda'], (string) $pocionPuesta->descripcion) }}</p>
+    <p class="mt-1.5 panel-dato">Usos {{ $stats['usos_restantes'] ?? '?' }}/{{ $stats['usos_totales'] ?? '?' }}</p>
+    <button type="button" wire:click="desequiparPocion" class="metal-boton mt-2 px-4 py-1 rounded text-xs font-bold text-white bg-gradient-to-b from-red-500 to-red-800">Desequipar</button>
     @endif
-
-    <div class="text-teal-400 font-bold text-xs tracking-wider uppercase mb-2">
-        Poción
-    </div>
-
-    <div class="flex flex-col items-center space-y-2 w-full max-w-xs">
-        @if($objetoEquipado && $objetoEquipado->pocion && ($stats['usos_restantes'] ?? 1) > 0)
-            <img src="{{ asset('images/' . $objetoEquipado->imagen) }}" alt="{{ $objetoEquipado->nombre }}"
-                 class="w-24 h-24 object-contain rounded-md mx-auto" />
-
-            <p class="text-sm font-bold text-teal-200 text-center truncate w-full">{{ $objetoEquipado->nombre }}</p>
-            <p class="text-gray-300 text-sm italic text-center w-full">
-                {{-- Mismo texto que la poción en el inventario (su descripción); las viejas decían "diamantes" --}}
-                @if (! empty($objetoEquipado->descripcion))
-                    {{ str_ireplace(['diamantes', 'diamante'], ['esmeraldas', 'esmeralda'], $objetoEquipado->descripcion) }}
-                @elseif (($stats['afecta'] ?? null) === 'drop_partes')
-                    Afecta a: 100% de drop de partes
-                @else
-                    Afecta a: {{ ucfirst($stats['afecta'] ?? '?') }} x{{ $stats['multiplicador'] ?? '1' }}
-                @endif
-            </p>
-            <p class="text-pink-400 text-sm text-center w-full">
-                Usos: {{ $stats['usos_restantes'] ?? '?' }} / {{ $stats['usos_totales'] ?? '?' }}
-            </p>
-
-            <button wire:click="desequiparPocion"
-                    class="mt-1 bg-red-500 hover:bg-red-600 text-white text-sm px-4 py-2 rounded shadow">
-                Desequipar
-            </button>
-        @else
-            <div class="w-14 h-14 rounded-full border-2 border-dashed border-gray-600 flex items-center justify-center text-gray-500 text-2xl mb-2">+</div>
-            <p class="text-gray-500 text-xs">Vacío</p>
-        @endif
-    </div>
-</div>
+</x-casilla-equipada>
 {{-- Poción de oro o de esmeraldas (lugar aparte) --}}
 @php
     $pocionRecurso = $personaje->pocion_recurso_id ? \App\Models\Objeto::find($personaje->pocion_recurso_id) : null;
     $statsRecurso = $pocionRecurso ? \App\Models\Personaje::decodificarStats($pocionRecurso->stats) : [];
 @endphp
-<div class="relative bg-[#0c0f14] border border-yellow-500/30 p-3 rounded-2xl shadow-lg flex flex-col items-center"
-    style="background-image: radial-gradient(rgba(255,255,255,0.04) 1px, transparent 1px); background-size: 14px 14px;">
-    <div class="text-yellow-400 font-bold text-xs tracking-wider uppercase mb-2">Oro / Esmeraldas</div>
-    <div class="flex flex-col items-center space-y-2 w-full max-w-xs">
-        @if ($pocionRecurso)
-            <img src="{{ asset('images/' . $pocionRecurso->imagen) }}" alt="{{ $pocionRecurso->nombre }}" class="w-24 h-24 object-contain rounded-md mx-auto" />
-            <p class="text-sm font-bold text-yellow-200 text-center truncate w-full">{{ $pocionRecurso->nombre }}</p>
-            <p class="text-gray-300 text-sm italic text-center w-full">
-                {{ ($statsRecurso['afecta'] ?? '') === 'oro' ? 'Duplica el oro de la próxima victoria' : '+100 esmeraldas en la próxima victoria' }}
-            </p>
-            <p class="text-pink-400 text-sm text-center w-full">Usos: {{ $statsRecurso['usos_restantes'] ?? 1 }} / {{ $statsRecurso['usos_totales'] ?? 1 }}</p>
-            <button wire:click="desequiparPocionRecurso" class="mt-1 bg-red-500 hover:bg-red-600 text-white text-sm px-4 py-2 rounded shadow">Desequipar</button>
-        @else
-            <div class="w-14 h-14 rounded-full border-2 border-dashed border-gray-600 flex items-center justify-center text-gray-500 text-2xl mb-2">+</div>
-            <p class="text-gray-500 text-xs text-center">Vacío<br><span class="text-[10px] text-gray-600">Poción de oro o de esmeraldas</span></p>
-        @endif
-    </div>
-</div>
+<x-casilla-equipada titulo="Oro / Esmeraldas" tipo="recurso" :objeto="$pocionRecurso" carpeta="images/" vacio="Poción de oro o de esmeraldas">
+    <p class="text-xs text-gray-200">{{ ($statsRecurso['afecta'] ?? '') === 'oro' ? 'Duplica el oro de la próxima victoria' : '+100 esmeraldas en la próxima victoria' }}</p>
+    <p class="mt-1.5 panel-dato">Usos {{ $statsRecurso['usos_restantes'] ?? 1 }}/{{ $statsRecurso['usos_totales'] ?? 1 }}</p>
+    <button type="button" wire:click="desequiparPocionRecurso" class="metal-boton mt-2 px-4 py-1 rounded text-xs font-bold text-white bg-gradient-to-b from-red-500 to-red-800">Desequipar</button>
+</x-casilla-equipada>
 @if (session('mensaje'))
 <div class="fixed top-4 right-4 z-[100] max-w-xs w-full"
     x-data="{ show: true }"
@@ -493,7 +223,8 @@
     </div>
     {{-- Nombre y oro al pie --}}
     <div
-      class="mt-4 p-3 rounded-lg bg-gradient-to-br from-gray-800 to-gray-900 shadow-md text-white text-center max-w-lg mx-auto">
+      class="panel-metal mt-8 p-3 text-white text-center max-w-lg mx-auto">
+      <p class="panel-placa !-mt-6 !mb-3">Oro, gemas y poderes</p>
 
      <p wire:click="abrirModalGuardarOro"
    class="flex items-center justify-center gap-1 font-semibold text-yellow-400 mb-3 cursor-pointer hover:underline select-none"
@@ -503,19 +234,17 @@
    <strong>{{ number_format($oroGuardado, 0, ',', '.') }}</strong>
 </p>
 
+      {{-- Lo que lleva encima: oro, esmeraldas y las gemas de la Herrería --}}
+      <div class="max-w-xs mx-auto mb-3 space-y-1">
+        <div class="grid grid-cols-2 gap-1 font-mono text-sm">
+          <div class="metal-etiqueta flex items-center justify-center gap-1.5 px-1 py-1 rounded-md bg-[#07090d]"><img src="{{ asset('images/oro.png') }}" alt="Oro" class="h-3.5"><span class="text-yellow-400 font-semibold">{{ number_format($personaje->oro, 0, ',', '.') }}</span></div>
+          <div class="metal-etiqueta flex items-center justify-center gap-1.5 px-1 py-1 rounded-md bg-[#07090d]"><img src="{{ asset('images/diamante.png') }}" alt="Esmeraldas" class="h-4"><span class="num-esmeralda">{{ number_format($personaje->diamante, 0, ',', '.') }}</span></div>
+        </div>
+        <x-gemas-personaje :personaje="$personaje" />
+      </div>
+
       @php
-      $postCompleto = null;
-
-      if (
-      $equipo && $entrenamiento && $accesorio &&
-      $equipo->origen_post_id &&
-      $equipo->origen_post_id === $entrenamiento->origen_post_id &&
-      $equipo->origen_post_id === $accesorio->origen_post_id
-      ) {
-      $postCompleto = \App\Models\Post::with('poderes')->find($equipo->origen_post_id);
-      }
-
-      $poderesPersonaje = $postCompleto?->poderes ?? $personaje->post?->poderes ?? collect();
+      $poderesPersonaje = $personaje->postDeCombate()?->poderes ?? collect();
       @endphp
 
       {{-- Tipo de daño y poderes: solo iconos en una fila (el nombre aparece al pasar el mouse o al tocar) --}}
@@ -544,7 +273,7 @@
     $sumaSlots = min(\App\Models\Personaje::SLOTS_POR_COMPRA, \App\Models\Personaje::SLOTS_MAX - $totalSlots);
     @endphp
 
-    <div class="mt-6 max-w-7xl mx-auto p-3 sm:p-5 rounded-xl border-2 border-gray-500/70 bg-gradient-to-b from-[#1c2533] to-[#0a0e14] shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000,0_6px_10px_rgba(0,0,0,0.6)]"
+    <div class="panel-metal marco-neutro mt-8 mx-1 xl:mx-auto max-w-7xl p-3 sm:p-5"
          x-data="{ comprarLugares: false }">
 
       <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
@@ -554,8 +283,7 @@
         {{-- Comprar 3 lugares más --}}
         @if ($precioSlots !== null)
           <button type="button" x-on:click="comprarLugares = true"
-            class="flex items-center gap-1.5 px-3 py-1 rounded-lg border border-black text-sm font-bold text-black bg-gradient-to-b from-yellow-300 to-yellow-600
-                   shadow-[inset_1px_1px_0_rgba(255,255,255,0.5),inset_-1px_-1px_0_rgba(0,0,0,0.4),0_3px_0_#000] hover:brightness-110 active:translate-y-[3px] active:shadow-none transition-all">
+            class="boton-metal boton-oro">
             ➕ {{ $sumaSlots }} lugares ·
             <img src="{{ asset('images/oro.png') }}" alt="" class="h-4">{{ number_format($precioSlots, 0, ',', '.') }}
           </button>
@@ -573,8 +301,7 @@
       @if ($precioSlots !== null)
         <div x-show="comprarLugares" x-cloak x-transition.opacity x-on:click.self="comprarLugares = false"
              class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-3">
-          <div class="w-full max-w-xs p-4 text-center rounded-xl border border-black text-white bg-gradient-to-b from-[#1c2533] to-[#0a0e14]
-                      shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_6px_0_#000,0_12px_24px_rgba(0,0,0,0.8)]">
+          <div class="panel-metal w-full max-w-xs p-4 text-center text-white">
             <h3 class="text-lg font-extrabold text-yellow-300 [text-shadow:0_2px_0_#000]">¿Comprar {{ $sumaSlots }} lugares?</h3>
             <p class="mt-1 text-sm text-gray-300">
               Pasás de {{ $totalSlots }} a <b class="text-white">{{ $totalSlots + $sumaSlots }}</b> lugares por
@@ -583,9 +310,9 @@
             <p class="mt-1 text-[11px] text-gray-400">Cada compra cuesta {{ number_format(\App\Models\Personaje::SLOTS_PRECIO_AUMENTO, 0, ',', '.') }} de oro más. Máximo {{ \App\Models\Personaje::SLOTS_MAX }} lugares.</p>
             <div class="mt-4 grid grid-cols-2 gap-2">
               <button type="button" wire:click="comprarSlots" x-on:click="comprarLugares = false" wire:loading.attr="disabled"
-                      class="py-2 rounded-lg border border-black font-bold text-white bg-gradient-to-b from-emerald-500 to-emerald-800 shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-none transition-all">Comprar</button>
+                      class="boton-metal boton-verde">Comprar</button>
               <button type="button" x-on:click="comprarLugares = false"
-                      class="py-2 rounded-lg border border-black font-bold text-white bg-gradient-to-b from-red-500 to-red-800 shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-none transition-all">Cancelar</button>
+                      class="boton-metal boton-rojo">Cancelar</button>
             </div>
           </div>
         </div>
@@ -599,7 +326,7 @@
       @endif
 
       <button wire:click="abrirModalTirarObjetosSeleccionados"
-        class="mt-3 mb-4 w-full max-w-xs px-3 py-1.5 rounded border border-black bg-gradient-to-b from-red-500 to-red-800 text-white text-sm font-bold shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_6px_rgba(0,0,0,0.6)] hover:brightness-125 active:translate-y-[3px] active:shadow-[inset_1px_1px_0_rgba(255,255,255,0.2),inset_-1px_-1px_0_rgba(0,0,0,0.6)] transition-all duration-100 disabled:opacity-50 disabled:active:translate-y-0"
+        class="boton-metal boton-rojo mt-2 mb-5 w-full max-w-xs"
         @if(count($objetosSeleccionadosParaTirar)===0) disabled @endif>
          Tirar objetos seleccionados ({{ count($objetosSeleccionadosParaTirar) }})
       </button>
@@ -608,11 +335,11 @@
       @if (auth()->user()?->isAdmin())
       <div class="-mt-2 mb-4 w-full max-w-xs grid grid-cols-2 gap-2">
         <button type="button" wire:click="seleccionarTodoParaTirar" wire:loading.attr="disabled"
-          class="px-3 py-1 rounded border border-black bg-gradient-to-b from-[#2f5470] to-[#0a1a26] text-white text-xs font-bold shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-none transition-all">
+          class="boton-metal boton-azul">
           Seleccionar todo
         </button>
         <button type="button" wire:click="deseleccionarTodoParaTirar" wire:loading.attr="disabled"
-          class="px-3 py-1 rounded border border-black bg-gradient-to-b from-gray-500 to-gray-800 text-white text-xs font-bold shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-none transition-all">
+          class="boton-metal">
           Deseleccionar
         </button>
       </div>
@@ -633,14 +360,12 @@
     <div class="my-auto flex flex-col items-center w-full max-w-[220px]">
 
       {{-- CARD 1: info de la poción --}}
-      <div class="bg-gradient-to-b from-[#232c3a] to-[#0c0f14] shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000] rounded-xl border-2 border-black w-full p-3 relative">
+      <div class="panel-metal marco-pocion w-full p-3">
 
         {{-- Compartir en el chat (esquina de la tarjeta) --}}
           <button type="button" wire:click="compartirEnChat({{ $pocionSeleccionada->id }})" wire:loading.attr="disabled" wire:target="compartirEnChat"
             title="Compartir en el chat" aria-label="Compartir en el chat"
-            class="absolute -top-3 -left-3 z-20 w-9 h-9 flex items-center justify-center rounded-full border-2 border-black text-white text-sm
-                   bg-gradient-to-b from-red-700 to-red-950 shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_8px_rgba(0,0,0,0.7)]
-                   hover:brightness-125 active:translate-y-[2px] active:shadow-none transition-all disabled:opacity-50">
+            class="metal-boton absolute -top-3 -left-3 z-20 w-9 h-9 flex items-center justify-center rounded-full text-white text-sm bg-gradient-to-b from-red-700 to-red-950 disabled:opacity-50">
             <i class="fa-solid fa-share-nodes"></i>
           </button>
 
@@ -657,8 +382,9 @@
         <div class="flex flex-col items-center text-center">
           <p class="text-sm font-bold text-white mb-2 px-4 truncate max-w-full">{{ $pocionSeleccionada->nombre }}</p>
 
-          <img src="{{ asset('images/' . $pocionSeleccionada->imagen) }}" alt="{{ $pocionSeleccionada->nombre }}"
-               class="w-20 h-20 object-contain rounded-lg shadow-lg mb-2" />
+          <x-marco-parte marco vitrina tipo="pocion" class="w-24 h-24 mt-1 mb-4">
+            <img src="{{ asset('images/' . $pocionSeleccionada->imagen) }}" alt="{{ $pocionSeleccionada->nombre }}">
+          </x-marco-parte>
 
           <div class="w-full">
 
@@ -682,51 +408,51 @@
       </div>
 
       {{-- CARD 2: menú de acciones (separado) --}}
-      <div class="flex flex-col w-[85%] mt-2 rounded-lg overflow-hidden border border-black shadow-[0_4px_0_#000,0_6px_10px_rgba(0,0,0,0.7)]">
+      <div class="flex flex-col gap-2 w-[88%] mt-4">
 
         @if(!$pocionSeleccionada->precio_venta)
           <button type="button" wire:click="equiparPocion"
-                  class="w-full py-1.5 bg-gradient-to-b from-[#2a3240] to-[#0c0f14] hover:brightness-125 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),inset_0_-2px_0_rgba(0,0,0,0.6)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.8)] active:translate-y-px hover:ring-2 hover:ring-inset hover:ring-yellow-400 font-bold text-sm text-white transition [text-shadow:1px_1px_2px_rgba(0,0,0,0.9)]">
+                  class="boton-metal boton-verde w-full">
              Equipar
           </button>
 
           <button type="button" wire:click="guardarEnClan({{ $pocionSeleccionada->id }})"
-                  class="w-full py-1.5 bg-gradient-to-b from-[#2a3240] to-[#0c0f14] hover:brightness-125 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),inset_0_-2px_0_rgba(0,0,0,0.6)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.8)] active:translate-y-px hover:ring-2 hover:ring-inset hover:ring-yellow-400 font-bold text-sm text-white transition border-t border-black [text-shadow:1px_1px_2px_rgba(0,0,0,0.9)]">
+                  class="boton-metal w-full">
              Guardar en Clan
           </button>
         @endif
 
         @if($pocionSeleccionada->precio_venta)
-          <div class="p-1.5 bg-[#0c0f14] space-y-1 border-t border-black">
+          <div class="space-y-1">
             <label for="nuevoPrecioPocion" class="text-yellow-400 text-center font-semibold text-[10px] block">Modificar Precio:</label>
             <input id="nuevoPrecioPocion" type="number" min="1" step="1" wire:model.defer="nuevoPrecioVenta"
                    placeholder="Nuevo precio"
-                   class="text-black rounded px-2 py-0.5 w-full text-center text-xs" />
+                   class="campo-metal w-full text-center" />
           </div>
           <button type="button" wire:click="actualizarPrecioVentaPocion({{ $pocionSeleccionada->id }})"
-                  class="w-full py-1.5 bg-gradient-to-b from-[#2a3240] to-[#0c0f14] hover:brightness-125 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),inset_0_-2px_0_rgba(0,0,0,0.6)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.8)] active:translate-y-px hover:ring-2 hover:ring-inset hover:ring-yellow-400 font-bold text-sm text-white transition border-t border-black [text-shadow:1px_1px_2px_rgba(0,0,0,0.9)]">
+                  class="boton-metal w-full">
              Actualizar
           </button>
 
           <button type="button" wire:click="cancelarVentaPocion({{ $pocionSeleccionada->id }})"
-                  class="w-full py-1.5 bg-gradient-to-b from-[#2a3240] to-[#0c0f14] hover:brightness-125 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),inset_0_-2px_0_rgba(0,0,0,0.6)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.8)] active:translate-y-px hover:ring-2 hover:ring-inset hover:ring-yellow-400 font-bold text-sm text-white transition border-t border-black [text-shadow:1px_1px_2px_rgba(0,0,0,0.9)]">
+                  class="boton-metal w-full">
              Quitar venta
           </button>
         @else
-          <div class="p-1.5 bg-[#0c0f14] space-y-1 border-t border-black">
+          <div class="space-y-1">
             <input type="number" min="1" step="1" wire:model="precioVentaPocion" placeholder="Precio de venta"
-                   class="text-black rounded px-2 py-0.5 w-full text-center text-xs" />
+                   class="campo-metal w-full text-center" />
             <p class="text-gray-300 text-[10px] text-center">Precio actual: {{ $precioVentaPocion }}</p>
           </div>
           <button type="button" wire:click="venderPocion"
-                  class="w-full py-1.5 bg-gradient-to-b from-yellow-500 to-yellow-700 hover:brightness-110 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),inset_0_-2px_0_rgba(0,0,0,0.6)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.8)] active:translate-y-px hover:ring-2 hover:ring-inset hover:ring-yellow-300 font-bold text-sm text-white transition border-t border-black [text-shadow:1px_1px_2px_rgba(0,0,0,0.9)]">
+                  class="boton-metal w-full boton-oro">
                   Vender
           </button>
         @endif
 
         @if(!$pocionSeleccionada->precio_venta)
           <button type="button" wire:click="eliminarPocion"
-                  class="w-full py-1.5 bg-gradient-to-b from-[#2a3240] to-[#0c0f14] hover:brightness-125 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),inset_0_-2px_0_rgba(0,0,0,0.6)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.8)] active:translate-y-px hover:ring-2 hover:ring-inset hover:ring-yellow-400 font-bold text-sm text-white transition border-t border-black [text-shadow:1px_1px_2px_rgba(0,0,0,0.9)]">
+                  class="boton-metal boton-rojo w-full">
            Tirar poción
           </button>
         @endif
@@ -741,8 +467,8 @@
 
 
       {{-- Pociones + espacios vacíos (slots del inventario).
-           Celular: casilleros redondos de a 5 por fila, a todo el ancho; en pantallas grandes, cuadrados de 100 px --}}
-      <div class="grid grid-cols-5 gap-2 sm:flex sm:flex-wrap sm:justify-center sm:gap-3">
+           Celular: casilleros de a 5 por fila, a todo el ancho; en pantallas grandes, de 84 px, con el nombre abajo --}}
+      <div class="grid grid-cols-5 gap-x-3 gap-y-4 sm:grid-cols-[repeat(auto-fill,84px)] sm:justify-center sm:gap-x-5 sm:gap-y-5">
 
         {{-- Partes ocupando slots --}}
         @php
@@ -760,14 +486,15 @@
           // Mismo color que la ranura de cada parte (Equipo índigo, Entrenamiento verde, Accesorio rosa)
           [$bordeParte, $textoParte] = match($objeto->tipo) {
             'equipo' => ['border-indigo-500', 'text-indigo-400'],
-            'entrenamiento' => ['border-green-500', 'text-green-400'],
+            'entrenamiento' => ['border-yellow-400', 'text-yellow-300'],
             'accesorio' => ['border-pink-500', 'text-pink-400'],
+            'joya' => ['border-orange-500', 'text-orange-300'],
             default => ['border-black', $colorClase],
           };
           $statsSlot = is_array($objeto->stats) ? collect($objeto->stats)->filter(fn($v) => $v > 0) : collect();
           $tooltipStats = $statsSlot->map(fn($v, $s) => ($abreviaturasSlot[strtolower($s)] ?? strtoupper(substr($s, 0, 3))) . ' +' . $v)->implode(', ');
           @endphp
-          <div class="relative rounded-full sm:rounded-md border-[3px] sm:border-2 {{ $bordeParte }} bg-gradient-to-b from-[#34405a] to-[#10151d] shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_6px_rgba(0,0,0,0.6)] w-full aspect-square sm:w-[100px] sm:h-[100px] sm:aspect-auto flex flex-col items-center justify-center p-1 select-none cursor-pointer hover:brightness-125 hover:ring-2 hover:ring-indigo-400 transition"
+          <div class="relative w-full select-none cursor-pointer hover:brightness-125"
                wire:key="slot-objeto-{{ $objeto->id }}"
                title="{{ $objeto->nombre }} — {{ ucfirst($objeto->tipo) }}{{ $tooltipStats ? ' — ' . $tooltipStats : '' }}">
 
@@ -777,31 +504,36 @@
                    wire:key="checkbox-{{ $objeto->id }}"
                    wire:change="$refresh"
                    @if($objeto->precio_venta) disabled @endif
-                   class="absolute bottom-0 left-0 sm:bottom-auto sm:top-1 sm:left-1 w-3.5 h-3.5 z-10 text-indigo-600 bg-gray-700 border-gray-300 rounded focus:ring-indigo-500
+                   class="absolute -top-1 -right-1 w-4 h-4 z-10 text-indigo-600 bg-gray-700 border-gray-300 rounded focus:ring-indigo-500
                    @if($objeto->precio_venta) cursor-not-allowed @endif"
                    @if($objeto->precio_venta) title="No se puede tirar un objeto en venta" @endif
             />
 
             @if($objeto->precio_venta)
-              <div class="absolute -top-1 left-1/2 -translate-x-1/2 sm:translate-x-0 sm:left-auto sm:top-1 sm:right-1 bg-yellow-500 text-black text-[7px] sm:text-[8px] font-bold px-1 rounded z-10 whitespace-nowrap">
+              <div class="absolute top-[38%] inset-x-0 z-10 bg-yellow-500 border-y border-black text-black text-center text-[9px] font-extrabold uppercase pointer-events-none">
                 En venta
               </div>
             @endif
 
-            <div class="flex flex-col items-center justify-center w-full h-full sm:h-auto @if($objeto->precio_venta) opacity-60 @endif"
+            <div class="@if($objeto->precio_venta) opacity-60 @endif"
                  wire:click="mostrarOpciones({{ $objeto->id }})">
-              <img src="{{ asset('storage/posts/' . $objeto->imagen) }}" alt="{{ $objeto->nombre }}"
-                  class="w-full h-full sm:w-12 sm:h-12 object-cover rounded-full sm:rounded hover:scale-110 transition duration-150" />
+              <x-marco-parte marco :tipo="$objeto->tipo" :forja="$objeto->forja" :nivel="$objeto->nivel" class="w-full aspect-square">
+            <img src="{{ asset('storage/posts/' . $objeto->imagen) }}" alt="{{ $objeto->nombre }}"
+                  class="w-full h-full object-cover rounded-full sm:rounded" />
+            </x-marco-parte>
 
-              <p class="hidden sm:block text-white text-[9px] font-semibold truncate w-full text-center px-1 mt-0.5">{{ $objeto->nombre }}</p>
-              <p class="hidden sm:block {{ $textoParte }} text-[8px] leading-none uppercase">{{ $objeto->tipo }}</p>
+              <p class="hidden sm:block mt-2 text-white text-[10px] font-semibold truncate text-center">{{ $objeto->nombre }}</p>
+              <p class="mt-1.5 sm:mt-0 text-[10px] leading-tight text-center font-bold text-yellow-300">
+                <span class="hidden sm:inline text-[9px] uppercase {{ $textoParte }}">{{ $objeto->tipo === 'entrenamiento' && $objeto->forja > 0 ? 'Entren.' : $objeto->tipo }}</span>
+                {{ $objeto->forja > 0 ? '+' . $objeto->forja : '' }}
+              </p>
             </div>
           </div>
         @endforeach
 
         {{-- Pociones ocupando slots --}}
         @foreach($pocionesEnInventario as $pocion)
-          <div class="relative rounded-full sm:rounded-md border-[3px] sm:border-2 border-pink-500 sm:border-black bg-gradient-to-b from-[#34405a] to-[#10151d] shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_6px_rgba(0,0,0,0.6)] w-full aspect-square sm:w-[100px] sm:h-[100px] sm:aspect-auto flex flex-col items-center justify-center p-1 select-none cursor-pointer hover:brightness-125 hover:ring-2 hover:ring-indigo-400 transition"
+          <div class="relative w-full select-none cursor-pointer hover:brightness-125"
                wire:key="slot-pocion-{{ $pocion->id }}"
                title="{{ $pocion->nombre }} — {{ $pocion->descripcion }}">
 
@@ -811,35 +543,32 @@
                    wire:key="checkbox-{{ $pocion->id }}"
                    wire:change="$refresh"
                    @if($pocion->precio_venta) disabled @endif
-                   class="absolute bottom-0 left-0 sm:bottom-auto sm:top-1 sm:left-1 w-3.5 h-3.5 z-10 text-indigo-600 bg-gray-700 border-gray-300 rounded focus:ring-indigo-500
+                   class="absolute -top-1 -right-1 w-4 h-4 z-10 text-indigo-600 bg-gray-700 border-gray-300 rounded focus:ring-indigo-500
                    @if($pocion->precio_venta) cursor-not-allowed @endif"
                    @if($pocion->precio_venta) title="No se puede tirar una poción en venta" @endif
             />
 
             @if($pocion->precio_venta)
-              <div class="absolute -top-1 left-1/2 -translate-x-1/2 sm:translate-x-0 sm:left-auto sm:top-1 sm:right-1 bg-yellow-500 text-black text-[7px] sm:text-[8px] font-bold px-1 rounded z-10 whitespace-nowrap">
+              <div class="absolute top-[38%] inset-x-0 z-10 bg-yellow-500 border-y border-black text-black text-center text-[9px] font-extrabold uppercase pointer-events-none">
                 En venta
               </div>
             @endif
 
-            <div class="flex flex-col items-center justify-center w-full h-full sm:h-auto @if($pocion->precio_venta) opacity-60 @endif"
+            <div class="@if($pocion->precio_venta) opacity-60 @endif"
                  wire:click="abrirModalEquiparPocion({{ $pocion->id }})">
-              <img src="{{ asset('images/' . $pocion->imagen) }}" alt="{{ $pocion->nombre }}"
-                  class="w-4/5 h-4/5 sm:w-12 sm:h-12 object-contain hover:scale-110 transition duration-150" />
+              <x-marco-parte marco tipo="pocion" class="w-full aspect-square">
+                <img src="{{ asset('images/' . $pocion->imagen) }}" alt="{{ $pocion->nombre }}" loading="lazy">
+              </x-marco-parte>
 
-              <p class="hidden sm:block text-white text-[9px] font-semibold truncate w-full text-center px-1 mt-0.5">{{ $pocion->nombre }}</p>
-              <p class="absolute -bottom-1 right-0 sm:static px-1 rounded sm:px-0 bg-black/80 sm:bg-transparent text-pink-400 text-[8px] leading-none">
-                {{ $this->obtenerStat($pocion, 'usos_restantes') }}/{{ $this->obtenerStat($pocion, 'usos_totales') }}
-              </p>
+              <p class="hidden sm:block mt-2 text-white text-[10px] font-semibold truncate text-center">{{ $pocion->nombre }}</p>
+              <p class="mt-1.5 sm:mt-0 text-[10px] leading-tight text-center font-bold text-teal-300">{{ $this->obtenerStat($pocion, 'usos_restantes') }}/{{ $this->obtenerStat($pocion, 'usos_totales') }}</p>
             </div>
           </div>
         @endforeach
 
         {{-- Espacios vacíos --}}
         @for($i = 0; $i < $espaciosDisponibles; $i++)
-          <div class="rounded-full sm:rounded-md border-[3px] sm:border-2 border-black bg-[#0a0e14] shadow-[inset_0_3px_6px_rgba(0,0,0,0.9),inset_0_-1px_0_rgba(255,255,255,0.08)] flex items-center justify-center text-gray-700 sm:text-gray-600 text-2xl sm:text-3xl w-full aspect-square sm:w-[100px] sm:h-[100px] sm:aspect-auto select-none">
-            +
-          </div>
+          <div class="ranura-vacia">+</div>
         @endfor
       </div>
 
@@ -847,7 +576,7 @@
     @if (auth()->user()?->isAdmin())
     <div class="mt-4 max-w-xs mx-auto">
       <button wire:click="guardarObjetoEjemplo"
-        class="w-full px-4 py-2 rounded border border-black bg-gradient-to-b from-indigo-500 to-indigo-800 text-white text-sm font-bold shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_6px_rgba(0,0,0,0.6)] hover:brightness-125 active:translate-y-[3px] active:shadow-[inset_1px_1px_0_rgba(255,255,255,0.2),inset_-1px_-1px_0_rgba(0,0,0,0.6)] transition-all duration-100">
+        class="boton-metal boton-azul w-full">
         Guardar nuevo objeto
       </button>
     </div>
@@ -855,19 +584,16 @@
     @if ($modalAgregarParteAbierto)
     @php $setElegido = $parteSetId ? $setsAdmin->firstWhere('id', (int) $parteSetId) : null; @endphp
     <div class="fixed inset-0 bg-black/80 flex items-center justify-center z-50 px-2" wire:click="cerrarModalAgregarParte">
-      <div class="relative w-full max-w-sm p-5 rounded-xl border border-black text-white bg-gradient-to-b from-[#1c2533] to-[#0a0e14]
-                  shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_6px_0_#000,0_12px_24px_rgba(0,0,0,0.8)]" wire:click.stop>
+      <div class="panel-metal w-full max-w-sm p-5 text-white" wire:click.stop>
         <button wire:click="cerrarModalAgregarParte"
-                class="absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-md border border-black text-white font-bold
-                       bg-gradient-to-b from-red-500 to-red-800 shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),0_2px_0_#000]
-                       hover:brightness-125 active:translate-y-[2px] active:shadow-none transition-all">&times;</button>
+                class="metal-boton absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-md text-white font-bold bg-gradient-to-b from-red-500 to-red-800">&times;</button>
 
         <h3 class="text-lg font-bold text-center text-yellow-400 mb-1 [text-shadow:0_2px_0_#000]">Agregar partes (admin)</h3>
         <p class="text-xs text-center text-gray-400 mb-4">Para probar sets: se agregan a tu inventario como si te hubieran caído.</p>
 
         <label class="block text-sm font-semibold mb-1">Set</label>
         <select wire:model.live="parteSetId"
-                class="w-full p-2 mb-3 rounded-lg border border-black bg-black/50 text-white shadow-[inset_0_2px_6px_rgba(0,0,0,0.9)] focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                class="metal-campo w-full p-2 mb-3 rounded-lg text-white text-sm">
           <option value="">Elegí un set…</option>
           @php
             $esEspecialAdmin = fn ($s) => in_array((int) $s->es_enemigo, [\App\Models\Post::ENEMIGO_ESPECIAL, \App\Models\Post::RIVAL_MISION], true);
@@ -888,7 +614,7 @@
         </select>
 
         @if ($setElegido)
-        <div class="flex items-center gap-3 mb-3 p-2 rounded-lg border border-black bg-gradient-to-b from-[#2a3240] to-[#10141b] shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),0_3px_0_#000]">
+        <div class="metal-caja flex items-center gap-3 mb-3 p-2 rounded-lg">
           <img src="{{ asset('storage/' . $setElegido->imagen) }}" alt="" class="w-12 h-12 rounded-md object-cover border border-black">
           <div class="text-sm">
             <p class="font-bold">{{ $setElegido->titulo }}</p>
@@ -913,9 +639,7 @@
         </label>
 
         <button wire:click="agregarParteAdmin" @disabled(! $parteSetId)
-                class="w-full py-2 rounded-lg border border-black text-white font-bold bg-gradient-to-b from-emerald-500 to-emerald-800
-                       shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-none transition-all
-                       disabled:opacity-40 disabled:cursor-not-allowed">
+                class="boton-metal boton-verde w-full">
           Agregar al inventario
         </button>
       </div>
@@ -931,15 +655,13 @@
       <div class="my-auto flex flex-col items-center w-full max-w-[220px] text-white">
 
         {{-- CARD 1: info del objeto --}}
-        <div class="bg-gradient-to-b from-[#232c3a] to-[#0c0f14] shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000] border-2 border-black rounded-xl p-3 w-full relative">
+        <div class="panel-metal marco-{{ $objetoSeleccionado->tipo }} {{ \App\Support\Herreria::brillo((int) $objetoSeleccionado->forja) }} p-3 w-full">
           <button wire:click="cerrarModal"
             class="absolute top-1 right-2 text-gray-400 hover:text-white text-2xl leading-none transition">&times;</button>
           {{-- Compartir en el chat (esquina de la tarjeta) --}}
           <button type="button" wire:click="compartirEnChat({{ $objetoSeleccionado->id }})" wire:loading.attr="disabled" wire:target="compartirEnChat"
             title="Compartir en el chat" aria-label="Compartir en el chat"
-            class="absolute -top-3 -left-3 z-20 w-9 h-9 flex items-center justify-center rounded-full border-2 border-black text-white text-sm
-                   bg-gradient-to-b from-red-700 to-red-950 shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_8px_rgba(0,0,0,0.7)]
-                   hover:brightness-125 active:translate-y-[2px] active:shadow-none transition-all disabled:opacity-50">
+            class="metal-boton absolute -top-3 -left-3 z-20 w-9 h-9 flex items-center justify-center rounded-full text-white text-sm bg-gradient-to-b from-red-700 to-red-950 disabled:opacity-50">
             <i class="fa-solid fa-share-nodes"></i>
           </button>
 
@@ -947,12 +669,14 @@
           <p class="text-sm font-bold text-white mb-0.5 px-4 truncate max-w-full">{{ $objetoSeleccionado->nombre }}</p>
           {{-- Qué es (Equipo, Entrenamiento, Accesorio, Joya...) con el color de su lugar, y la imagen con ese borde --}}
           @php
-            [$bordeSel, $textoSel] = ['equipo' => ['border-indigo-500', 'text-indigo-300'], 'entrenamiento' => ['border-green-500', 'text-green-300'], 'accesorio' => ['border-pink-500', 'text-pink-300'], 'joya' => ['border-amber-400', 'text-amber-300'], 'cofre' => ['border-yellow-600', 'text-yellow-300']][$objetoSeleccionado->tipo] ?? ['border-gray-700', 'text-gray-300'];
+            [$bordeSel, $textoSel] = ['equipo' => ['border-indigo-500', 'text-indigo-300'], 'entrenamiento' => ['border-yellow-400', 'text-yellow-300'], 'accesorio' => ['border-pink-500', 'text-pink-300'], 'joya' => ['border-orange-500', 'text-orange-300'], 'cofre' => ['border-yellow-600', 'text-yellow-300']][$objetoSeleccionado->tipo] ?? ['border-gray-700', 'text-gray-300'];
           @endphp
           <p class="text-[11px] font-bold uppercase mb-2 {{ $textoSel }}">{{ ucfirst($objetoSeleccionado->tipo) }}</p>
 
-          <img src="{{ asset('storage/posts/' . $objetoSeleccionado->imagen) }}" alt="{{ $objetoSeleccionado->nombre }}"
-            class="w-20 h-20 {{ in_array($objetoSeleccionado->tipo, ['equipo', 'entrenamiento', 'accesorio'], true) ? 'object-cover' : 'object-contain' }} rounded-lg mb-2 bg-black/50 border-2 {{ $bordeSel }} shadow-[inset_0_0_0_1px_rgba(0,0,0,0.6),0_3px_0_#000]" />
+          <x-marco-parte marco vitrina :tipo="$objetoSeleccionado->tipo" :forja="$objetoSeleccionado->forja" :nivel="$objetoSeleccionado->nivel" class="w-24 h-24 mt-1 mb-4">
+            <img src="{{ asset('storage/posts/' . $objetoSeleccionado->imagen) }}" alt="{{ $objetoSeleccionado->nombre }}"
+            class="w-20 h-20 {{ in_array($objetoSeleccionado->tipo, ['equipo', 'entrenamiento', 'accesorio'], true) ? 'object-cover' : 'object-contain' }} rounded-lg bg-black/50 border-2 {{ $bordeSel }} shadow-[inset_0_0_0_1px_rgba(0,0,0,0.6),0_3px_0_#000]" />
+            </x-marco-parte>
 
           <div class="w-full">
 
@@ -984,44 +708,22 @@
           }
           @endphp
 
-          <div class="grid grid-cols-2 gap-x-2 gap-y-1.5">
-            @if(count($statsModal) > 0)
-            @foreach($statsModal as $stat => $valor)
-            @if($valor > 0)
-            <p class="text-green-400 text-xs font-semibold px-1 py-0.5 rounded border border-black bg-gradient-to-b from-[#2f5470] to-[#0a1a26] shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_2px_2px_rgba(0,0,0,0.6)]">{{ strtoupper(substr($stat, 0, 3)) }} +{{ $valor }}</p>
-            @endif
-            @endforeach
-            @elseif ($objetoSeleccionado->tipo === 'cofre')
-            <p class="text-amber-200 text-xs col-span-2">{{ $objetoSeleccionado->descripcion }}</p>
-            @else
-            <p class="text-gray-500 text-xs italic col-span-2">Sin stats disponibles</p>
-            @endif
-          </div>
+          <x-forja-parte :objeto="$objetoSeleccionado" class="mb-2" />
 
-          {{-- Requisitos para equipar: nivel + stat de la parte (verde si cumple, rojo si no) --}}
-          @php
-          $reqModal = match ($objetoSeleccionado->tipo) {
-            'equipo' => $objetoSeleccionado->requisitos_equipo,
-            'entrenamiento' => $objetoSeleccionado->requisitos_entrenamiento,
-            'accesorio' => $objetoSeleccionado->requisitos_accesorio,
-            default => null,
-          };
-          $reqModal = is_string($reqModal) ? (json_decode($reqModal, true) ?: []) : ($reqModal ?? []);
-          $statsPj = is_array($personaje->stats) ? $personaje->stats : (json_decode($personaje->stats ?? '[]', true) ?: []);
-          @endphp
+          @if ($objetoSeleccionado->tipo === 'cofre')
+          <p class="text-amber-200 text-xs">{{ $objetoSeleccionado->descripcion }}</p>
+          @else
+          <p class="panel-dato mx-auto w-fit">Poder +{{ \App\Support\PoderBatalla::total($statsModal) }}</p>
+          @endif
+
+          {{-- Requisito para equipar: el nivel (verde si cumple, rojo si no) --}}
           @if (in_array($objetoSeleccionado->tipo, ['equipo', 'entrenamiento', 'accesorio', 'joya']))
           <div class="mt-2 pt-2 border-t border-white/10 text-xs">
-            <p class="text-gray-400 font-semibold mb-1">Requiere:</p>
-            <div class="flex flex-wrap gap-1.5">
+            <p class="text-gray-400 font-semibold mb-1 text-center">Requiere:</p>
+            <div class="flex flex-wrap justify-center gap-1.5">
               <span class="px-1.5 py-0.5 rounded border border-black font-bold {{ $personaje->nivel >= ($objetoSeleccionado->nivel ?? 1) ? 'text-green-400' : 'text-red-400' }} bg-black/40">
                 Nivel {{ $objetoSeleccionado->nivel ?? 1 }}
               </span>
-              @foreach ($reqModal as $stat => $valor)
-              <span class="px-1.5 py-0.5 rounded border border-black font-bold {{ ($statsPj[$stat] ?? 0) >= $valor ? 'text-green-400' : 'text-red-400' }} bg-black/40"
-                    title="Tenés {{ $statsPj[$stat] ?? 0 }}">
-                {{ strtoupper(substr($stat, 0, 3)) }} {{ $valor }}
-              </span>
-              @endforeach
             </div>
           </div>
           @endif
@@ -1040,11 +742,11 @@
         </div>
 
         {{-- CARD 2: menú de acciones (separado) --}}
-        <div class="flex flex-col w-[85%] mt-2 rounded-lg overflow-hidden border border-black shadow-[0_4px_0_#000,0_6px_10px_rgba(0,0,0,0.7)]">
+        <div class="flex flex-col gap-2 w-[88%] mt-4">
 
           @if(!$objetoSeleccionado->precio_venta && $objetoSeleccionado->tipo === 'cofre')
           <button wire:click="abrirCofre({{ $objetoSeleccionado->id }})" wire:loading.attr="disabled"
-            class="w-full py-1.5 bg-gradient-to-b from-amber-500 to-amber-800 hover:brightness-125 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),inset_0_-2px_0_rgba(0,0,0,0.6)] active:translate-y-px font-bold text-sm text-white transition [text-shadow:1px_1px_2px_rgba(0,0,0,0.9)]">
+            class="boton-metal w-full boton-oro">
              @php $costoCofre = \App\Support\RecompensasTorre::costoCofre($objetoSeleccionado); @endphp
              🎁 Abrir cofre ({{ $costoCofre > 0 ? number_format($costoCofre, 0, ',', '.') . ' oro' : 'gratis' }})
           </button>
@@ -1052,46 +754,46 @@
 
           @if(!$objetoSeleccionado->precio_venta && $objetoSeleccionado->tipo !== 'cofre')
           <button wire:click="equiparObjeto({{ $objetoSeleccionado->id }})"
-            class="w-full py-1.5 bg-gradient-to-b from-[#2a3240] to-[#0c0f14] hover:brightness-125 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),inset_0_-2px_0_rgba(0,0,0,0.6)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.8)] active:translate-y-px hover:ring-2 hover:ring-inset hover:ring-yellow-400 font-bold text-sm text-white transition [text-shadow:1px_1px_2px_rgba(0,0,0,0.9)]">
+            class="boton-metal boton-verde w-full">
              Equipar
           </button>
 
           <button wire:click="guardarEnClan({{ $objetoSeleccionado->id }})"
-            class="w-full py-1.5 bg-gradient-to-b from-[#2a3240] to-[#0c0f14] hover:brightness-125 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),inset_0_-2px_0_rgba(0,0,0,0.6)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.8)] active:translate-y-px hover:ring-2 hover:ring-inset hover:ring-yellow-400 font-bold text-sm text-white transition border-t border-black [text-shadow:1px_1px_2px_rgba(0,0,0,0.9)]">
+            class="boton-metal w-full">
              Guardar en Clan
           </button>
           @endif
 
           @if($objetoSeleccionado->precio_venta)
-          <div class="p-1.5 bg-[#0c0f14] space-y-1 border-t border-black">
+          <div class="space-y-1">
             <label for="nuevoPrecio" class="text-yellow-400 text-center font-semibold text-[10px] block">Modificar Precio de Venta:</label>
             <input id="nuevoPrecio" type="number" min="1" step="1" wire:model.defer="nuevoPrecioVenta"
-              placeholder="Nuevo precio" class="text-black rounded px-2 py-0.5 w-full text-center text-xs" />
+              placeholder="Nuevo precio" class="campo-metal w-full text-center" />
           </div>
           <button wire:click="actualizarPrecioVenta({{ $objetoSeleccionado->id }})"
-            class="w-full py-1.5 bg-gradient-to-b from-[#2a3240] to-[#0c0f14] hover:brightness-125 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),inset_0_-2px_0_rgba(0,0,0,0.6)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.8)] active:translate-y-px hover:ring-2 hover:ring-inset hover:ring-yellow-400 font-bold text-sm text-white transition border-t border-black [text-shadow:1px_1px_2px_rgba(0,0,0,0.9)]">
+            class="boton-metal w-full">
              Actualizar Precio
           </button>
 
           <button wire:click="quitarVentaObjeto({{ $objetoSeleccionado->id }})"
-            class="w-full py-1.5 bg-gradient-to-b from-[#2a3240] to-[#0c0f14] hover:brightness-125 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),inset_0_-2px_0_rgba(0,0,0,0.6)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.8)] active:translate-y-px hover:ring-2 hover:ring-inset hover:ring-yellow-400 font-bold text-sm text-white transition border-t border-black [text-shadow:1px_1px_2px_rgba(0,0,0,0.9)]">
+            class="boton-metal w-full">
              Quitar de la venta
           </button>
           @else
-          <div class="p-1.5 bg-[#0c0f14] space-y-1 border-t border-black">
+          <div class="space-y-1">
             <input type="number" min="1" step="1" wire:model="precioVenta" placeholder="Precio de venta"
-              class="text-black rounded px-2 py-0.5 w-full text-center text-xs" />
+              class="campo-metal w-full text-center" />
             <p class="text-gray-300 text-[10px] text-center">Precio actual: {{ $precioVenta }}</p>
           </div>
           <button wire:click="venderObjeto({{ $objetoSeleccionado->id }})"
-            class="w-full py-1.5 bg-gradient-to-b from-yellow-500 to-yellow-700 hover:brightness-110 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),inset_0_-2px_0_rgba(0,0,0,0.6)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.8)] active:translate-y-px hover:ring-2 hover:ring-inset hover:ring-yellow-300 font-bold text-sm text-white transition border-t border-black [text-shadow:1px_1px_2px_rgba(0,0,0,0.9)]">
+            class="boton-metal w-full boton-oro">
              Vender
           </button>
           @endif
 
           @if(!$objetoSeleccionado->precio_venta)
           <button wire:click="tirarObjetoDesdeModal({{ $objetoSeleccionado->id }})"
-            class="w-full py-1.5 bg-gradient-to-b from-[#2a3240] to-[#0c0f14] hover:brightness-125 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),inset_0_-2px_0_rgba(0,0,0,0.6)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.8)] active:translate-y-px hover:ring-2 hover:ring-inset hover:ring-yellow-400 font-bold text-sm text-white transition border-t border-black [text-shadow:1px_1px_2px_rgba(0,0,0,0.9)]">
+            class="boton-metal boton-rojo w-full">
              Tirar
           </button>
           @endif
@@ -1121,7 +823,7 @@
     @if($modalGuardarOroAbierto)
     <div class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 p-3"
       wire:click.self="cerrarModalGuardarOro">
-      <div class="bg-gray-900 p-4 rounded-xl shadow-lg max-w-xs w-full text-white">
+      <div class="panel-metal p-4 max-w-xs w-full text-white">
         <h3 class="text-xl font-bold mb-3 text-yellow-300 text-center">💰 Gestión de Oro</h3>
 
         <div class="mb-3 text-sm">
@@ -1129,9 +831,9 @@
               '.') }}</span></p>
           <input type="number" min="1" max="{{ $personaje->oro }}" wire:model="oroAGuardar"
             placeholder="Cantidad a guardar"
-            class="w-full p-2 rounded bg-gray-800 border border-gray-600 text-white text-sm" />
+            class="campo-metal w-full" />
           <button wire:click="guardarOro"
-            class="mt-2 bg-yellow-600 hover:bg-yellow-500 text-white px-4 py-1.5 rounded w-full font-bold text-sm">Guardar
+            class="boton-metal boton-oro mt-2 w-full">Guardar
             Oro</button>
         </div>
 
@@ -1139,15 +841,15 @@
           <p class="mb-1">Oro guardado: <span class="font-bold text-yellow-500">{{
               number_format($personaje->oro_guardado, 0, ',', '.') }}</span></p>
           <input type="number" min="1" max="{{ $personaje->oro_guardado }}" wire:model="oroARetirar"
-            placeholder="Cantidad a retirar" class="w-full p-2 rounded bg-gray-800 border border-gray-600 text-white" />
+            placeholder="Cantidad a retirar" class="campo-metal w-full" />
           <button wire:click="retirarOro"
-            class="mt-2 bg-green-600 hover:bg-green-500 text-white px-4 py-1.5 rounded w-full font-bold text-sm">Retirar
+            class="boton-metal boton-verde mt-2 w-full">Retirar
             Oro</button>
         </div>
 
         <div class="flex justify-end mt-3">
           <button wire:click="cerrarModalGuardarOro"
-            class="px-4 py-1.5 bg-gray-700 rounded hover:bg-gray-600 text-sm">Cerrar</button>
+            class="boton-metal">Cerrar</button>
         </div>
       </div>
     </div>
@@ -1158,12 +860,12 @@
     {{-- Modal tirar objeto --}}
     @if($modalTirarObjetosAbierto)
     <div class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 p-3" wire:click.self="cerrarModalTirarObjetos">
-      <div class="bg-gradient-to-b from-[#1c2533] to-[#0a0e14] border border-black shadow-[inset_1px_1px_0_rgba(255,255,255,0.25),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000,0_6px_10px_rgba(0,0,0,0.6)] p-4 rounded-lg max-w-sm w-full text-white relative">
+      <div class="panel-metal p-4 max-w-sm w-full text-white">
         <button wire:click="cerrarModalTirarObjetos" aria-label="Cerrar"
-          class="absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-full border-2 border-black bg-gradient-to-b from-red-600 to-red-900 text-white text-sm font-bold shadow-[0_2px_0_#000] hover:brightness-125 active:translate-y-[2px] active:shadow-none transition-all duration-100">&times;</button>
+          class="metal-boton absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-full bg-gradient-to-b from-red-600 to-red-900 text-white text-sm font-bold">&times;</button>
 
         <h3 class="text-lg font-bold mb-3 text-yellow-400 text-center [text-shadow:1px_1px_2px_rgba(0,0,0,0.9)]">
-          🗑️ Confirmar tirar
+          ❌ Confirmar tirar
           @if($objetoParaTirarId)
           este objeto
           @else
@@ -1183,9 +885,11 @@
         @endphp
 
         <div class="mb-3 text-center">
-          <div class="mx-auto w-32 h-32 mb-3 p-1.5 rounded-md border-2 border-black bg-gradient-to-b from-[#34405a] to-[#10151d] shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_6px_rgba(0,0,0,0.6)]">
-            <img src="{{ asset('storage/posts/' . $objetoSeleccionado->imagen) }}" alt="{{ $objetoSeleccionado->nombre }}"
+          <div class="mx-auto w-28 h-28 mt-2 mb-5">
+            <x-marco-parte marco :tipo="$objetoSeleccionado->tipo" :forja="$objetoSeleccionado->forja" :nivel="$objetoSeleccionado->nivel" class="w-full h-full">
+                <img src="{{ asset('storage/posts/' . $objetoSeleccionado->imagen) }}" alt="{{ $objetoSeleccionado->nombre }}"
               class="w-full h-full object-cover rounded" />
+            </x-marco-parte>
           </div>
 
           <h4 class="text-lg font-semibold text-indigo-300 mb-2 truncate">{{ $objetoSeleccionado->nombre }}</h4>
@@ -1212,9 +916,9 @@
 
         <div class="flex justify-center gap-3 mt-4">
           <button wire:click="cerrarModalTirarObjetos"
-            class="flex-1 py-1.5 rounded border border-black bg-gradient-to-b from-[#4b5563] to-[#1f2937] text-white text-sm font-bold shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-[inset_1px_1px_0_rgba(255,255,255,0.2),inset_-1px_-1px_0_rgba(0,0,0,0.6)] transition-all duration-100">Cancelar</button>
+            class="boton-metal flex-1">Cancelar</button>
           <button wire:click="confirmarTirarObjeto" wire:loading.attr="disabled"
-            class="flex-1 py-1.5 rounded border border-black bg-gradient-to-b from-red-500 to-red-800 text-white text-sm font-bold shadow-[inset_1px_1px_0_rgba(255,255,255,0.3),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000] hover:brightness-125 active:translate-y-[3px] active:shadow-[inset_1px_1px_0_rgba(255,255,255,0.2),inset_-1px_-1px_0_rgba(0,0,0,0.6)] transition-all duration-100 disabled:opacity-50">Tirar</button>
+            class="boton-metal flex-1 boton-rojo">Tirar</button>
         </div>
       </div>
     </div>
@@ -1227,15 +931,13 @@
       <div class="flex flex-col items-center w-full max-w-[290px] text-white">
 
       {{-- CARD 1: info del objeto --}}
-      <div class="bg-gradient-to-b from-[#232c3a] to-[#0c0f14] shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_4px_0_#000] p-4 rounded-xl w-full relative border-2 border-black">
+      <div class="panel-metal marco-{{ $objetoADesequipar->tipo }} {{ \App\Support\Herreria::brillo((int) $objetoADesequipar->forja) }} p-4 w-full">
         <button wire:click="cerrarModalDesequipar"
           class="absolute top-2 right-2 text-gray-400 hover:text-white text-2xl leading-none">&times;</button>
         {{-- Compartir en el chat (esquina de la tarjeta) --}}
         <button type="button" wire:click="compartirEnChat({{ $objetoADesequipar->id }})" wire:loading.attr="disabled" wire:target="compartirEnChat"
           title="Compartir en el chat" aria-label="Compartir en el chat"
-          class="absolute -top-3 -left-3 z-20 w-9 h-9 flex items-center justify-center rounded-full border-2 border-black text-white text-sm
-                 bg-gradient-to-b from-red-700 to-red-950 shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_8px_rgba(0,0,0,0.7)]
-                 hover:brightness-125 active:translate-y-[2px] active:shadow-none transition-all disabled:opacity-50">
+          class="metal-boton absolute -top-3 -left-3 z-20 w-9 h-9 flex items-center justify-center rounded-full text-white text-sm bg-gradient-to-b from-red-700 to-red-950 disabled:opacity-50">
           <i class="fa-solid fa-share-nodes"></i>
         </button>
 
@@ -1243,58 +945,43 @@
 
         @php
           // Misma tarjeta que la de las partes guardadas: borde del color de la parte, tipo de daño, stats 3D y requisitos
-          [$bordeDeseq, $textoDeseq] = ['equipo' => ['border-indigo-500', 'text-indigo-300'], 'entrenamiento' => ['border-green-500', 'text-green-300'], 'accesorio' => ['border-pink-500', 'text-pink-300'], 'joya' => ['border-amber-400', 'text-amber-300']][$objetoADesequipar->tipo] ?? ['border-gray-700', 'text-gray-300'];
+          [$bordeDeseq, $textoDeseq] = ['equipo' => ['border-indigo-500', 'text-indigo-300'], 'entrenamiento' => ['border-yellow-400', 'text-yellow-300'], 'accesorio' => ['border-pink-500', 'text-pink-300'], 'joya' => ['border-orange-500', 'text-orange-300']][$objetoADesequipar->tipo] ?? ['border-gray-700', 'text-gray-300'];
           $abreviaturas = ['fuerza' => 'FUE', 'ataque' => 'ATA', 'velocidad' => 'VEL', 'resistencia' => 'RES', 'defensa' => 'DEF', 'energia' => 'ENE'];
           $stats = is_array($objetoADesequipar->stats) ? $objetoADesequipar->stats : (json_decode($objetoADesequipar->stats, true) ?? []);
-          $requisitos = match ($objetoADesequipar->tipo) {
-            'equipo' => $objetoADesequipar->requisitos_equipo,
-            'entrenamiento' => $objetoADesequipar->requisitos_entrenamiento,
-            'accesorio' => $objetoADesequipar->requisitos_accesorio,
-            default => [],
-          };
-          $requisitos = is_string($requisitos) ? (json_decode($requisitos, true) ?: []) : ($requisitos ?? []);
-          $statsPjDeseq = is_array($personaje->stats) ? $personaje->stats : (json_decode($personaje->stats ?? '[]', true) ?: []);
           $tipoDanioDeseq = $objetoADesequipar->post->tipo ?? null;
         @endphp
 
         <p class="text-[11px] font-bold uppercase text-center -mt-2 mb-2 {{ $textoDeseq }}">{{ ucfirst($objetoADesequipar->tipo) }}</p>
 
         @if($objetoADesequipar->imagen)
-        <img src="{{ asset('storage/posts/' . $objetoADesequipar->imagen) }}" alt="{{ $objetoADesequipar->nombre }}"
-          class="w-20 h-20 mx-auto {{ $objetoADesequipar->tipo === 'joya' ? 'object-contain' : 'object-cover' }} rounded-lg mb-2 bg-black/50 border-2 {{ $bordeDeseq }} shadow-[inset_0_0_0_1px_rgba(0,0,0,0.6),0_3px_0_#000]" />
+        <x-marco-parte marco vitrina :tipo="$objetoADesequipar->tipo" :forja="$objetoADesequipar->forja" :nivel="$objetoADesequipar->nivel" class="w-24 h-24 mx-auto mt-1 mb-4">
+            <img src="{{ asset('storage/posts/' . $objetoADesequipar->imagen) }}" alt="{{ $objetoADesequipar->nombre }}"
+          class="w-20 h-20 {{ $objetoADesequipar->tipo === 'joya' ? 'object-contain' : 'object-cover' }} rounded-lg bg-black/50 border-2 {{ $bordeDeseq }} shadow-[inset_0_0_0_1px_rgba(0,0,0,0.6),0_3px_0_#000]" />
+            </x-marco-parte>
         @endif
 
         @if (in_array(strtolower((string) $tipoDanioDeseq), ['fisico', 'elemental', 'hibrido'], true))
         <div class="mb-2 flex justify-center"><x-icono-tipo :tipo="$tipoDanioDeseq" tam="w-8 h-8" /></div>
         @endif
 
-        <div class="grid grid-cols-2 gap-x-2 gap-y-1.5">
-          @forelse (array_filter($stats, fn ($v) => is_numeric($v) && $v > 0) as $stat => $valor)
-          <p class="text-green-400 text-xs font-semibold text-center px-1 py-0.5 rounded border border-black bg-gradient-to-b from-[#2f5470] to-[#0a1a26] shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(0,0,0,0.6),0_2px_2px_rgba(0,0,0,0.6)]">{{ $abreviaturas[strtolower($stat)] ?? strtoupper(substr($stat, 0, 3)) }} +{{ $valor }}</p>
-          @empty
-          <p class="text-gray-500 italic text-xs col-span-2 text-center">Sin stats</p>
-          @endforelse
-        </div>
+        <x-forja-parte :objeto="$objetoADesequipar" class="mb-2" />
+        <p class="panel-dato mx-auto w-fit">Poder +{{ \App\Support\PoderBatalla::total($stats) }}</p>
 
-        {{-- Requisitos: nivel + stat de la parte (verde si cumple, rojo si no) --}}
+        {{-- Requisito: el nivel (verde si cumple, rojo si no) --}}
         <div class="mt-2 pt-2 border-t border-white/10 text-xs">
-          <p class="text-gray-400 font-semibold mb-1">Requiere:</p>
-          <div class="flex flex-wrap gap-1.5">
+          <p class="text-gray-400 font-semibold mb-1 text-center">Requiere:</p>
+          <div class="flex flex-wrap justify-center gap-1.5">
             <span class="px-1.5 py-0.5 rounded border border-black font-bold {{ $personaje->nivel >= ($objetoADesequipar->nivel ?? 1) ? 'text-green-400' : 'text-red-400' }} bg-black/40">Nivel {{ $objetoADesequipar->nivel ?? 1 }}</span>
-            @foreach ($requisitos as $stat => $valor)
-            <span class="px-1.5 py-0.5 rounded border border-black font-bold {{ ($statsPjDeseq[$stat] ?? 0) >= $valor ? 'text-green-400' : 'text-red-400' }} bg-black/40"
-                  title="Tenés {{ $statsPjDeseq[$stat] ?? 0 }}">{{ $abreviaturas[strtolower($stat)] ?? strtoupper(substr($stat, 0, 3)) }} {{ $valor }}</span>
-            @endforeach
           </div>
         </div>
       </div>
 
       {{-- CARD 2: menú de acciones (separado) --}}
-      <div class="flex flex-col w-[85%] mt-2 rounded-lg overflow-hidden border-2 border-black shadow-[0_4px_0_#000,0_6px_10px_rgba(0,0,0,0.7)]">
+      <div class="flex flex-col gap-2 w-[88%] mt-4">
         <button wire:click="confirmarDesequipar"
-          class="w-full py-1.5 bg-gradient-to-b from-[#2a3240] to-[#0c0f14] hover:brightness-125 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),inset_0_-2px_0_rgba(0,0,0,0.6)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.8)] active:translate-y-px hover:ring-2 hover:ring-inset hover:ring-yellow-400 font-bold text-sm text-white transition [text-shadow:1px_1px_2px_rgba(0,0,0,0.9)]">Desequipar</button>
+          class="boton-metal boton-rojo w-full">Desequipar</button>
         <button wire:click="cerrarModalDesequipar"
-          class="w-full py-1.5 bg-gradient-to-b from-[#2a3240] to-[#0c0f14] hover:brightness-125 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),inset_0_-2px_0_rgba(0,0,0,0.6)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.8)] active:translate-y-px hover:ring-2 hover:ring-inset hover:ring-yellow-400 font-bold text-sm text-white transition border-t border-black [text-shadow:1px_1px_2px_rgba(0,0,0,0.9)]">Cancelar</button>
+          class="boton-metal w-full">Cancelar</button>
       </div>
       </div>
     </div>

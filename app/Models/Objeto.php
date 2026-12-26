@@ -36,6 +36,8 @@ class Objeto extends Model
         'requisitos_accesorio' => 'array',
         'precio_venta' => 'integer',
         'pocion' => 'boolean',
+        'forja' => 'integer',
+        'poderes_fusion' => 'array', // ids de los poderes que salieron en la fusión (ver App\Support\Herreria)
     ];
 
     // Las pociones traen 5 usos (5/5), menos las de Oro, Esmeraldas y Búsqueda (drop), que se gastan de una
@@ -57,8 +59,47 @@ class Objeto extends Model
         return $stats;
     }
 
+    // Las partes y las joyas suman Poder de Batalla: ['poder' => X] en vez de atributos sueltos
+    //  - Parte: 1 por nivel del set, más 1 por cada + de la forja
+    //  - Joya: la suma de los puntos con los que salió, más 1 por cada + de la forja
+    // Las pociones quedan con sus datos (usos, multiplicador...)
+    public function getStatsAttribute($valor): array
+    {
+        $stats = Personaje::decodificarStats($valor);
+
+        return match ($this->attributes['tipo'] ?? null) {
+            'equipo', 'entrenamiento', 'accesorio' => ['poder' => (int) ($this->attributes['nivel'] ?? 1) + (int) ($this->attributes['forja'] ?? 0)],
+            'joya'  => ['poder' => \App\Support\PoderBatalla::total($stats) + (int) ($this->attributes['forja'] ?? 0)],
+            default => $stats,
+        };
+    }
+
+    // Para equipar una parte solo se pide el nivel
+    public function getRequisitosEquipoAttribute(): array
+    {
+        return [];
+    }
+
+    public function getRequisitosEntrenamientoAttribute(): array
+    {
+        return [];
+    }
+
+    public function getRequisitosAccesorioAttribute(): array
+    {
+        return [];
+    }
+
     protected static function booted()
     {
+        // Los puntos con los que salió una joya no cambian nunca: el accesor de stats ya les suma la forja,
+        // y si se guardaran así se sumaría otra vez en cada guardado
+        static::updating(function (Objeto $objeto) {
+            if ($objeto->tipo === 'joya' && $objeto->isDirty('stats')) {
+                $objeto->attributes['stats'] = $objeto->getRawOriginal('stats');
+            }
+        });
+
         // Toda poción nueva (drop, mercado, casino, cofres, torre) sale con sus 5 usos
         static::creating(function (Objeto $objeto) {
             if ($objeto->pocion || $objeto->tipo === 'pocion') {

@@ -49,7 +49,7 @@ class ProfileController extends Controller
         $user = $request->user();
     
         // No permitir borrar al usuario con rol admin
-        if ($user->hasRole('admin')) {
+        if ($user->isAdmin()) {
             return Redirect::route('profile.edit')->with('error', 'No se puede eliminar la cuenta del administrador.');
         }
     

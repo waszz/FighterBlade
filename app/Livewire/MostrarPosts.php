@@ -21,16 +21,20 @@ class MostrarPosts extends Component
         $this->categoria = $categoria;  // Establecer la categoría desde la URL
         $this->isAdmin = auth()->user() && auth()->user()->role === 'admin';  // Verificar si el usuario es admin
     }
-    public function buscarPosts()
-{
-    // Livewire volverá a renderizar y aplicará automáticamente el filtro porque `search` ya se usa en el render()
-    $this->resetPage(); // Opcional, para volver a la página 1 al buscar
-}
+
+    // Al cambiar la búsqueda o el nivel se vuelve a la primera página
+    public function updated($propiedad)
+    {
+        if (in_array($propiedad, ['search', 'nivelSeleccionado'], true)) {
+            $this->resetPage();
+        }
+    }
 
     public function eliminarPost(Post $id)
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
         $id->delete();
+        $this->dispatch('success', ['message' => "Eliminaste a {$id->titulo}."]);
     }
 
    public function render()
@@ -47,7 +51,7 @@ class MostrarPosts extends Component
             $query->where('nivel', $this->nivelSeleccionado);
         })
         ->latest()
-        ->paginate(10);
+        ->paginate(24);
 
     return view('livewire.mostrar-posts', [
         'posts' => $posts

@@ -1,11 +1,11 @@
-<div class="flex flex-col p-2 bg-gray-900 text-white rounded-lg shadow-md h-full max-h-full">
+<div class="flex flex-col p-2 metal-panel text-white rounded-xl h-full max-h-full">
     <h2 class="text-lg font-bold mb-3 text-purple-400 text-center">🧬 Poderes</h2>
 
     <div class="flex items-center space-x-2 mb-3 max-w-md mx-auto">
         <input type="text" wire:model.live.debounce.300ms="busqueda" placeholder="Buscar poder..."
-            class="flex-grow bg-gray-800 border border-gray-600 rounded px-2 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-purple-400" />
+            class="flex-grow metal-campo rounded-lg px-2 py-2 text-xs" />
         <button wire:click="buscar"
-            class="bg-purple-500 text-gray-900 font-semibold px-3 py-1 rounded hover:bg-purple-600 transition text-sm">
+            class="metal-boton bg-gradient-to-b from-purple-500 to-purple-800 text-white font-bold px-3 py-1 rounded-lg text-sm">
             Buscar
         </button>
     </div>
@@ -18,7 +18,7 @@
         <ul class="space-y-1 text-sm">
             @foreach ($poderes as $poder)
             <li
-                class="bg-gray-800 rounded border border-gray-700 p-2 flex items-center space-x-3 hover:bg-gray-700 transition">
+                class="metal-caja rounded-lg p-2 flex items-center space-x-3 hover:brightness-125 transition">
                 <x-icono-poder :poder="$poder" tam="w-12 h-12" />
                 <div class="flex-grow">
                     <div class="font-semibold text-lg text-yellow-400">{{ $poder->nombre }}</div>

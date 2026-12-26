@@ -13,7 +13,7 @@ class ChatCompartir
 {
     const NOMBRE_PARTE = ['equipo' => 'Equipo', 'entrenamiento' => 'Entrenamiento', 'accesorio' => 'Accesorio', 'joya' => 'Joya', 'cofre' => 'Cofre'];
 
-    const ORIGEN_PELEA = ['explorar' => 'Exploración', 'pvp' => 'PvP', 'mision' => 'Misión', 'torre' => 'Torre', 'caza' => 'Caza'];
+    const ORIGEN_PELEA = ['explorar' => 'Expedición', 'pvp' => 'PvP', 'mision' => 'Misión', 'torre' => 'Torre', 'caza' => 'Caza'];
 
     public static function objeto(Personaje $personaje, Objeto $objeto): Mensaje
     {
@@ -27,6 +27,9 @@ class ChatCompartir
             'nombre'      => $objeto->nombre,
             'tipo'        => $esPocion ? 'pocion' : $objeto->tipo,
             'nivel'       => $objeto->nivel,
+            'forja'       => (int) $objeto->forja,
+            // Los poderes que le salieron en la fusión (ids)
+            'poderes'     => array_values($objeto->poderes_fusion ?? []),
             // Ruta dentro de public/ (las pociones están en images/, el resto en storage/posts/)
             'imagen'      => $objeto->imagen ? ($esPocion ? 'images/' : 'storage/posts/') . $objeto->imagen : null,
             'set'         => $set?->titulo,

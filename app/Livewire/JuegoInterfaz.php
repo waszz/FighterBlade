@@ -126,61 +126,7 @@ public function cambiarSeccion(string $nuevaSeccion)
 
 public function calcularStatsTotales()
 {
-    $statsBase = is_array($this->personaje->stats)
-        ? $this->personaje->stats
-        : json_decode($this->personaje->stats ?? '{}', true);
-
-    $statsTotales = $statsBase;
-
-    $fuentes = [
-        $this->personaje->equipo,
-        $this->personaje->entrenamiento,
-        $this->personaje->accesorio,
-        $this->personaje->joya, // joya de la Torre
-    ];
-
-    foreach ($fuentes as $fuente) {
-        if ($fuente) {
-            $statsObjeto = is_array($fuente->stats) ? $fuente->stats : json_decode($fuente->stats, true);
-            foreach ($statsObjeto ?? [] as $stat => $valor) {
-                if (!isset($statsTotales[$stat])) {
-                    $statsTotales[$stat] = 0;
-                }
-                $statsTotales[$stat] += intval($valor);
-            }
-        }
-    }
-
-    // Poción equipada
-    if ($this->personaje->objeto_consumible_id) {
-        $pocion = \App\Models\Objeto::find($this->personaje->objeto_consumible_id);
-        if ($pocion) {
-            $statsPocion = is_array($pocion->stats) ? $pocion->stats : json_decode($pocion->stats, true);
-            if (isset($statsPocion['afecta'], $statsPocion['multiplicador'])) {
-                $statAFectar = $statsPocion['afecta'];
-                $multiplicador = $statsPocion['multiplicador'];
-
-                // Recalcular valor original antes del multiplicador
-                $valorBase = $statsBase[$statAFectar] ?? 0;
-                foreach ($fuentes as $fuente) {
-                    if ($fuente) {
-                        $statsObjeto = is_array($fuente->stats) ? $fuente->stats : json_decode($fuente->stats, true);
-                        if (isset($statsObjeto[$statAFectar])) {
-                            $valorBase += intval($statsObjeto[$statAFectar]);
-                        }
-                    }
-                }
-
-                $statsTotales[$statAFectar] = intval(round($valorBase * $multiplicador));
-            }
-        }
-    }
-
-    // Poderes que suben stats: los del set con el que pelea (el completo equipado o el inicial), igual que
-    // el panel de atributos y la pelea (ver App\Support\PoderesStats)
-    $statsTotales = \App\Support\PoderesStats::aplicar($statsTotales, $this->personaje->postDeCombate()?->poderes ?? collect());
-
-    return $statsTotales;
+    return $this->personaje->statsDeCombate();
 }
 
 
@@ -198,7 +144,7 @@ public function calcularStatsTotales()
             $personaje->exploracion_duracion = 0;
             $personaje->save();
             session()->forget(['enemigo', 'combate_activo']);
-            $this->dispatch('success', ['message' => 'Cancelaste la exploración.']);
+            $this->dispatch('success', ['message' => 'Cancelaste la expedición.']);
         }
         // Recarga para que la Ciudad vuelva a mostrar el botón Explorar
         $this->dispatch('recargar-pagina');
@@ -428,28 +374,6 @@ public function cargarBuffsExperiencia()
         Cache::put("explorar_tiempo_{$this->personaje->id}", $this->tiempoRestante, now()->addSeconds($this->tiempoSeleccionado));
 
         $this->dispatchBrowserEvent('iniciar-timer', ['segundos' => $this->tiempoRestante]);
-    }
-
-    // Método para asignar un punto a un stat si hay puntos disponibles
-    public function asignar($stat)
-    {
-        if ($this->personaje->puntos_stats <= 0) {
-            return; // No hay puntos para asignar
-        }
-
-        if (!isset($this->stats[$stat])) {
-            $this->stats[$stat] = 0;
-        }
-
-        $this->stats[$stat]++;
-        $this->personaje->puntos_stats--;
-
-        // Guardar los cambios en BD
-        $this->personaje->stats = $this->stats;
-        $this->personaje->save();
-
-        // Actualizar vista
-        $this->emit('statsActualizados');
     }
 
     public function render()

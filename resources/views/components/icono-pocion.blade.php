@@ -27,8 +27,7 @@
     {{-- Tooltip --}}
     <template x-teleport="body">
     <span x-init="tip = $el" x-show="ver" x-cloak :class="listo ? 'opacity-100' : 'opacity-0'" :style="`left:${x}px;top:${y}px`"
-          class="pointer-events-none fixed z-[9999] w-44 rounded border border-black bg-gradient-to-b from-gray-800 to-black px-2 py-1 text-center text-[11px] leading-snug text-white normal-case not-italic font-normal
-                 shadow-[inset_1px_1px_0_rgba(255,255,255,0.2),0_3px_0_#000]">
+          class="metal-etiqueta pointer-events-none fixed z-[9999] w-44 rounded bg-gradient-to-b from-gray-800 to-black px-2 py-1 text-center text-[11px] leading-snug text-white normal-case not-italic font-normal">
         <b class="block text-fuchsia-300">🧪 {{ $pocion->nombre }}</b>
         @if ($pocion->descripcion)
             <span class="block text-gray-200">{{ $pocion->descripcion }}</span>
