@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 //    desde el +11, romperse: se pierde esa parte. En +25, +50, +75 y +100 la parte cambia de reflejos
 //  - Fusión: trabaja sobre un set completo (las 3 partes del mismo personaje) y le pone un poder al azar (los sets no traen). Desde el nivel 50 puede salir con 2. Si falla solo se pierde
 //    lo invertido; si sale, reemplaza los poderes que tenía
+//  - Destruir: cambia objetos del inventario por oro y, a veces, gemas (cuánto da cada uno: App\Support\Desguace)
 // La forja gasta además gemas del tipo de la parte (ver App\Support\Gemas): las mismas con cualquier inversión.
 // En las dos, cuanto más se invierte, más probabilidad. Los porcentajes van en centésimas (10000 = 100%)
 class Herreria
@@ -123,6 +124,44 @@ class Herreria
             ->get()
             ->sortByDesc(fn ($o) => [in_array($o->id, $equipadas), (int) $o->forja, (int) $o->nivel, -$o->id])
             ->values();
+    }
+
+    // Lo que se puede destruir: lo mismo, sin lo que lleva puesto
+    public static function destruibles(Personaje $personaje, bool $bloquear = false): Collection
+    {
+        return self::partes($personaje, $bloquear)->whereNotIn('id', self::equipadas($personaje))->values();
+    }
+
+    // Destruye varios de una. Si alguno ya no está (o se lo puso, o lo puso en venta) no destruye ninguno.
+    // Devuelve ['resultado' => exito|error, 'mensaje' => ...] y 'mejor': el más valioso, para la animación
+    public static function destruir(int $personajeId, array $ids): array
+    {
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+
+        return self::trabajar($personajeId, function ($personaje) use ($ids) {
+            $objetos = self::destruibles($personaje, true)->whereIn('id', $ids);
+            if (! $ids || $objetos->count() !== count($ids)) {
+                return self::error($ids ? 'Tus objetos cambiaron: volvé a elegir cuáles destruir.' : 'Elegí al menos un objeto.');
+            }
+            $oro = 0;
+            $gemas = [];
+            foreach ($objetos as $objeto) {
+                $premio = Desguace::premio($objeto);
+                $oro += $premio['oro'];
+                if (random_int(1, 100) <= $premio['chance']) {
+                    $gemas[$premio['tipo']] = ($gemas[$premio['tipo']] ?? 0) + $premio['gemas'];
+                }
+            }
+            $mejor = $objetos->sortByDesc(fn ($o) => Desguace::premio($o)['oro'])->first();
+            Objeto::whereIn('id', $objetos->pluck('id'))->delete();
+            $personaje->increment('oro', $oro);
+            Gemas::dar($personaje, $gemas);
+
+            $cuales = $objetos->count() === 1 ? 'Destruiste ' . $mejor->nombre : 'Destruiste ' . $objetos->count() . ' objetos';
+
+            return ['resultado' => 'exito', 'mejor' => $mejor, 'gemas' => $gemas,
+                'mensaje' => "{$cuales}: recibiste " . MiniPase::texto(['oro' => $oro, 'gemas' => $gemas]) . '.'];
+        });
     }
 
     // Los sets completos que tiene (sin lo que está en venta). Si tiene partes repetidas se usa la equipada o la más forjada

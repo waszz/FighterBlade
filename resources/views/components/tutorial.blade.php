@@ -72,6 +72,7 @@
                 'En +25, +50, +75 y +100 gana reflejos nuevos, y los ven los demás en el mercado, el clan y el chat.',
                 'Fusión: le da un poder al azar a un set completo (las 3 partes del mismo personaje). Desde el nivel ' . \App\Support\Herreria::FUSION_NIVEL_DOS_PODERES . ' pueden salir 2. Si ya tenía poderes, los nuevos los reemplazan.',
                 'En las dos, invertir más oro y esmeraldas te da más probabilidad.',
+                'Destruir: cambia lo que no uses por oro, según su nivel, su rareza y su forja, con chance de que te dé gemas. Da más que tirarlo desde el inventario.',
                 'Los poderes funcionan con las 3 partes del set fusionado puestas.',
             ],
         ]],

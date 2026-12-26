@@ -18,8 +18,8 @@
 <div class="p-2 sm:p-4 max-w-3xl mx-auto space-y-4 text-white">
     <div class="p-4 rounded-xl text-center {{ $panel3d }}">
         <h2 class="flex items-center justify-center gap-2 text-2xl font-bold text-yellow-400 [text-shadow:0_2px_0_#000]"><x-icono-seccion nombre="forja" /> Herrería</h2>
-        <div class="mt-3 flex justify-center gap-2">
-            @foreach (['forja' => 'Forja', 'fusion' => 'Fusión de poderes'] as $clave => $nombre)
+        <div class="mt-3 flex flex-wrap justify-center gap-2">
+            @foreach (\App\Livewire\Forja::PESTANAS as $clave => $nombre)
                 <button type="button" wire:click="elegirPestana('{{ $clave }}')"
                         class="px-4 py-1.5 rounded font-bold text-sm {{ $boton3d }} {{ $pestana === $clave ? 'from-yellow-300 to-yellow-600 text-black' : 'from-gray-600 to-gray-800 text-white' }}">{{ $nombre }}</button>
             @endforeach
@@ -28,6 +28,9 @@
             @if ($esFusion)
                 Los sets no traen poderes: fusionalos con oro y esmeraldas para que les salga uno al azar.
                 Desde el nivel {{ \App\Support\Herreria::FUSION_NIVEL_DOS_PODERES }} pueden salir 2. Si falla, perdés solo lo que invertiste.
+            @elseif ($pestana === 'destruir')
+                Destruí lo que no uses y recibí oro según su nivel, su rareza y su forja. También tiene chance de darte gemas del tipo que gasta para forjarse: más chance cuanto más raro y más forjado.
+                Lo destruido <b class="text-red-400">se pierde para siempre</b>. Lo que llevás puesto y lo que está en venta no aparece.
             @else
                 Subí cada parte, anillo, arma, casco, armadura y reliquia hasta +{{ \App\Support\Herreria::FORJA_MAX }}: cada + le suma 1 de poder. En +25, +50, +75 y +100 gana reflejos nuevos.
                 Hasta +{{ \App\Support\Herreria::FORJA_SEGURA }} es seguro; después <b class="text-red-400">se puede romper y lo perdés</b>.
@@ -60,7 +63,9 @@
         @endif
     @endif
 
-    @if (! $esFusion && ! $parte)
+    @if ($pestana === 'destruir')
+        @include('livewire.partials.forja-destruir')
+    @elseif (! $esFusion && ! $parte)
         <p class="p-6 rounded-xl text-center text-gray-300 {{ $panel3d }}">No tenés nada para forjar (lo que está en venta no aparece).</p>
     @elseif ($esFusion && ! $set)
         <p class="p-6 rounded-xl text-center text-gray-300 {{ $panel3d }}">Necesitás un set completo: las 3 partes del mismo personaje, equipadas o en tu inventario (sin estar en venta).</p>

@@ -7,13 +7,14 @@ use App\Models\Poder;
 use App\Support\Herreria;
 use Livewire\Component;
 
-// Pantalla de la Herrería: forja (+0 a +100) y fusión de poderes. Las reglas y los costos están en App\Support\Herreria
+// Pantalla de la Herrería: forja (+0 a +100), fusión de poderes y destruir objetos. Las reglas y los costos están en App\Support\Herreria
 class Forja extends Component
 {
     public $personajeId;
     public $parteId = null; // forja
     public $setId = null;   // fusión
-    public $pestana = 'forja'; // 'forja' o 'fusion'
+    const PESTANAS = ['forja' => 'Forja', 'fusion' => 'Fusión de poderes', 'destruir' => 'Destruir'];
+    public $pestana = 'forja'; // una de PESTANAS
     public $inversion = 'normal';
     public $niveles = 1; // cuántos + subir de una
     public $ultimo = null; // lo que pasó en el último intento: ['resultado', 'mensaje']
@@ -37,7 +38,7 @@ class Forja extends Component
 
     public function elegirPestana($pestana)
     {
-        $this->pestana = $pestana === 'fusion' ? 'fusion' : 'forja';
+        $this->pestana = isset(self::PESTANAS[$pestana]) ? $pestana : 'forja';
         $this->ultimo  = null;
     }
 
@@ -93,6 +94,18 @@ class Forja extends Component
         $this->terminar($resultado);
     }
 
+    public function destruir($ids)
+    {
+        $resultado = Herreria::destruir((int) $this->personajeId, array_filter((array) $ids, 'is_numeric'));
+        $mejor = $resultado['mejor'] ?? null;
+        unset($resultado['mejor']); // es el modelo: no puede quedar guardado en $ultimo
+        if ($mejor) {
+            // La animación de romperse, con lo que recibió
+            $this->animar(['resultado' => 'roto'] + $resultado, $this->piezas([$mejor]), '', empty($resultado['gemas']) ? '¡Destruido!' : '¡Salieron gemas!', 0);
+        }
+        $this->terminar($resultado);
+    }
+
     private function personaje(): Personaje
     {
         return Personaje::where('user_id', auth()->id())->findOrFail($this->personajeId);
@@ -133,14 +146,15 @@ class Forja extends Component
     {
         $personaje = $this->personaje();
         $esFusion  = $this->pestana === 'fusion';
+        $destruibles = $this->pestana === 'destruir' ? Herreria::destruibles($personaje) : collect();
 
         $sets = $esFusion ? Herreria::sets($personaje) : collect();
         $set  = $sets->get($this->setId) ?? $sets->first();
         $this->setId = $set ? $set['post']->id : null;
 
-        $partes = $esFusion ? collect() : Herreria::partes($personaje);
+        $partes = $this->pestana !== 'forja' ? collect() : Herreria::partes($personaje);
         $parte  = $partes->firstWhere('id', $this->parteId) ?? $partes->first();
-        $this->parteId = $parte?->id;
+        $this->parteId = $parte?->id ?? $this->parteId;
 
         // Los + que faltan para el tope pueden ser menos que los elegidos
         $subir = $parte ? max(1, min((int) $this->niveles, Herreria::FORJA_MAX - (int) $parte->forja)) : 1;
@@ -159,6 +173,6 @@ class Forja extends Component
         // Los poderes que le pueden tocar al set
         $posibles = $set ? Herreria::poderesPosibles($set['post']->tipo) : collect();
 
-        return view('livewire.forja', compact('posibles', 'personaje', 'sets', 'set', 'partes', 'parte', 'cuentas', 'subir'));
+        return view('livewire.forja', compact('destruibles', 'posibles', 'personaje', 'sets', 'set', 'partes', 'parte', 'cuentas', 'subir'));
     }
 }
