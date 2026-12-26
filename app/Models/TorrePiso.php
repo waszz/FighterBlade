@@ -12,7 +12,7 @@ class TorrePiso extends Model
     protected $fillable = ['piso', 'post_id', 'escenario', 'nivel'];
 
     // Nivel mínimo del personaje para entrar a la Torre
-    const NIVEL_MINIMO = 5;
+    const NIVEL_MINIMO = 1;
 
     public function rival()
     {
@@ -25,9 +25,10 @@ class TorrePiso extends Model
         return \App\Support\PoderRival::fija('torre', $nivel, "{$personaje->id}-" . (int) $personaje->torre_vuelta . "-{$this->piso}");
     }
 
-    // Piso que le toca pelear (el siguiente al más alto superado), o null si ya terminó la torre
+    // Piso que le toca pelear (el siguiente al más alto superado), o null si ya terminó la torre.
+    // Si falta alguno (se borró el set de su rival) pasa al que sigue
     public static function siguientePara(Personaje $personaje): ?self
     {
-        return self::where('piso', (int) $personaje->torre_piso + 1)->first();
+        return self::where('piso', '>', (int) $personaje->torre_piso)->orderBy('piso')->first();
     }
 }

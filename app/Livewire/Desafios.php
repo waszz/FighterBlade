@@ -170,9 +170,7 @@ class Desafios extends Component
     // Objetos que se pueden intercambiar: los del inventario (no los equipados ni los que están a la venta)
     protected function objetosIntercambiables(Personaje $pj)
     {
-        $equipados = array_filter([$pj->equipo_id, $pj->entrenamiento_id, $pj->accesorio_id, $pj->joya_id, $pj->objeto_consumible_id]);
-
-        return Objeto::where('personaje_id', $pj->id)->whereNull('precio_venta')->whereNotIn('id', $equipados)
+        return Objeto::where('personaje_id', $pj->id)->whereNull('precio_venta')->whereNotIn('id', $pj->idsEquipados())
             ->orderByDesc('nivel')->orderBy('nombre')->get();
     }
 

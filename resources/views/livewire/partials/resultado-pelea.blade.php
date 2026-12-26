@@ -878,6 +878,9 @@
             <span class="text-white">{{ \App\Support\Gemas::TIPOS[$tipoGema]['nombre'] }}</span>
           </p>
           @endforeach
+          @if (! empty($recompensas['botin']))
+            @include('livewire.partials.botin-caido', ['botin' => $recompensas['botin']])
+          @endif
           @if (! empty($recompensas['pase']))
           <p class="text-sm font-semibold flex items-center justify-center gap-2">
             <x-icono-seccion nombre="pase" class="!w-6 !h-6" />

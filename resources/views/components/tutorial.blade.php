@@ -40,7 +40,7 @@
                 'Tocando a tu rival antes de pelear ves su Poder de Batalla, para compararlo con el tuyo.',
                 'El poder de los rivales del juego depende de su nivel y de un + al azar, como el de tus partes en la Herrería: cada + les suma 3 de poder. Pueden salir hasta con su nivel (uno de nivel 40, hasta +40) y los más altos son más raros. Si les ganás, cada + te da ' . str_replace('.', ',', (string) \App\Support\PoderRival::PREMIO_POR_FORJA) . '% más de oro y experiencia. Recién desde el nivel ' . \App\Support\PoderRival::PODERES_DESDE . ' pelean con poderes.',
             ],
-            'Cada victoria te da un porcentaje de la experiencia que pide tu nivel: 3% hasta el nivel 25 y 2% después (1% en los niveles 50 y 75). Las misiones y la Torre dan el doble si el rival es de tu nivel o más alto; contra rivales de menor nivel dan menos (10% menos por cada nivel que les llevás), igual que ir de expedición a una zona baja.',
+            'Cada victoria te da un porcentaje de la experiencia que pide tu nivel: 3% hasta el nivel 25 y 2% después (1% en los niveles 50 y 75). Las misiones y la Torre dan 50% más si el rival es de tu nivel o más alto; contra rivales de menor nivel dan menos (10% menos por cada nivel que les llevás), igual que ir de expedición a una zona baja.',
         ]],
         ['Expedición', '🧭', [
             'En la Ciudad elegís cuánto dura la expedición. Al terminar te aparece un enemigo de la zona.',
@@ -63,11 +63,11 @@
             'En Mis Personajes ves todos los sets del juego; los que ya usaste quedan desbloqueados.',
         ]],
         ['Herrería', '🔨', [
-            'En la Herrería mejorás tus partes, tus anillos y tus sets:',
+            'En la Herrería mejorás tus partes, tus anillos, tu botín y tus sets:',
             [
-                'Forja: sube una parte o un anillo de a +1 hasta +' . \App\Support\Herreria::FORJA_MAX . '. Cada + suma 1 de Poder de Batalla. Podés subir varios de una: elegís hasta cuánto y te muestra la probabilidad de llegar y el gasto aproximado.',
+                'Forja: sube una parte, un anillo, un arma, un casco, una armadura o una reliquia de a +1 hasta +' . \App\Support\Herreria::FORJA_MAX . '. Cada + suma 1 de Poder de Batalla. Podés subir varios de una: elegís hasta cuánto y te muestra la probabilidad de llegar y el gasto aproximado.',
                 'Hasta +' . \App\Support\Herreria::FORJA_SEGURA . ' no hay riesgo. Después, si falla, se puede romper y lo perdés.',
-                'Cada intento gasta gemas del tipo de la parte: de Equipo, de Entrenamiento o de Accesorio (los anillos usan las de Accesorio). Hasta +10 gasta 1, hasta +20 gasta 2, y así hasta 10.',
+                'Cada intento gasta gemas del tipo de la parte: de Equipo, de Entrenamiento o de Accesorio (cascos y armaduras usan las de Equipo; armas, las de Entrenamiento; anillos y reliquias, las de Accesorio). Hasta +10 gasta 1, hasta +20 gasta 2, y así hasta 10.',
                 'Las gemas caen en las expediciones (5 minutos: Equipo, 10: Entrenamiento, 15: Accesorio; las más largas y las zonas más altas dan más), las da el jefe de la semana, salen en el Casino y se compran en Extras.',
                 'En +25, +50, +75 y +100 gana reflejos nuevos, y los ven los demás en el mercado, el clan y el chat.',
                 'Fusión: le da un poder al azar a un set completo (las 3 partes del mismo personaje). Desde el nivel ' . \App\Support\Herreria::FUSION_NIVEL_DOS_PODERES . ' pueden salir 2. Si ya tenía poderes, los nuevos los reemplazan.',
@@ -106,7 +106,11 @@
         ]],
         ['Joyas y cofres', '💍', [
             'En los niveles 10, 20, 30… hasta 100, la Torre y las Misiones te dan un cofre o una joya (una sola vez).',
-            ['La joya (anillo) se equipa en su lugar del inventario y te suma Poder de Batalla. En la Herrería lo podés forjar hasta +100.', 'El cofre se abre pagando oro (100 por nivel del cofre, mínimo 1.000) y trae 3 pociones (casi siempre de oro) o un set completo.'],
+            ['La joya (anillo) se equipa en su lugar del inventario y te suma Poder de Batalla. En la Herrería lo podés forjar hasta +100.', 'El cofre se abre pagando oro (100 por nivel del cofre, mínimo 1.000) y trae un set completo, un objeto de botín o 3 pociones (casi siempre de oro).'],
+        ]],
+        ['Botín', '⚔️', [
+            'Además del set, tenés 4 ranuras: arma, casco, armadura y reliquia. Lo que pongas ahí te suma Poder de Batalla.',
+            ['Cada 5 niveles hay 4 objetos propios, uno por ranura (80 en total). Suman lo mismo que su nivel: uno de nivel 5 da +5 y uno de nivel 100 da +100.', 'Hay 4 rarezas: Raro da 15% más, Épico 30% más y Legendario 50% más.', 'En la Herrería los podés forjar hasta +' . \App\Support\Herreria::FORJA_MAX . ': cada + suma 1 de poder, y los rombos del marco se van llenando.', 'En las expediciones caen los 4 de la zona donde estás. Cuanto más larga, más chance: ' . \App\Support\Botin::CHANCE[0] . '% la de 5 minutos, ' . \App\Support\Botin::CHANCE[10] . '% la de 10 y ' . \App\Support\Botin::CHANCE[15] . '% la de 15.', 'También salen de los cofres (Misiones, Torre, Mazmorra y Casino), de la Mazmorra y del jefe de la semana, que siempre tira uno.', 'Lo que no uses lo podés vender en el Mercado, cambiar con otro jugador o tirar por oro.', 'En el Torneo no cuenta.'],
         ]],
         ['Viajar', '🌍', [
             'Cada zona tiene un nivel: podés viajar a las de tu nivel o menos. Las más altas tienen enemigos más fuertes y dan más oro.',
@@ -122,11 +126,11 @@
         ]],
         ['Misiones', '📜', [
             'Las Misiones son una escalera de rivales especiales, cada uno en su escenario. Las vas ganando en orden y cada una se gana una sola vez.',
-            ['Dan el doble de experiencia que una pelea común.', 'Dan un premio fijo de oro (no dan partes).', 'La primera misión de cada nivel 10, 20, 30… da además un cofre o una joya.'],
+            ['Dan 50% más de experiencia que una pelea común.', 'Dan un premio fijo de oro (no dan partes).', 'Las primeras 4 son contra rivales de nivel 1 a 4: ganándolas subís de nivel mucho más rápido.', 'Cada ' . \App\Support\MiniPase::CADA . ' misiones tenés un premio para reclamar ahí mismo: oro y ' . \App\Support\MiniPase::CHANCE_GEMAS . '% de chance de gemas para forjar. Cada ' . \App\Support\MiniPase::GRANDE . ', las gemas son seguras.', 'La primera misión de cada nivel 10, 20, 30… da además un cofre o una joya.'],
         ]],
         ['Torre', '🗼', [
-            'La Torre tiene un piso por cada nivel, del 5 al 100, con un rival y un escenario. Subís piso por piso.',
-            ['Cada piso da el doble de experiencia y oro según su nivel.', 'Los pisos de nivel 20, 30… hasta 100 dan además un cofre o una joya la primera vez que los superás.'],
+            'La Torre tiene un piso por cada nivel, del 1 al 100, con un rival y un escenario. Subís piso por piso.',
+            ['Cada piso da 50% más de experiencia que una pelea común, y oro según su nivel.', 'Los primeros 4 pisos te hacen subir de nivel mucho más rápido.', 'Cada ' . \App\Support\MiniPase::CADA . ' pisos tenés un premio para reclamar, igual que en las Misiones.', 'Los pisos de nivel 10, 20, 30… hasta 100 dan además un cofre o una joya la primera vez que los superás.'],
         ]],
         ['Caza', '🎯', [
             'Cada ciudad tiene un tablero de presas que cambia cada 8 horas. Elegís una presa y la parte que querés conseguir.',

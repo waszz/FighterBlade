@@ -16,6 +16,7 @@ class Objeto extends Model
         'nombre',
         'tipo',
         'nivel',
+        'rareza',
         'stats',
         'imagen',
         'origen_post_id',
@@ -61,7 +62,7 @@ class Objeto extends Model
 
     // Las partes y las joyas suman Poder de Batalla: ['poder' => X] en vez de atributos sueltos
     //  - Parte: 1 por nivel del set, más 1 por cada + de la forja
-    //  - Joya: la suma de los puntos con los que salió, más 1 por cada + de la forja
+    //  - Joya y botín (App\Support\Botin): los puntos con los que salió, más 1 por cada + de la forja
     // Las pociones quedan con sus datos (usos, multiplicador...)
     public function getStatsAttribute($valor): array
     {
@@ -69,7 +70,7 @@ class Objeto extends Model
 
         return match ($this->attributes['tipo'] ?? null) {
             'equipo', 'entrenamiento', 'accesorio' => ['poder' => (int) ($this->attributes['nivel'] ?? 1) + (int) ($this->attributes['forja'] ?? 0)],
-            'joya'  => ['poder' => \App\Support\PoderBatalla::total($stats) + (int) ($this->attributes['forja'] ?? 0)],
+            'joya', 'arma', 'casco', 'armadura', 'reliquia' => ['poder' => \App\Support\PoderBatalla::total($stats) + (int) ($this->attributes['forja'] ?? 0)],
             default => $stats,
         };
     }
@@ -90,12 +91,25 @@ class Objeto extends Model
         return [];
     }
 
+    // Qué es, para mostrar: "Equipo", "Joya", "Arma · Épico"...
+    public function etiqueta(): string
+    {
+        return (\App\Support\Botin::LUGARES[$this->tipo]['nombre'] ?? ucfirst((string) $this->tipo))
+            . ($this->rareza ? ' · ' . \App\Support\Botin::RAREZAS[$this->rareza]['nombre'] : '');
+    }
+
+    // El metal de su marco: por la forja y, si es del botín, por su rareza (.brillo-X en app.css)
+    public function brillo(): string
+    {
+        return \App\Support\Herreria::brillo((int) $this->forja, $this->rareza);
+    }
+
     protected static function booted()
     {
-        // Los puntos con los que salió una joya no cambian nunca: el accesor de stats ya les suma la forja,
+        // Los puntos con los que salió una joya o un objeto de botín no cambian nunca: el accesor de stats ya les suma la forja,
         // y si se guardaran así se sumaría otra vez en cada guardado
         static::updating(function (Objeto $objeto) {
-            if ($objeto->tipo === 'joya' && $objeto->isDirty('stats')) {
+            if (($objeto->tipo === 'joya' || \App\Support\Botin::es($objeto->tipo)) && $objeto->isDirty('stats')) {
                 $objeto->attributes['stats'] = $objeto->getRawOriginal('stats');
             }
         });

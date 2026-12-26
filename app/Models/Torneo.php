@@ -324,12 +324,11 @@ class Torneo extends Model
         $pj = clone $p->personaje;
         $pj->nivel = self::NIVEL;
         $pj->statsFijos = self::statsBase($p->post);
-        $pj->equipo_id = null;
-        $pj->entrenamiento_id = null;
-        $pj->accesorio_id = null;
         $pj->mision_activa_id = null;
         $pj->torre_piso_activo = null;
-        foreach (['equipo', 'entrenamiento', 'accesorio'] as $parte) {
+        // El botín tampoco cuenta: todos pelean parejo
+        foreach (['equipo', 'entrenamiento', 'accesorio', ...array_keys(\App\Support\Botin::LUGARES)] as $parte) {
+            $pj->{"{$parte}_id"} = null;
             $pj->setRelation($parte, null);
         }
         $pj->setRelation('post', $p->post);

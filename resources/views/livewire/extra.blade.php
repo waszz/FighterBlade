@@ -85,6 +85,8 @@
         $equipadoCos = $personaje->{$tipoCos['columna']};
         $postPreview = $personaje->postDeCombate();
         $gifPreview = $postPreview?->gif ?? $personaje->post?->gif;
+        // Los personajes gigantes se achican en la vista previa para que entren con su aura
+        $factorPreview = round(0.8 * \App\Models\Post::AURA_ALTO / max(\App\Models\Post::AURA_ALTO, \App\Models\Post::medidaAura($gifPreview)['alto']), 2);
     @endphp
     {{-- En el celular la sección es un botón que abre los cosméticos a pantalla completa (así no hay que bajar tanto);
          en PC se ve siempre --}}
@@ -130,7 +132,7 @@
                 <h4 class="font-bold text-white">{{ $cos['nombre'] }}</h4>
 
                 {{-- Vista previa --}}
-                <div class="w-full h-28 rounded-lg border-2 border-black bg-black/50 shadow-[inset_0_4px_10px_rgba(0,0,0,0.9)] flex items-center justify-center overflow-hidden px-3">
+                <div class="w-full {{ $cos['tipo'] === 'aura' ? 'h-48' : 'h-28' }} rounded-lg border-2 border-black bg-black/50 shadow-[inset_0_4px_10px_rgba(0,0,0,0.9)] flex items-center justify-center overflow-hidden px-3">
                     @if ($cos['tipo'] === 'chat')
                         <div class="max-w-[85%] text-left">
                             <p class="text-xs font-semibold text-white">{{ $personaje->nombre }}</p>
@@ -150,7 +152,7 @@
                     @else
                         @if ($gifPreview)
                         <div class="self-end pb-1">
-                            <img src="{{ asset('storage/' . $gifPreview) }}" alt="" style="{{ \App\Models\Post::estiloGif($gifPreview, 0.7) }}" class="block max-w-none {{ $cos['clase'] }}">
+                            <x-con-aura :aura="$cos['dibujo']" :gif="$gifPreview" :factor="$factorPreview" mini><img src="{{ asset('storage/' . $gifPreview) }}" alt="" style="{{ \App\Models\Post::estiloGif($gifPreview, $factorPreview) }}" class="block max-w-none"></x-con-aura>
                         </div>
                         @endif
                     @endif

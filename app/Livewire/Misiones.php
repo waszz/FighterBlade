@@ -10,6 +10,8 @@ use Livewire\Component;
 
 class Misiones extends Component
 {
+    use Concerns\ConMiniPase;
+
     public $personajeId;
     // Misión cuyo rival se ve en el modal (tocando su card)
     public $rivalModalId = null;
@@ -17,6 +19,11 @@ class Misiones extends Component
     public function mount($personaje)
     {
         $this->personajeId = $personaje->id;
+    }
+
+    protected function seccionMiniPase(): string
+    {
+        return 'misiones';
     }
 
     // Modal del rival: solo de las misiones ya ganadas o de la siguiente (las bloqueadas siguen siendo "???")
@@ -102,7 +109,11 @@ class Misiones extends Component
             $this->dispatch('error', ['message' => 'Primero completá todas las misiones.']);
             return;
         }
+        // Los premios que le quedaban sin reclamar los cobra ahora
+        $this->cobrarMiniPase($personaje);
         DB::table('mision_personaje')->where('personaje_id', $personaje->id)->delete();
+        $personaje->refresh();
+        $personaje->premio_misiones = 0;
         $personaje->misiones_vuelta = (int) $personaje->misiones_vuelta + 1;
         $personaje->save();
         $this->dispatch('success', ['message' => '¡Vuelta ' . ($personaje->misiones_vuelta + 1) . ' de las Misiones! Los rivales son más fuertes.']);
@@ -141,6 +152,7 @@ class Misiones extends Component
             'datosRivales'    => $misiones->values()->filter(fn ($m, $i) => $desde + $i <= $posicion)
                 ->mapWithKeys(fn ($m, $i) => [$m->id => $datosRival($m, $desde + $i + 1)]),
             'vuelta'          => (int) $personaje?->misiones_vuelta + 1,
+            'miniPase'        => $this->datosMiniPase($personaje),
             'recuperacion' => $personaje?->segundosRecuperacion() ?? 0,
             'misiones'    => $misiones,
             'total'       => $total,

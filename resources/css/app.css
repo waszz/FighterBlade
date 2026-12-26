@@ -3,10 +3,15 @@
 @tailwind utilities;
 
 /* Emojis con los dibujos del juego: ⚔ 🧭 📜 🪙 🔒… son una letra más de esta fuente (los mismos dibujos que public/images/iconos).
-   Vale para todo el texto: vistas, avisos guardados y chat. Los emojis que no están en unicode-range se ven como siempre */
+   Vale para todo el texto: vistas, avisos guardados y chat. Los emojis que no están en unicode-range se ven como siempre.
+   iconos-pintados = los dibujos pintados (resources/iconos/instalar.py); iconos.woff = los de pixel, solo para navegadores viejos que no entienden la otra */
 @font-face {
-    font-family: IconosJuego; src: url('../fonts/iconos.woff') format('woff'); font-weight: 100 900; font-display: block;
-    unicode-range: U+23EB,U+23F1,U+23F3,U+2620,U+2694,U+26A0,U+26A1,U+2705,U+2708,U+2714,U+2728,U+2744,U+274C,U+2764,U+2795,U+2B50,U+FE0F,U+1F30D,U+1F381,U+1F392,U+1F3AF,U+1F3B0,U+1F3BD,U+1F3C6,U+1F3CB,U+1F451,U+1F464,U+1F480,U+1F48D,U+1F48E,U+1F49A,U+1F4A5,U+1F4AB,U+1F4AC,U+1F4B0,U+1F4DC,U+1F4E6,U+1F4F7,U+1F501,U+1F512,U+1F514,U+1F525,U+1F528,U+1F534,U+1F5FC,U+1F6A9,U+1F6AB,U+1F6D2,U+1F6E1,U+1F7E0,U+1F7E2,U+1F91D,U+1F93A,U+1F947,U+1F9EA,U+1F9EC,U+1F9ED,U+1F9F0,U+1FA78,U+1FA99;
+    font-family: IconosJuego; src: url('../fonts/iconos-pintados.woff') format('woff') tech(color-sbix), url('../fonts/iconos.woff') format('woff'); font-weight: 100 900; font-display: block;
+    unicode-range: U+23EB,U+23F1,U+23F3,U+2620,U+2694,U+26A0,U+26A1,U+2705,U+2708,U+2714,U+2728,U+2744,U+274C,U+2764,U+2795,U+2B50,U+FE0F,U+1F30D,U+1F381,U+1F392,U+1F3AF,U+1F3B0,U+1F3BD,U+1F3C6,U+1F3CB,U+1F3E6,U+1F451,U+1F464,U+1F480,U+1F48D,U+1F4A5,U+1F4AB,U+1F4AC,U+1F4DC,U+1F4E6,U+1F4F7,U+1F501,U+1F504,U+1F512,U+1F514,U+1F525,U+1F528,U+1F534,U+1F5FC,U+1F6A9,U+1F6AB,U+1F6D2,U+1F6E1,U+1F7E0,U+1F7E2,U+1F91D,U+1F93A,U+1F947,U+1F9EA,U+1F9EC,U+1F9ED,U+1F9F0,U+1FA78;
+}
+/* La moneda y la esmeralda (🪙 💰 💎 💚) siguen con su dibujo de antes */
+@font-face {
+    font-family: IconosJuego; src: url('../fonts/iconos.woff') format('woff'); font-weight: 100 900; font-display: block; unicode-range: U+1F48E,U+1F49A,U+1F4B0,U+1FA99;
 }
 
 
@@ -141,22 +146,16 @@
 .cos-nombre-arcoiris { background-image: linear-gradient(90deg, #ff4d6d, #ffb000, #6ee07a, #3cc4f5, #a78bfa, #ff4d6d); animation: cosMover 3s linear infinite; filter: drop-shadow(0 1px 0 #000); }
 .cos-nombre-neon { color: #a5f3fc !important; -webkit-text-fill-color: #a5f3fc; animation: cosNeonTexto 1.5s ease-in-out infinite alternate; }
 
-/* --- Auras (resplandor animado alrededor del gif del personaje) --- */
-.cos-aura-fuego { animation: cosAuraFuego 1s ease-in-out infinite alternate; }
-.cos-aura-hielo { animation: cosAuraHielo 2s ease-in-out infinite alternate; }
-.cos-aura-electrica { animation: cosAuraElectrica .9s steps(2, end) infinite; }
-.cos-aura-oscura { animation: cosAuraOscura 2.2s ease-in-out infinite alternate; }
-.cos-aura-dorada { animation: cosAuraDorada 1.6s ease-in-out infinite alternate; }
+/* --- Auras (x-con-aura): una capa detrás y otra delante del gif, con los pies sobre el sello del piso --- */
+.con-aura { position: relative; z-index: 10; isolation: isolate; width: max-content; margin-bottom: calc(var(--aura-alto) * .045); }
+.con-aura > img { position: relative; z-index: 1; }
+.aura-capa { position: absolute; z-index: 0; bottom: calc(var(--aura-alto) * -.12); left: calc(50% + var(--aura-x, 0px)); height: var(--aura-alto); width: var(--aura-alto); max-width: none; transform: translateX(-50%); pointer-events: none; }
+.aura-adelante { z-index: 2; }
 
 @keyframes cosMover { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
 @keyframes cosFuegoBrillo { from { box-shadow: 0 0 6px rgba(255, 106, 0, .6); } to { box-shadow: 0 0 14px rgba(255, 60, 0, .95); } }
 @keyframes cosNeonCaja { from { box-shadow: 0 0 4px #d946ef, inset 0 0 4px #d946ef; } to { box-shadow: 0 0 14px #d946ef, 0 0 24px #a21caf, inset 0 0 8px #d946ef; } }
 @keyframes cosNeonTexto { from { text-shadow: 0 0 2px #22d3ee, 0 0 6px #06b6d4; } to { text-shadow: 0 0 4px #67e8f9, 0 0 12px #22d3ee, 0 0 22px #0891b2; } }
-@keyframes cosAuraFuego { from { filter: drop-shadow(0 0 3px #ff8a00) drop-shadow(0 0 8px #ff3d00); } to { filter: drop-shadow(0 0 6px #ffb000) drop-shadow(0 0 16px #ff2200); } }
-@keyframes cosAuraHielo { from { filter: drop-shadow(0 0 3px #e0f2fe) drop-shadow(0 0 8px #38bdf8); } to { filter: drop-shadow(0 0 6px #ffffff) drop-shadow(0 0 16px #0ea5e9); } }
-@keyframes cosAuraElectrica { 0% { filter: drop-shadow(0 0 4px #c4b5fd) drop-shadow(0 0 10px #6366f1); } 100% { filter: drop-shadow(0 0 7px #e0e7ff) drop-shadow(0 0 16px #3b82f6); } }
-@keyframes cosAuraOscura { from { filter: drop-shadow(0 0 4px #7e22ce) drop-shadow(0 0 10px #000); } to { filter: drop-shadow(0 0 8px #a855f7) drop-shadow(0 0 18px #1e0033); } }
-@keyframes cosAuraDorada { from { filter: drop-shadow(0 0 4px #fde047) drop-shadow(0 0 10px #f59e0b); } to { filter: drop-shadow(0 0 8px #fff7cc) drop-shadow(0 0 18px #eab308); } }
 
 /* --- Filas de ranking (van sobre la fila del personaje, pisan su fondo y borde) --- */
 .cos-ranking-fuego, .cos-ranking-hielo, .cos-ranking-galaxia, .cos-ranking-oro { background-size: 200% 200% !important; }
@@ -189,48 +188,32 @@
 /* --- Materiales: Black, Old, Plata, Zafiro, Amatista, Ruby, Esmeralda y Diamante (los 4 tipos) --- */
 .cos-chat-black { background-image: linear-gradient(120deg, #000000, #27272a, #71717a, #27272a, #000000) !important; background-size: 200% 200% !important; color: #e4e4e7 !important; text-shadow: 0 1px 1px rgba(0,0,0,.45); animation: cosMover 4s ease infinite; box-shadow: 0 0 8px #a1a1aa99, inset 0 0 6px rgba(255,255,255,.25); }
 .cos-nombre-black { -webkit-background-clip: text !important; background-clip: text !important; color: transparent !important; -webkit-text-fill-color: transparent; background-size: 200% auto !important; background-image: linear-gradient(110deg, #27272a, #71717a, #d4d4d8, #71717a, #27272a); animation: cosMover 2.5s linear infinite; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 1px 0 #000); }
-.cos-aura-black { animation: cosAuraBlack 1.8s ease-in-out infinite alternate; }
-@keyframes cosAuraBlack { from { filter: drop-shadow(0 0 3px #52525b) drop-shadow(0 0 10px #000) drop-shadow(0 0 2px #000); } to { filter: drop-shadow(0 0 6px #a1a1aa) drop-shadow(0 0 18px #000) drop-shadow(0 0 4px #000); } }
 .cos-ranking-black { background-image: linear-gradient(120deg, #000000, #27272a99, #000000, #27272a99, #000000) !important; background-size: 200% 200% !important; border-color: #a1a1aa !important; animation: cosMover 5s ease infinite; box-shadow: 0 0 10px #a1a1aa88, inset 0 0 10px rgba(255,255,255,.08); }
 .cos-chat-old { background-image: linear-gradient(120deg, #2b1d0e, #7a5a2e, #d9c08a, #7a5a2e, #2b1d0e) !important; background-size: 200% 200% !important; color: #fff4d6 !important; text-shadow: 0 1px 1px rgba(0,0,0,.45); animation: cosMover 4s ease infinite; box-shadow: 0 0 8px #b08d5799, inset 0 0 6px rgba(255,255,255,.25); }
 .cos-nombre-old { -webkit-background-clip: text !important; background-clip: text !important; color: transparent !important; -webkit-text-fill-color: transparent; background-size: 200% auto !important; background-image: linear-gradient(110deg, #7a5a2e, #d9c08a, #ffffff, #d9c08a, #7a5a2e); animation: cosMover 2.5s linear infinite; filter: drop-shadow(0 0 4px #b08d57cc) drop-shadow(0 1px 0 #000); }
-.cos-aura-old { animation: cosAuraOld 1.8s ease-in-out infinite alternate; }
-@keyframes cosAuraOld { from { filter: drop-shadow(0 0 3px #d9c08a) drop-shadow(0 0 9px #b08d57); } to { filter: drop-shadow(0 0 7px #d9c08a) drop-shadow(0 0 18px #7a5a2e); } }
 .cos-ranking-old { background-image: linear-gradient(120deg, #2b1d0e, #7a5a2e99, #2b1d0e, #7a5a2e99, #2b1d0e) !important; background-size: 200% 200% !important; border-color: #b08d57 !important; animation: cosMover 5s ease infinite; box-shadow: 0 0 10px #b08d5788, inset 0 0 10px rgba(255,255,255,.08); }
 .cos-chat-plata { background-image: linear-gradient(120deg, #3f4550, #9ca3af, #f8fafc, #9ca3af, #3f4550) !important; background-size: 200% 200% !important; color: #111827 !important; text-shadow: 0 1px 1px rgba(0,0,0,.45); animation: cosMover 4s ease infinite; box-shadow: 0 0 8px #e5e7eb99, inset 0 0 6px rgba(255,255,255,.25); }
 .cos-nombre-plata { -webkit-background-clip: text !important; background-clip: text !important; color: transparent !important; -webkit-text-fill-color: transparent; background-size: 200% auto !important; background-image: linear-gradient(110deg, #9ca3af, #f8fafc, #ffffff, #f8fafc, #9ca3af); animation: cosMover 2.5s linear infinite; filter: drop-shadow(0 0 4px #e5e7ebcc) drop-shadow(0 1px 0 #000); }
-.cos-aura-plata { animation: cosAuraPlata 1.8s ease-in-out infinite alternate; }
-@keyframes cosAuraPlata { from { filter: drop-shadow(0 0 3px #f8fafc) drop-shadow(0 0 9px #e5e7eb); } to { filter: drop-shadow(0 0 7px #f8fafc) drop-shadow(0 0 18px #9ca3af); } }
 .cos-ranking-plata { background-image: linear-gradient(120deg, #3f4550, #9ca3af99, #3f4550, #9ca3af99, #3f4550) !important; background-size: 200% 200% !important; border-color: #e5e7eb !important; animation: cosMover 5s ease infinite; box-shadow: 0 0 10px #e5e7eb88, inset 0 0 10px rgba(255,255,255,.08); }
 .cos-chat-zafiro { background-image: linear-gradient(120deg, #0a1740, #1d4ed8, #93c5fd, #1d4ed8, #0a1740) !important; background-size: 200% 200% !important; color: #eff6ff !important; text-shadow: 0 1px 1px rgba(0,0,0,.45); animation: cosMover 4s ease infinite; box-shadow: 0 0 8px #3b82f699, inset 0 0 6px rgba(255,255,255,.25); }
 .cos-nombre-zafiro { -webkit-background-clip: text !important; background-clip: text !important; color: transparent !important; -webkit-text-fill-color: transparent; background-size: 200% auto !important; background-image: linear-gradient(110deg, #1d4ed8, #93c5fd, #ffffff, #93c5fd, #1d4ed8); animation: cosMover 2.5s linear infinite; filter: drop-shadow(0 0 4px #3b82f6cc) drop-shadow(0 1px 0 #000); }
-.cos-aura-zafiro { animation: cosAuraZafiro 1.8s ease-in-out infinite alternate; }
-@keyframes cosAuraZafiro { from { filter: drop-shadow(0 0 3px #93c5fd) drop-shadow(0 0 9px #3b82f6); } to { filter: drop-shadow(0 0 7px #93c5fd) drop-shadow(0 0 18px #1d4ed8); } }
 .cos-ranking-zafiro { background-image: linear-gradient(120deg, #0a1740, #1d4ed899, #0a1740, #1d4ed899, #0a1740) !important; background-size: 200% 200% !important; border-color: #3b82f6 !important; animation: cosMover 5s ease infinite; box-shadow: 0 0 10px #3b82f688, inset 0 0 10px rgba(255,255,255,.08); }
 .cos-chat-amatista { background-image: linear-gradient(120deg, #240a4d, #7c3aed, #d8b4fe, #7c3aed, #240a4d) !important; background-size: 200% 200% !important; color: #faf5ff !important; text-shadow: 0 1px 1px rgba(0,0,0,.45); animation: cosMover 4s ease infinite; box-shadow: 0 0 8px #a855f799, inset 0 0 6px rgba(255,255,255,.25); }
 .cos-nombre-amatista { -webkit-background-clip: text !important; background-clip: text !important; color: transparent !important; -webkit-text-fill-color: transparent; background-size: 200% auto !important; background-image: linear-gradient(110deg, #7c3aed, #d8b4fe, #ffffff, #d8b4fe, #7c3aed); animation: cosMover 2.5s linear infinite; filter: drop-shadow(0 0 4px #a855f7cc) drop-shadow(0 1px 0 #000); }
-.cos-aura-amatista { animation: cosAuraAmatista 1.8s ease-in-out infinite alternate; }
-@keyframes cosAuraAmatista { from { filter: drop-shadow(0 0 3px #d8b4fe) drop-shadow(0 0 9px #a855f7); } to { filter: drop-shadow(0 0 7px #d8b4fe) drop-shadow(0 0 18px #7c3aed); } }
 .cos-ranking-amatista { background-image: linear-gradient(120deg, #240a4d, #7c3aed99, #240a4d, #7c3aed99, #240a4d) !important; background-size: 200% 200% !important; border-color: #a855f7 !important; animation: cosMover 5s ease infinite; box-shadow: 0 0 10px #a855f788, inset 0 0 10px rgba(255,255,255,.08); }
 .cos-chat-ruby { background-image: linear-gradient(120deg, #3d0012, #be123c, #fda4af, #be123c, #3d0012) !important; background-size: 200% 200% !important; color: #fff1f2 !important; text-shadow: 0 1px 1px rgba(0,0,0,.45); animation: cosMover 4s ease infinite; box-shadow: 0 0 8px #f43f5e99, inset 0 0 6px rgba(255,255,255,.25); }
 .cos-nombre-ruby { -webkit-background-clip: text !important; background-clip: text !important; color: transparent !important; -webkit-text-fill-color: transparent; background-size: 200% auto !important; background-image: linear-gradient(110deg, #be123c, #fda4af, #ffffff, #fda4af, #be123c); animation: cosMover 2.5s linear infinite; filter: drop-shadow(0 0 4px #f43f5ecc) drop-shadow(0 1px 0 #000); }
-.cos-aura-ruby { animation: cosAuraRuby 1.8s ease-in-out infinite alternate; }
-@keyframes cosAuraRuby { from { filter: drop-shadow(0 0 3px #fda4af) drop-shadow(0 0 9px #f43f5e); } to { filter: drop-shadow(0 0 7px #fda4af) drop-shadow(0 0 18px #be123c); } }
 .cos-ranking-ruby { background-image: linear-gradient(120deg, #3d0012, #be123c99, #3d0012, #be123c99, #3d0012) !important; background-size: 200% 200% !important; border-color: #f43f5e !important; animation: cosMover 5s ease infinite; box-shadow: 0 0 10px #f43f5e88, inset 0 0 10px rgba(255,255,255,.08); }
 .cos-chat-esmeralda { background-image: linear-gradient(120deg, #01261c, #059669, #6ee7b7, #059669, #01261c) !important; background-size: 200% 200% !important; color: #ecfdf5 !important; text-shadow: 0 1px 1px rgba(0,0,0,.45); animation: cosMover 4s ease infinite; box-shadow: 0 0 8px #10b98199, inset 0 0 6px rgba(255,255,255,.25); }
 .cos-nombre-esmeralda { -webkit-background-clip: text !important; background-clip: text !important; color: transparent !important; -webkit-text-fill-color: transparent; background-size: 200% auto !important; background-image: linear-gradient(110deg, #059669, #6ee7b7, #ffffff, #6ee7b7, #059669); animation: cosMover 2.5s linear infinite; filter: drop-shadow(0 0 4px #10b981cc) drop-shadow(0 1px 0 #000); }
-.cos-aura-esmeralda { animation: cosAuraEsmeralda 1.8s ease-in-out infinite alternate; }
-@keyframes cosAuraEsmeralda { from { filter: drop-shadow(0 0 3px #6ee7b7) drop-shadow(0 0 9px #10b981); } to { filter: drop-shadow(0 0 7px #6ee7b7) drop-shadow(0 0 18px #059669); } }
 .cos-ranking-esmeralda { background-image: linear-gradient(120deg, #01261c, #05966999, #01261c, #05966999, #01261c) !important; background-size: 200% 200% !important; border-color: #10b981 !important; animation: cosMover 5s ease infinite; box-shadow: 0 0 10px #10b98188, inset 0 0 10px rgba(255,255,255,.08); }
 .cos-chat-diamante { background-image: linear-gradient(120deg, #0e4a5c, #67e8f9, #ffffff, #67e8f9, #0e4a5c), radial-gradient(1.5px 1.5px at 25% 35%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 75% 65%, #fff 50%, transparent 51%) !important; background-size: 200% 200% !important; color: #083344 !important; text-shadow: 0 1px 1px rgba(0,0,0,.45); animation: cosMover 4s ease infinite; box-shadow: 0 0 8px #a5f3fc99, inset 0 0 6px rgba(255,255,255,.25); }
 .cos-nombre-diamante { -webkit-background-clip: text !important; background-clip: text !important; color: transparent !important; -webkit-text-fill-color: transparent; background-size: 200% auto !important; background-image: linear-gradient(110deg, #67e8f9, #ffffff, #ffffff, #ffffff, #67e8f9); animation: cosMover 2.5s linear infinite; filter: drop-shadow(0 0 4px #a5f3fccc) drop-shadow(0 1px 0 #000); }
-.cos-aura-diamante { animation: cosAuraDiamante 1.8s ease-in-out infinite alternate; }
-@keyframes cosAuraDiamante { from { filter: drop-shadow(0 0 3px #ffffff) drop-shadow(0 0 9px #a5f3fc); } to { filter: drop-shadow(0 0 7px #ffffff) drop-shadow(0 0 18px #67e8f9); } }
 .cos-ranking-diamante { background-image: linear-gradient(120deg, #0e4a5c, #67e8f999, #0e4a5c, #67e8f999, #0e4a5c), radial-gradient(1.5px 1.5px at 25% 35%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 75% 65%, #fff 50%, transparent 51%) !important; background-size: 200% 200% !important; border-color: #a5f3fc !important; animation: cosMover 5s ease infinite; box-shadow: 0 0 10px #a5f3fc88, inset 0 0 10px rgba(255,255,255,.08); }
 
 /* --- Marco 3D de las partes (x-marco-parte). Las medidas van en cqw (% del ancho del marco): sirve para cualquier tamaño.
    La forja cambia el metal (--m1 claro … --m4 oscuro), el aura y los reflejos en +25, +50, +75 y +100 --- */
-.marco-parte, .panel-metal { --m1: #c3c8d0; --m2: #868d99; --m3: #575e6a; --m4: #2b3038; --aura: transparent; --gema: #facc15; }
+.marco-parte, .panel-metal, .casilla { --m1: #c3c8d0; --m2: #868d99; --m3: #575e6a; --m4: #2b3038; --aura: transparent; --gema: #facc15; }
 .marco-parte {
     --lx: 50%; --ly: 0%;
     position: relative; isolation: isolate; container-type: inline-size; perspective: 420px; flex-shrink: 0;
@@ -240,9 +223,17 @@
 .marco-accesorio     { --gema: #ec4899; }
 .marco-joya          { --gema: #f97316; }
 .marco-cofre         { --gema: #f59e0b; }
+.marco-arma          { --gema: #ef4444; }
+.marco-casco         { --gema: #0ea5e9; }
+.marco-armadura      { --gema: #22c55e; }
+.marco-reliquia      { --gema: #a855f7; }
 .marco-pocion        { --gema: #14b8a6; }
 .marco-recurso       { --gema: #eab308; }
 .marco-neutro        { --gema: #334155; }
+.rareza-comun      { --gema: #94a3b8; }
+.rareza-raro       { --gema: #38bdf8; }
+.rareza-epico      { --gema: #a855f7; }
+.rareza-legendario { --gema: #f59e0b; }
 .brillo-25  { --m1: #d9f1ff; --m2: #7fb2d1; --m3: #44708f; --m4: #1c3547; --aura: #38bdf8; --reflejo: rgba(224, 242, 254, .75); --ritmo: 3.8s; }
 .brillo-50  { --m1: #ecd9ff; --m2: #a274d8; --m3: #683aa3; --m4: #30164f; --aura: #a855f7; --reflejo: rgba(233, 213, 255, .85); --ritmo: 3s; }
 .brillo-75  { --m1: #ffd9a8; --m2: #dd7a35; --m3: #94400f; --m4: #451a03; --aura: #ff6a00; --reflejo: rgba(255, 237, 160, .9); --ritmo: 2.4s; }
@@ -267,6 +258,9 @@
 /* Joyas y pociones: el dibujo entero sobre un fondo de su color. Vacío: solo el hueco */
 .marco-entero .marco-foto { padding: 7cqw; background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--gema) 55%, #000), #07090d 78%); }
 .marco-entero .marco-foto img { object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .8)); }
+/* Botín: los dibujos ya traen aire alrededor, van más grandes y con más luz detrás */
+.marco-parte[class*="rareza-"] .marco-foto { padding: 0; background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--gema) 80%, #223), #0b0e15 85%); }
+.marco-parte[class*="rareza-"] .marco-foto img { filter: brightness(1.2) drop-shadow(0 2px 2px rgba(0, 0, 0, .8)); }
 .marco-vacio .marco-cuerpo { filter: brightness(.55); }
 .marco-vacio .marco-foto { display: flex; align-items: center; justify-content: center; font: 700 34cqw/1 Arial, sans-serif; color: #6b7280; }
 /* Panel del mismo metal que los marcos: bordes biselados con la luz arriba, y una placa con el título sobre el borde */
@@ -285,6 +279,50 @@
     padding: 3px 12px; border-radius: 6px; font-size: 12px; font-weight: 800; color: #fde047; text-shadow: 0 1px 0 #000; background: #07090d;
     box-shadow: inset 0 2px 4px #000, 0 0 0 1px #000, 0 0 0 2px var(--m3);
 }
+
+/* Inventario: el personaje en el medio y lo equipado a los costados. Angosto (celular), la foto va arriba de los datos;
+   desde 640px de ancho del panel, al lado. El borde y el nombre toman el color de la forja */
+.equipamiento { container-type: inline-size; }
+.equipo-grilla { display: grid; grid-template-columns: 4.7rem minmax(0, 1fr) 4.7rem; gap: 5px; }
+.equipo-columna { display: grid; grid-auto-rows: 1fr; gap: 6px; min-width: 0; }
+.equipo-botin { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-top: 6px; }
+.equipo-escena {
+    --escala-gif: .75; position: relative; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; min-height: 19rem; padding-bottom: 6px;
+    border: 2px solid #000; border-radius: 8px; background: #07090d; box-shadow: 0 0 0 2px var(--m3);
+}
+.equipo-escena::after { content: ''; position: absolute; inset: 0; z-index: 5; pointer-events: none; box-shadow: inset 0 0 40px 6px rgba(0, 0, 0, .75); }
+.equipo-cifra { display: flex; align-items: center; gap: 10px; padding: 4px 12px; border-radius: 6px; line-height: 1.2; background: #07090d; box-shadow: inset 0 2px 4px #000, 0 0 0 1px #000, 0 0 0 2px var(--m3); }
+.equipo-cifra b { font-size: 1.35rem; text-shadow: 0 1px 0 #000; }
+.casilla {
+    display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 7px 4px 5px; text-align: center; font-size: 11px; line-height: 1.25;
+    border: 2px solid color-mix(in srgb, var(--gema) 65%, var(--m3)); border-radius: 8px;
+    background: linear-gradient(100deg, color-mix(in srgb, var(--gema) 24%, #0a0e15), #090c12 70%); box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000; transition: filter .15s;
+}
+.casilla[class*="brillo-"] { border-color: var(--m2); box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000, 0 0 9px var(--aura); }
+.casilla:not(:disabled):hover { filter: brightness(1.25); }
+.casilla:disabled { cursor: default; }
+.casilla-foto { width: 3.4rem; height: 3.4rem; margin-bottom: 3px; }
+.casilla-datos { display: block; width: 100%; min-width: 0; }
+.casilla-datos > span { display: block; }
+.casilla-tipo, .casilla-extra { display: none !important; }
+.casilla:disabled .casilla-tipo { display: block !important; font-weight: 800; color: color-mix(in srgb, var(--gema) 55%, #fff); }
+.casilla-datos > .casilla-nombre { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-weight: 800; color: #fff; text-shadow: 0 1px 0 #000; }
+.casilla[class*="brillo-"] :is(.casilla-nombre, .casilla-forja) { color: var(--m1); }
+.casilla-forja { color: #d1d5db; }
+.casilla-poder { font-weight: 800; color: #fde047; }
+@container (min-width: 400px) { .equipo-grilla { grid-template-columns: 5.4rem minmax(0, 1fr) 5.4rem; gap: 6px; } .equipo-escena { --escala-gif: .95; } }
+@container (min-width: 640px) {
+    .equipo-grilla { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr); gap: 10px; }
+    .equipo-columna { gap: 10px; }
+    .equipo-botin { gap: 10px; margin-top: 10px; }
+    .equipo-escena { --escala-gif: 1.45; min-height: 26rem; padding-bottom: 14px; }
+    .casilla { flex-direction: row; gap: 12px; padding: 10px; text-align: left; font-size: 13px; }
+    .casilla-foto { width: 4.6rem; height: 4.6rem; }
+    .casilla-extra { display: block !important; }
+    .casilla-tipo { display: block !important; font-size: 10px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: color-mix(in srgb, var(--gema) 55%, #fff); }
+    .casilla-nombre { font-size: 14px; }
+}
+@container (min-width: 640px) and (max-width: 767px) { .equipo-botin .casilla { flex-direction: column; gap: 6px; text-align: center; } }
 
 /* Botones y campos del mismo metal. Color del botón con --boton */
 .boton-metal {
@@ -319,9 +357,9 @@
     background: radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--gema) 22%, transparent), transparent 75%) padding-box, linear-gradient(#232b38, #0d1117) padding-box;
 }
 /* Íconos de pixel (x-icono-seccion) y los botones de la ciudad que los llevan */
-.icono-pixel { image-rendering: pixelated; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .7)); }
-/* Pociones, anillos, cofres y la moneda de oro son dibujos pintados, no pixel: se achican suaves */
-.icono-pixel[src*="/pocion"], .icono-pixel[src*="/oro.png"], .icono-pixel[src*="images/torre/"] { image-rendering: auto; }
+/* Íconos del juego (public/images/iconos y casino): dibujos pintados, se achican suaves */
+.icono-pixel { filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .7)); }
+.icono-pixel[src*="/diamante.png"] { image-rendering: pixelated; } /* la esmeralda es de pixel */
 .boton-nav {
     display: flex; flex-direction: column; align-items: center; min-width: 4.25rem; padding: 3px 6px 4px; border-radius: 8px;
     font-size: 10px; line-height: 1.3; font-weight: 800; text-transform: uppercase; background: linear-gradient(#475569, #1e293b 45%, #0b1019) padding-box;
@@ -402,6 +440,9 @@ nav.metal-panel { background: #0a0e14 center / cover; }
 .pase-listo { border-color: #4ade80; box-shadow: 0 0 0 1px #000, 0 0 10px #22c55e; cursor: pointer; }
 .pase-listo:hover { filter: brightness(1.2); }
 .pase-cobrado > span:first-child { opacity: .35; }
+/* El mini pase de Misiones y Torre: una sola pista, con el número arriba */
+.pase-mini .pase-columna { grid-template-rows: 34px 96px; }
+.pase-mini .pase-grande { width: 112px; }
 .pase-marca { position: absolute; top: 3px; right: 5px; font-size: 12px; }
 .pase-reclamar { padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 800; background: #15803d; box-shadow: 0 0 0 1px #000; }
 

@@ -123,16 +123,16 @@
                                     $poderAdj = \App\Support\PoderBatalla::total($adj['stats'] ?? []);
                                 @endphp
                                 <button type="button" wire:click="verObjeto({{ $msg->id }})" title="Ver el objeto"
-                                    class="panel-metal marco-{{ $tipoAdj }} {{ \App\Support\Herreria::brillo($forjaAdj) }} mt-2 mb-2 max-w-full flex items-center gap-2.5 p-2 text-left hover:brightness-125 transition">
+                                    class="panel-metal marco-{{ $tipoAdj }} {{ ! empty($adj['rareza']) ? 'rareza-' . $adj['rareza'] : '' }} {{ \App\Support\Herreria::brillo($forjaAdj, $adj['rareza'] ?? null) }} mt-2 mb-2 max-w-full flex items-center gap-2.5 p-2 text-left hover:brightness-125 transition">
                                     @if (! empty($adj['imagen']))
-                                        <x-marco-parte marco :tipo="$tipoAdj" :forja="$forjaAdj" :nivel="$tipoAdj === 'pocion' ? null : ($adj['nivel'] ?? null)" class="w-16 h-16 shrink-0">
+                                        <x-marco-parte marco :tipo="$tipoAdj" :forja="$forjaAdj" :rareza="$adj['rareza'] ?? null" :nivel="$tipoAdj === 'pocion' ? null : ($adj['nivel'] ?? null)" class="w-16 h-16 shrink-0">
                                             <img src="{{ asset($adj['imagen']) }}" alt="" loading="lazy">
                                         </x-marco-parte>
                                     @endif
                                     <span class="block min-w-0">
                                         <span class="block break-words text-[13px] sm:text-sm font-bold leading-tight text-white">{{ $adj['nombre'] ?? 'Objeto' }}@if ($forjaAdj > 0) <span class="text-base font-extrabold leading-none [text-shadow:0_1px_0_#000] {{ $colorForja[\App\Support\Herreria::brillo($forjaAdj)] }}">+{{ $forjaAdj }}</span>@endif</span>
                                         <span class="block truncate text-[11px] text-gray-300">
-                                            {{ collect([$tipoAdj === 'pocion' ? 'Poción' : (\App\Support\ChatCompartir::NOMBRE_PARTE[$tipoAdj] ?? null), $tipoAdj !== 'pocion' && ! empty($adj['nivel']) ? 'Nivel ' . $adj['nivel'] : null])->filter()->implode(' · ') }}
+                                            {{ collect([$tipoAdj === 'pocion' ? 'Poción' : ($adj['etiqueta'] ?? \App\Support\ChatCompartir::NOMBRE_PARTE[$tipoAdj] ?? null), $tipoAdj !== 'pocion' && ! empty($adj['nivel']) ? 'Nivel ' . $adj['nivel'] : null])->filter()->implode(' · ') }}
                                         </span>
                                         @if ($poderAdj > 0)
                                             <span class="panel-dato mt-1 inline-block">Poder +{{ number_format($poderAdj, 0, ',', '.') }}</span>
@@ -269,8 +269,8 @@
             @php
                 $ov = $objetoVisto->adjunto ?? [];
                 $tipoOv = $ov['tipo'] ?? '';
-                $nombreParteOv = $tipoOv === 'pocion' ? 'Poción' : (\App\Support\ChatCompartir::NOMBRE_PARTE[$tipoOv] ?? ucfirst($tipoOv));
-                $textoParte = ['equipo' => 'text-indigo-300', 'entrenamiento' => 'text-yellow-300', 'accesorio' => 'text-pink-300', 'joya' => 'text-orange-300', 'cofre' => 'text-amber-400', 'pocion' => 'text-fuchsia-300'][$tipoOv] ?? 'text-gray-300';
+                $nombreParteOv = $tipoOv === 'pocion' ? 'Poción' : ($ov['etiqueta'] ?? \App\Support\ChatCompartir::NOMBRE_PARTE[$tipoOv] ?? ucfirst($tipoOv));
+                $textoParte = ['equipo' => 'text-indigo-300', 'entrenamiento' => 'text-yellow-300', 'accesorio' => 'text-pink-300', 'joya' => 'text-orange-300', 'cofre' => 'text-amber-400', 'pocion' => 'text-fuchsia-300'][$tipoOv] ?? \App\Support\Botin::RAREZAS[$ov['rareza'] ?? '']['texto'] ?? 'text-gray-300';
                 $forjaOv = (int) ($ov['forja'] ?? 0);
                 $poderOv = \App\Support\PoderBatalla::total($ov['stats'] ?? []);
             @endphp
@@ -280,7 +280,7 @@
                         class="metal-boton absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-md font-bold bg-gradient-to-b from-red-500 to-red-800">&times;</button>
 
                     @if (! empty($ov['imagen']))
-                        <x-marco-parte marco vitrina :tipo="$tipoOv" :forja="$forjaOv" :nivel="$tipoOv === 'pocion' ? null : ($ov['nivel'] ?? null)" class="w-32 h-32 mx-auto mt-5 mb-6">
+                        <x-marco-parte marco vitrina :tipo="$tipoOv" :forja="$forjaOv" :rareza="$ov['rareza'] ?? null" :nivel="$tipoOv === 'pocion' ? null : ($ov['nivel'] ?? null)" class="w-32 h-32 mx-auto mt-5 mb-6">
                             <img src="{{ asset($ov['imagen']) }}" alt="{{ $ov['nombre'] ?? '' }}">
                         </x-marco-parte>
                     @endif

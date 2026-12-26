@@ -7,7 +7,7 @@
     $hechas = count($completadas);
 @endphp
 
-<div class="text-white p-4 max-w-4xl mx-auto space-y-4"
+<div class="text-white p-4 max-lg:px-11 max-w-4xl mx-auto space-y-4"
      x-data="{ recup: {{ $recuperacion }}, finRecup: Date.now() / 1000 + {{ $recuperacion }} }"
      x-init="setInterval(() => recup = Math.max(0, Math.ceil(finRecup - Date.now() / 1000)), 500)">
     <x-aviso-recuperacion />
@@ -35,6 +35,8 @@
             </div>
         @endif
     </div>
+
+    @include('livewire.partials.mini-pase')
 
     {{-- Escalera --}}
     <div class="space-y-2">

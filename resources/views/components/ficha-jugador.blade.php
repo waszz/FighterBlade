@@ -7,8 +7,9 @@
     $zona = $jugador->ciudadActual?->gif;
     $tipoDanio = $combate?->tipo ?? $jugador->post?->tipo;
 
-    $nombres = ['equipo' => 'Equipo', 'entrenamiento' => 'Entrenam.', 'accesorio' => 'Accesorio', 'joya' => 'Joya'];
+    $nombres = ['equipo' => 'Equipo', 'entrenamiento' => 'Entrenam.', 'accesorio' => 'Accesorio', 'joya' => 'Joya'] + array_map(fn ($l) => $l['nombre'], \App\Support\Botin::LUGARES);
     $puestas = array_filter(['equipo' => $jugador->equipo, 'entrenamiento' => $jugador->entrenamiento, 'accesorio' => $jugador->accesorio, 'joya' => $jugador->joya]);
+    $botin = array_filter(collect(\App\Support\Botin::LUGARES)->map(fn ($l, $lugar) => $jugador->$lugar)->all());
     $colorForja = ['' => 'text-gray-300', 'brillo-25' => 'text-sky-300', 'brillo-50' => 'text-purple-300', 'brillo-75' => 'text-orange-400', 'brillo-100' => 'text-yellow-300'];
 
     // Las 3 partes del mismo personaje: pelea como ese set
@@ -34,8 +35,8 @@
                         <img src="{{ asset('storage/posts/' . $zona) }}" alt="{{ $jugador->ciudadActual->nombre }}" class="absolute inset-0 w-full h-full object-cover object-bottom">
                     @endif
                     @if ($gif)
-                        <img src="{{ asset('storage/' . $gif) }}" alt="{{ $jugador->nombre }}"
-                             style="{{ \App\Models\Post::estiloGif($gif) }}" class="relative z-10 block max-w-none scale-x-[-1] {{ $jugador->claseAura() }}">
+                        <x-con-aura :aura="$jugador->dibujoAura()" :gif="$gif"><img src="{{ asset('storage/' . $gif) }}" alt="{{ $jugador->nombre }}"
+                             style="{{ \App\Models\Post::estiloGif($gif) }}" class="relative z-10 block max-w-none scale-x-[-1]"></x-con-aura>
                     @endif
                 </div>
             @else
@@ -64,6 +65,22 @@
         @endforeach
     </div>
 
+    {{-- Botín (App\Support\Botin) --}}
+    <div class="mt-2 grid grid-cols-4 gap-1">
+        @foreach (\App\Support\Botin::LUGARES as $lugar => $datosLugar)
+            @php $objeto = $botin[$lugar] ?? null; @endphp
+            <button type="button" @if ($objeto) @click="parte = parte === '{{ $lugar }}' ? null : '{{ $lugar }}'" title="{{ $objeto->nombre }}" @else disabled title="Vacío" @endif
+                    class="flex flex-col items-center rounded-md p-1 text-[11px] font-bold leading-tight {{ $objeto ? 'hover:bg-white/10' : 'cursor-default' }}"
+                    :class="parte === '{{ $lugar }}' ? 'bg-white/15' : ''">
+                <x-marco-parte marco :vacio="! $objeto" :tipo="$lugar" :forja="$objeto?->forja" :rareza="$objeto?->rareza" :nivel="$objeto?->nivel" class="w-12 h-12 mb-1.5">
+                    <img src="{{ asset($objeto ? 'storage/posts/' . $objeto->imagen : "images/botin/ranura-{$lugar}.webp") }}" alt="">
+                </x-marco-parte>
+                <span class="{{ $objeto ? \App\Support\Botin::RAREZAS[$objeto->rareza]['texto'] : 'text-gray-500' }}">{{ $datosLugar['nombre'] }}</span>
+                @if ($objeto)<span class="{{ $colorForja[\App\Support\Herreria::brillo((int) $objeto->forja)] }}">+{{ (int) $objeto->forja }}</span>@endif
+            </button>
+        @endforeach
+    </div>
+
     {{-- El Poder de Batalla con el que pelea --}}
     <x-poder-batalla :stats="$stats ?: $jugador->statsDeCombate()" class="metal-caja mt-3 rounded-lg p-2" />
 
@@ -74,9 +91,9 @@
             @if ($bonusSet)<p class="text-xs font-bold text-emerald-300">+{{ $bonusSet['porcentaje'] }}% por set completo · {{ $combate?->poderes->isNotEmpty() ? $combate->poderes->pluck('nombre')->join(', ') : 'Sin poderes fusionados' }}</p>@endif
             @if ($puestas)<p class="text-xs text-gray-300">Tocá una parte para ver sus datos</p>@endif
         </div>
-        @foreach ($puestas as $lugar => $objeto)
+        @foreach ($puestas + $botin as $lugar => $objeto)
             <div x-show="parte === '{{ $lugar }}'" x-cloak>
-                <p class="font-bold text-white">{{ $objeto->nombre }} <span class="{{ $colorForja[\App\Support\Herreria::brillo((int) $objeto->forja)] }}">+{{ (int) $objeto->forja }}</span></p>
+                <p class="font-bold text-white">{{ $objeto->nombre }} @if ($objeto->rareza)<span class="{{ \App\Support\Botin::RAREZAS[$objeto->rareza]['texto'] }}">{{ \App\Support\Botin::RAREZAS[$objeto->rareza]['nombre'] }}</span>@endif <span class="{{ $colorForja[$objeto->brillo()] }}">+{{ (int) $objeto->forja }}</span></p>
                 <p class="text-xs text-gray-300">Nivel {{ $objeto->nivel }} · <span class="font-bold text-yellow-300">⚔️ +{{ number_format(\App\Support\PoderBatalla::total($objeto->stats), 0, ',', '.') }} de poder</span></p>
             </div>
         @endforeach

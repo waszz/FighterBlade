@@ -100,12 +100,27 @@ protected $casts = [
         return min(self::SLOTS_MAX, self::SLOTS_BASE + (int) $this->slots_extra);
     }
 
-    // Objetos que ocupan lugar: todo lo que tiene menos lo equipado (partes, joya y poción equipada)
+    // Los lugares donde se equipa algo que suma poder: las partes del set, la joya y el botín. La columna es {lugar}_id
+    const LUGARES_EQUIPO = ['equipo', 'entrenamiento', 'accesorio', 'joya', 'arma', 'casco', 'armadura', 'reliquia'];
+
+    // Ids de todo lo que lleva puesto, con las pociones: no ocupa lugar ni se puede vender, cambiar o tirar en grupo
+    public function idsEquipados(): array
+    {
+        $columnas = [...array_map(fn ($lugar) => "{$lugar}_id", self::LUGARES_EQUIPO), 'objeto_consumible_id', 'pocion_recurso_id'];
+
+        return array_values(array_filter(array_map(fn ($columna) => $this->$columna, $columnas)));
+    }
+
+    // Lo que suma el botín puesto (App\Support\Botin)
+    public function poderBotin(): int
+    {
+        return collect(array_keys(\App\Support\Botin::LUGARES))->sum(fn ($lugar) => $this->$lugar ? \App\Support\PoderBatalla::total($this->$lugar->stats) : 0);
+    }
+
+    // Objetos que ocupan lugar: todo lo que tiene menos lo equipado
     public function objetosEnInventario(): int
     {
-        $equipados = array_filter([$this->equipo_id, $this->entrenamiento_id, $this->accesorio_id, $this->joya_id, $this->objeto_consumible_id, $this->pocion_recurso_id]);
-
-        return Objeto::where('personaje_id', $this->id)->whereNotIn('id', $equipados)->count();
+        return Objeto::where('personaje_id', $this->id)->whereNotIn('id', $this->idsEquipados())->count();
     }
 
     public function lugaresLibres(): int
@@ -263,10 +278,10 @@ protected $casts = [
         ] : null;
     }
 
-    // Lo que suman sus partes (con la forja), el bonus del set completo y su joya
+    // Lo que suman sus partes (con la forja), el bonus del set completo, su joya y su botín
     public function poderEquipado(): int
     {
-        return collect(['equipo', 'entrenamiento', 'accesorio', 'joya'])
+        return collect(self::LUGARES_EQUIPO)
             ->sum(fn ($parte) => $this->$parte ? \App\Support\PoderBatalla::total($this->$parte->stats) : 0) + ($this->bonusSet()['poder'] ?? 0);
     }
 
@@ -440,6 +455,27 @@ public function buffs()
         return $this->belongsTo(Objeto::class, 'accesorio_id');
     }
 
+    // Botín de las expediciones (App\Support\Botin)
+    public function arma()
+    {
+        return $this->belongsTo(Objeto::class, 'arma_id');
+    }
+
+    public function casco()
+    {
+        return $this->belongsTo(Objeto::class, 'casco_id');
+    }
+
+    public function armadura()
+    {
+        return $this->belongsTo(Objeto::class, 'armadura_id');
+    }
+
+    public function reliquia()
+    {
+        return $this->belongsTo(Objeto::class, 'reliquia_id');
+    }
+
     // Joya (anillo de la Torre): suma sus 2 stats
     public function joya()
     {
@@ -572,9 +608,9 @@ public static function usuariosConectados(): array
     return $ids;
 }
 
-public function claseAura(): string
+public function dibujoAura(): ?string
 {
-    return \App\Support\Cosmeticos::clase($this->aura);
+    return \App\Support\Cosmeticos::dibujoAura($this->aura);
 }
 
 public function claseRanking(): string

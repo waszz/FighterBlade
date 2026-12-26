@@ -1,8 +1,12 @@
 {
   "resources/css/app.css": {
-    "file": "assets/app-D5ZTMvUC.css",
+    "file": "assets/app-BhSdiBrY.css",
     "src": "resources/css/app.css",
     "isEntry": true
+  },
+  "resources/fonts/iconos-pintados.woff": {
+    "file": "assets/iconos-pintados-C-50nR1Q.woff",
+    "src": "resources/fonts/iconos-pintados.woff"
   },
   "resources/fonts/iconos.woff": {
     "file": "assets/iconos-BS8-3quO.woff",

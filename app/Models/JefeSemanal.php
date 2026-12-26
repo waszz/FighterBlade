@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 //  - Cada jugador pelea contra su propio jefe, a su mismo nivel y bastante más fuerte que un rival de la Torre
 //    (statsPara). Tiene INTENTOS intentos por semana; si le gana, queda derrotado hasta el jefe siguiente.
 //  - Para pelear hay que estar en su ciudad: el viaje a esa zona es gratis e instantáneo (ver App\Livewire\Jefe).
-//  - Premio: PREMIO_ESMERALDAS y un cofre o un anillo con rareza.
+//  - Premio: PREMIO_ESMERALDAS, un cofre o un anillo con rareza y un objeto de botín (App\Support\Botin).
 //  - En la ciudad del jefe el PvP no da exp (para que no se aprovechen de los que viajan gratis).
 class JefeSemanal extends Model
 {

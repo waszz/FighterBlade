@@ -7,7 +7,7 @@ use App\Models\Objeto;
 use App\Models\Pelea;
 use App\Models\Personaje;
 
-// Compartir en el chat general un objeto (parte de set, poción, joya, cofre) o una pelea.
+// Compartir en el chat general un objeto (parte de set, poción, joya, botín, cofre) o una pelea.
 // Se guarda una "foto" de lo compartido en mensajes.adjunto, así se sigue viendo aunque después se venda o se borre.
 class ChatCompartir
 {
@@ -28,6 +28,8 @@ class ChatCompartir
             'tipo'        => $esPocion ? 'pocion' : $objeto->tipo,
             'nivel'       => $objeto->nivel,
             'forja'       => (int) $objeto->forja,
+            'rareza'      => $objeto->rareza,
+            'etiqueta'    => $esPocion ? null : $objeto->etiqueta(),
             // Los poderes que le salieron en la fusión (ids)
             'poderes'     => array_values($objeto->poderes_fusion ?? []),
             // Ruta dentro de public/ (las pociones están en images/, el resto en storage/posts/)

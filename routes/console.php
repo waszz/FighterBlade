@@ -53,7 +53,7 @@ Artisan::command('sets:repartir-partes', function () {
     $this->info("Sets repartidos: $total");
 })->purpose('Limita los stats que da cada parte de los sets según su nivel');
 
-// Torre: arma los pisos (nivel 5 a 100, uno por nivel). Rival: un set normal o especial de nivel cercano al del piso;
+// Torre: arma los pisos (nivel 1 a 100, uno por nivel). Rival: un set normal o especial de nivel cercano al del piso;
 // zona: una ciudad o un escenario especial. El sorteo es fijo (misma torre para todos) salvo que se pase --semilla.
 Artisan::command('torre:generar {--semilla=torre}', function () {
     $semilla = (string) $this->option('semilla');

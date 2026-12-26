@@ -4,8 +4,9 @@
     $boton3d = 'metal-boton bg-gradient-to-b disabled:opacity-50';
     $porciento = fn ($centesimas) => rtrim(rtrim(number_format($centesimas / 100, 2, ',', ''), '0'), ',') . '%';
     $esFusion = $pestana === 'fusion';
-    $coloresParte = ['equipo' => ['border-indigo-500', 'text-indigo-300'], 'entrenamiento' => ['border-yellow-400', 'text-yellow-300'], 'accesorio' => ['border-pink-500', 'text-pink-300'], 'joya' => ['border-orange-500', 'text-orange-300']];
-    $puestas = [$personaje->equipo_id, $personaje->entrenamiento_id, $personaje->accesorio_id, $personaje->joya_id];
+    $coloresParte = ['equipo' => ['border-indigo-500', 'text-indigo-300'], 'entrenamiento' => ['border-yellow-400', 'text-yellow-300'], 'accesorio' => ['border-pink-500', 'text-pink-300'], 'joya' => ['border-orange-500', 'text-orange-300'],
+        'arma' => ['border-transparent', 'text-red-300'], 'casco' => ['border-transparent', 'text-sky-300'], 'armadura' => ['border-transparent', 'text-green-300'], 'reliquia' => ['border-transparent', 'text-purple-300']];
+    $puestas = $personaje->idsEquipados();
     $forjaActual = (int) $parte?->forja;
     $tipoGema = $parte ? \App\Support\Gemas::tipoDe($parte->tipo) : null; // la que gasta la parte elegida
     $datosGema = $tipoGema ? \App\Support\Gemas::TIPOS[$tipoGema] : null;
@@ -28,9 +29,9 @@
                 Los sets no traen poderes: fusionalos con oro y esmeraldas para que les salga uno al azar.
                 Desde el nivel {{ \App\Support\Herreria::FUSION_NIVEL_DOS_PODERES }} pueden salir 2. Si falla, perdés solo lo que invertiste.
             @else
-                Subí cada parte y cada anillo hasta +{{ \App\Support\Herreria::FORJA_MAX }}: cada + le suma 1 de poder. En +25, +50, +75 y +100 gana reflejos nuevos.
+                Subí cada parte, anillo, arma, casco, armadura y reliquia hasta +{{ \App\Support\Herreria::FORJA_MAX }}: cada + le suma 1 de poder. En +25, +50, +75 y +100 gana reflejos nuevos.
                 Hasta +{{ \App\Support\Herreria::FORJA_SEGURA }} es seguro; después <b class="text-red-400">se puede romper y lo perdés</b>.
-                Cada intento gasta gemas del tipo de la parte (los anillos, de Accesorio): cuanto más alto el +, más gemas.
+                Cada intento gasta gemas: del tipo de la parte; de Equipo para cascos y armaduras, de Entrenamiento para armas y de Accesorio para anillos y reliquias. Cuanto más alto el +, más gemas.
             @endif
         </p>
         <x-gemas-personaje :personaje="$personaje" class="mt-3 max-w-xs mx-auto" />
@@ -60,7 +61,7 @@
     @endif
 
     @if (! $esFusion && ! $parte)
-        <p class="p-6 rounded-xl text-center text-gray-300 {{ $panel3d }}">No tenés partes ni anillos para forjar (lo que está en venta no aparece).</p>
+        <p class="p-6 rounded-xl text-center text-gray-300 {{ $panel3d }}">No tenés nada para forjar (lo que está en venta no aparece).</p>
     @elseif ($esFusion && ! $set)
         <p class="p-6 rounded-xl text-center text-gray-300 {{ $panel3d }}">Necesitás un set completo: las 3 partes del mismo personaje, equipadas o en tu inventario (sin estar en venta).</p>
     @else
@@ -71,7 +72,7 @@
                 @php [$bordeParte, $textoParte] = $coloresParte[$opcion->tipo]; @endphp
                 <button type="button" wire:key="parte-{{ $opcion->id }}" wire:click="elegirParte({{ $opcion->id }})"
                         class="w-24 p-2 rounded-lg text-center hover:brightness-125 {{ $caja3d }} {{ $parteId === $opcion->id ? 'ring-2 ring-yellow-400' : '' }}">
-                    <x-marco-parte :tipo="$opcion->tipo" :forja="$opcion->forja" :nivel="$opcion->nivel" class="w-16 h-16 mt-1 mb-2.5 mx-auto">
+                    <x-marco-parte :tipo="$opcion->tipo" :forja="$opcion->forja" :rareza="$opcion->rareza" :nivel="$opcion->nivel" class="w-16 h-16 mt-1 mb-2.5 mx-auto">
                         <img src="{{ asset('storage/posts/' . $opcion->imagen) }}" alt="" loading="lazy" class="w-full h-full rounded object-cover border-2 {{ $bordeParte }}">
                     </x-marco-parte>
                     <p class="mt-1.5 text-[11px] font-bold truncate" title="{{ $opcion->nombre }}">{{ $opcion->nombre }}</p>
@@ -133,7 +134,7 @@
                 @endfor
             </div>
             @else
-            <x-marco-parte :tipo="$parte->tipo" :forja="$forjaActual" :nivel="$parte->nivel" vitrina class="w-36 h-36 my-4 mx-auto">
+            <x-marco-parte :tipo="$parte->tipo" :forja="$forjaActual" :rareza="$parte->rareza" :nivel="$parte->nivel" vitrina class="w-36 h-36 my-4 mx-auto">
                 <img src="{{ asset('storage/posts/' . $parte->imagen) }}" alt="{{ $parte->nombre }}" class="w-full h-full rounded-lg object-cover border-2 {{ $coloresParte[$parte->tipo][0] }}">
             </x-marco-parte>
             <h3 class="mt-3 text-center text-xl font-bold [text-shadow:0_2px_0_#000]">{{ $parte->nombre }} <span class="text-yellow-300">+{{ $forjaActual }}</span></h3>
@@ -227,7 +228,7 @@
                     <x-confirmar :titulo="'¿' . $textoBoton . '?'" :texto="$pregunta" :accion="$accion" :parametros="$parametros" :boton="$esFusion ? 'Fusionar' : 'Forjar'" :color="$colorBoton">
                         @if (! $esFusion)
                         <x-slot:arriba>
-                            <x-marco-parte :tipo="$parte->tipo" :forja="$forjaActual" :nivel="$parte->nivel" vitrina class="w-24 h-24 mt-5 mb-5 mx-auto">
+                            <x-marco-parte :tipo="$parte->tipo" :forja="$forjaActual" :rareza="$parte->rareza" :nivel="$parte->nivel" vitrina class="w-24 h-24 mt-5 mb-5 mx-auto">
                                 <img src="{{ asset('storage/posts/' . $parte->imagen) }}" alt="{{ $parte->nombre }}">
                             </x-marco-parte>
                         </x-slot:arriba>

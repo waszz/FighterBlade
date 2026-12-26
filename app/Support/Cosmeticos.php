@@ -10,7 +10,7 @@ class Cosmeticos
     const TIPOS = [
         'chat'   => ['columna' => 'efecto_chat',   'titulo' => 'Efectos de chat',   'icono' => '💬', 'descripcion' => 'Tus mensajes del chat salen en una burbuja especial.'],
         'nombre' => ['columna' => 'efecto_nombre', 'titulo' => 'Efectos de nombre', 'icono' => '✨', 'descripcion' => 'Tu nombre brilla en el chat, el panel y la lista de la ciudad.'],
-        'aura'   => ['columna' => 'aura',          'titulo' => 'Auras',             'icono' => '🔥', 'descripcion' => 'Un resplandor alrededor de tu personaje, en tu panel y en la ciudad.'],
+        'aura'   => ['columna' => 'aura',          'titulo' => 'Auras',             'icono' => '🔥', 'descripcion' => 'Una energía animada que envuelve a tu personaje: en tu panel, en la ciudad y en las peleas.'],
         'ranking' => ['columna' => 'efecto_ranking', 'titulo' => 'Ranking',         'icono' => '🏆', 'descripcion' => 'Tu fila se destaca en los rankings y en la lista de usuarios de la ciudad.'],
     ];
 
@@ -44,19 +44,19 @@ class Cosmeticos
         'nombre_esmeralda'   => ['tipo' => 'nombre', 'nombre' => 'Nombre Esmeralda', 'precio' => 400, 'clase' => 'cos-nombre-esmeralda'],
         'nombre_diamante'    => ['tipo' => 'nombre', 'nombre' => 'Nombre Diamante', 'precio' => 500, 'clase' => 'cos-nombre-diamante'],
         // Aura
-        'aura_fuego'     => ['tipo' => 'aura', 'nombre' => 'Aura de fuego',     'precio' => 300, 'clase' => 'cos-aura-fuego'],
-        'aura_hielo'     => ['tipo' => 'aura', 'nombre' => 'Aura de hielo',     'precio' => 300, 'clase' => 'cos-aura-hielo'],
-        'aura_electrica' => ['tipo' => 'aura', 'nombre' => 'Aura eléctrica',    'precio' => 400, 'clase' => 'cos-aura-electrica'],
-        'aura_oscura'    => ['tipo' => 'aura', 'nombre' => 'Aura oscura',       'precio' => 400, 'clase' => 'cos-aura-oscura'],
-        'aura_dorada'    => ['tipo' => 'aura', 'nombre' => 'Aura Gold',       'precio' => 500, 'clase' => 'cos-aura-dorada'],
-        'aura_black'         => ['tipo' => 'aura', 'nombre' => 'Aura Black',     'precio' => 400, 'clase' => 'cos-aura-black'],
-        'aura_old'           => ['tipo' => 'aura', 'nombre' => 'Aura Old',       'precio' => 350, 'clase' => 'cos-aura-old'],
-        'aura_plata'         => ['tipo' => 'aura', 'nombre' => 'Aura Plata',     'precio' => 350, 'clase' => 'cos-aura-plata'],
-        'aura_zafiro'        => ['tipo' => 'aura', 'nombre' => 'Aura Zafiro',    'precio' => 450, 'clase' => 'cos-aura-zafiro'],
-        'aura_amatista'      => ['tipo' => 'aura', 'nombre' => 'Aura Amatista',  'precio' => 450, 'clase' => 'cos-aura-amatista'],
-        'aura_ruby'          => ['tipo' => 'aura', 'nombre' => 'Aura Ruby',      'precio' => 500, 'clase' => 'cos-aura-ruby'],
-        'aura_esmeralda'     => ['tipo' => 'aura', 'nombre' => 'Aura Esmeralda', 'precio' => 500, 'clase' => 'cos-aura-esmeralda'],
-        'aura_diamante'      => ['tipo' => 'aura', 'nombre' => 'Aura Diamante',  'precio' => 600, 'clase' => 'cos-aura-diamante'],
+        'aura_fuego'     => ['tipo' => 'aura', 'nombre' => 'Aura de fuego',     'precio' => 300, 'dibujo' => 'fuego'],
+        'aura_hielo'     => ['tipo' => 'aura', 'nombre' => 'Aura de hielo',     'precio' => 300, 'dibujo' => 'hielo'],
+        'aura_electrica' => ['tipo' => 'aura', 'nombre' => 'Aura eléctrica',    'precio' => 400, 'dibujo' => 'electrica'],
+        'aura_oscura'    => ['tipo' => 'aura', 'nombre' => 'Aura oscura',       'precio' => 400, 'dibujo' => 'oscura'],
+        'aura_dorada'    => ['tipo' => 'aura', 'nombre' => 'Aura Gold',       'precio' => 500, 'dibujo' => 'dorada'],
+        'aura_black'         => ['tipo' => 'aura', 'nombre' => 'Aura Black',     'precio' => 400, 'dibujo' => 'black'],
+        'aura_old'           => ['tipo' => 'aura', 'nombre' => 'Aura Old',       'precio' => 350, 'dibujo' => 'old'],
+        'aura_plata'         => ['tipo' => 'aura', 'nombre' => 'Aura Plata',     'precio' => 350, 'dibujo' => 'plata'],
+        'aura_zafiro'        => ['tipo' => 'aura', 'nombre' => 'Aura Zafiro',    'precio' => 450, 'dibujo' => 'zafiro'],
+        'aura_amatista'      => ['tipo' => 'aura', 'nombre' => 'Aura Amatista',  'precio' => 450, 'dibujo' => 'amatista'],
+        'aura_ruby'          => ['tipo' => 'aura', 'nombre' => 'Aura Ruby',      'precio' => 500, 'dibujo' => 'ruby'],
+        'aura_esmeralda'     => ['tipo' => 'aura', 'nombre' => 'Aura Esmeralda', 'precio' => 500, 'dibujo' => 'esmeralda'],
+        'aura_diamante'      => ['tipo' => 'aura', 'nombre' => 'Aura Diamante',  'precio' => 600, 'dibujo' => 'diamante'],
         // Ranking
         'ranking_fuego'    => ['tipo' => 'ranking', 'nombre' => 'Fila de fuego',    'precio' => 250, 'clase' => 'cos-ranking-fuego'],
         'ranking_hielo'    => ['tipo' => 'ranking', 'nombre' => 'Fila de hielo',    'precio' => 250, 'clase' => 'cos-ranking-hielo'],
@@ -76,6 +76,12 @@ class Cosmeticos
     public static function delTipo(string $tipo): array
     {
         return array_filter(self::CATALOGO, fn ($c) => $c['tipo'] === $tipo);
+    }
+
+    // Dibujo del aura equipada (public/images/auras/{dibujo}-atras.webp y -adelante.webp), o null si no tiene
+    public static function dibujoAura(?string $clave): ?string
+    {
+        return $clave ? (self::CATALOGO[$clave]['dibujo'] ?? null) : null;
     }
 
     // Clase CSS del cosmético equipado (o '' si no tiene)

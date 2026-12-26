@@ -10,7 +10,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 // Herrería:
-//  - Forja: sube una parte o un anillo (joya, equipado o en el inventario) de a +1 hasta +100; cada + suma 1 de poder. Puede fallar y,
+//  - Forja: sube una parte, un anillo (joya) o un objeto de botín (equipado o en el inventario) de a +1 hasta +100; cada + suma 1 de poder. Puede fallar y,
 //    desde el +11, romperse: se pierde esa parte. En +25, +50, +75 y +100 la parte cambia de reflejos
 //  - Fusión: trabaja sobre un set completo (las 3 partes del mismo personaje) y le pone un poder al azar (los sets no traen). Desde el nivel 50 puede salir con 2. Si falla solo se pierde
 //    lo invertido; si sale, reemplaza los poderes que tenía
@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 class Herreria
 {
     const PARTES = ['equipo', 'entrenamiento', 'accesorio'];
-    const FORJABLES = [...self::PARTES, 'joya']; // lo que se puede subir en la forja (la fusión es solo de las partes)
+    const FORJABLES = [...self::PARTES, 'joya', 'arma', 'casco', 'armadura', 'reliquia']; // lo que se puede subir en la forja (la fusión es solo de las partes)
 
     const FORJA_MAX = 100;
     const FORJA_SEGURA = 10;         // hasta acá no se rompe
@@ -47,11 +47,12 @@ class Herreria
     // Poderes que no le hacen nada a un tipo de daño (multiplican un atributo que ese tipo no usa): no le salen
     const SIN_EFECTO = ['fisico' => ['SUPER ENERGÍA'], 'elemental' => ['SUPER FUERZA']];
 
-    // Clase de los reflejos de una parte ('' si todavía no llegó a +25)
-    public static function brillo(int $forja): string
+    // Clase de los reflejos de una parte ('' si todavía no llegó a +25). El botín arranca con los de su rareza: valen los mejores de los dos
+    public static function brillo(int $forja, ?string $rareza = null): string
     {
+        $deRareza = $rareza ? Botin::RAREZAS[$rareza]['brillo'] : '';
         foreach (self::BRILLOS as $desde) {
-            if ($forja >= $desde) {
+            if ($forja >= $desde || $deRareza === "brillo-{$desde}") {
                 return "brillo-{$desde}";
             }
         }
@@ -107,7 +108,7 @@ class Herreria
 
     private static function equipadas(Personaje $personaje): array
     {
-        return array_filter([$personaje->equipo_id, $personaje->entrenamiento_id, $personaje->accesorio_id, $personaje->joya_id]);
+        return array_filter(array_map(fn ($tipo) => $personaje->{"{$tipo}_id"}, self::FORJABLES));
     }
 
     // Las partes y los anillos que se pueden trabajar (sin lo que está en venta): primero las equipadas y las más forjadas

@@ -384,6 +384,9 @@
         <x-gema :tipo="$tipoGema" /> +{{ $cantidadGema }} <span class="text-white">{{ \App\Support\Gemas::TIPOS[$tipoGema]['nombre'] }}</span>
     </p>
     @endforeach
+    @if (! empty($datosCombate['botin']))
+        @include('livewire.partials.botin-caido', ['botin' => $datosCombate['botin']])
+    @endif
 </div>
 
 

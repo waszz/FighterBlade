@@ -35,9 +35,11 @@ class MisDrops extends Component
 
         $grupos = [];
         $peleas = Pelea::where('personaje_id', $this->personajeId)->orderByDesc('realizada_en')->get(['id', 'enemigo_id', 'datos_combate', 'realizada_en']);
-        foreach ($peleas as $pelea) {
+        // Cada pelea puede haber dado un objeto común y uno del botín (App\Support\Botin)
+        $caidas = $peleas->flatMap(fn ($pelea) => [[$pelea, 'drop'], [$pelea, 'botin']]);
+        foreach ($caidas as [$pelea, $claveDrop]) {
             $datos = $pelea->datos_combate ?? [];
-            $drop = $datos['drop'] ?? null;
+            $drop = $datos[$claveDrop] ?? null;
             if (! is_array($drop) || empty($drop['nombre'])) {
                 continue;
             }
@@ -74,11 +76,11 @@ class MisDrops extends Component
             // Enemigo que lo tiró (con su foto del set)
             $enemigoId = $pelea->enemigo_id;
             $imagenEnemigo[$enemigoId] ??= $enemigoId ? Post::conRivales()->whereKey($enemigoId)->value('imagen') : null;
-            $clave = $tipo . '|' . $drop['nombre'] . '|' . ($datos['nombre_enemigo'] ?? $enemigoId);
+            $clave = $tipo . '|' . $drop['nombre'] . '|' . ($drop['rareza'] ?? '') . '|' . ($datos['nombre_enemigo'] ?? $enemigoId);
             $item = &$grupos[$claveCiudad]['items'][$clave];
             $item ??= [
                 'nombre'  => $drop['nombre'],
-                'tipo'    => self::NOMBRE_TIPO[$tipo] ?? ucfirst($tipo),
+                'tipo'    => self::NOMBRE_TIPO[$tipo] ?? (ucfirst($tipo) . (! empty($drop['rareza']) ? ' · ' . \App\Support\Botin::RAREZAS[$drop['rareza']]['nombre'] : '')),
                 'imagen'  => ! empty($drop['imagen']) ? ($tipo === 'pocion' ? 'images/' : 'storage/posts/') . $drop['imagen'] : null,
                 'enemigo' => $datos['nombre_enemigo'] ?? 'Enemigo',
                 'enemigoImagen' => $imagenEnemigo[$enemigoId] ? 'storage/' . $imagenEnemigo[$enemigoId] : null,

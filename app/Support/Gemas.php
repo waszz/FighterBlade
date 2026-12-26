@@ -4,7 +4,8 @@ namespace App\Support;
 
 use App\Models\Personaje;
 
-// Gemas de la Herrería: cada intento de forja gasta gemas del tipo de la parte (los anillos usan las de Accesorio).
+// Gemas de la Herrería: cada intento de forja gasta gemas del tipo de la parte (el casco y la armadura usan las de Equipo; el arma, las de
+// Entrenamiento; los anillos y las reliquias, las de Accesorio).
 // No ocupan lugar en el inventario: son un contador del personaje, como el oro. Caen en las expediciones, las da el jefe de la
 // semana y se compran en Extras con esmeraldas
 class Gemas
@@ -33,7 +34,11 @@ class Gemas
     // La gema que usa un objeto de la Herrería
     public static function tipoDe(string $tipoObjeto): string
     {
-        return isset(self::TIPOS[$tipoObjeto]) ? $tipoObjeto : 'accesorio';
+        return match ($tipoObjeto) {
+            'casco', 'armadura' => 'equipo',
+            'arma'              => 'entrenamiento',
+            default             => isset(self::TIPOS[$tipoObjeto]) ? $tipoObjeto : 'accesorio',
+        };
     }
 
     // Cuántas gasta un intento de llegar a ese +

@@ -111,6 +111,7 @@ public function getNombreAttribute()
 
     // Alto en px del personaje en pantalla (la mediana de los sets es 113) y cuánto se permite escalar
     const GIF_ALTO_OBJETIVO = 130;
+    const AURA_ALTO = 236; // alto del dibujo del aura para un personaje de GIF_ALTO_OBJETIVO
     const GIF_ZOOM_MIN = 0.45;
     const GIF_ZOOM_MAX = 1.5;
 
@@ -177,7 +178,7 @@ public function getNombreAttribute()
         static::deleted(fn () => \Illuminate\Support\Facades\Cache::forget(self::CACHE_ESTILOS_GIF));
     }
 
-    const CACHE_ESTILOS_GIF = 'post_estilos_gif_v1';
+    const CACHE_ESTILOS_GIF = 'post_estilos_gif_v2';
 
     // [alto del personaje, px vacíos debajo] del primer cuadro de cada gif
     public function medirGifs(): array
@@ -402,7 +403,22 @@ public function getNombreAttribute()
         return ltrim($css . ($girado ? ';rotate:y 180deg' : '') . ($costado ? ';translate:' . $costado . 'px 0' : '') . ($filtro ? ';filter:' . $filtro : ''), ';');
     }
 
-    // [zoom, px vacíos debajo, girado, px a subir, filtro, px al costado] de cada gif de todos los sets, por ruta
+    // Tamaño del aura para un gif: acompaña a los personajes grandes y a los chicos, y a los corridos al costado (ver x-con-aura)
+    public static function medidaAura(?string $ruta, float $factor = 1): array
+    {
+        if (! self::$estilosGif) {
+            self::cargarEstilosGif();
+        }
+        $estilo = self::$estilosGif[$ruta] ?? null;
+        $tamano = max(0.8, min(1.7, (float) ($estilo[6] ?? 1)));
+
+        return [
+            'alto'    => (int) round(self::AURA_ALTO * $tamano * $factor),
+            'costado' => (int) round(($estilo[5] ?? 0) * ($estilo[0] ?? 1) * $factor),
+        ];
+    }
+
+    // [zoom, px vacíos debajo, girado, px a subir, filtro, px al costado, tamaño respecto del normal] de cada gif de todos los sets, por ruta
     protected static function cargarEstilosGif(): void
     {
         // Armarlos lee todos los sets (~70 ms): se guardan 10 minutos y se rearman antes si cambia un set
@@ -440,6 +456,7 @@ public function getNombreAttribute()
                     $ajuste['subir'],
                     $post->filtro_gif,
                     $ajuste['costado'],
+                    $base ? round($base * $zoom * $ajuste['escala'] / self::GIF_ALTO_OBJETIVO, 2) : 1,
                 ];
             }
         }

@@ -4,16 +4,19 @@
      El tamaño lo da la clase (w-16 h-16...): todo lo de adentro se ajusta solo.
      Lo demás (pociones, cofres) queda sin marco, salvo que se pida con marco: el dibujo de joyas, pociones y cofres
      entra completo sobre un fondo del color de su tipo. vacio: el lugar sin nada, con lo que venga adentro (un +)
+     rareza: la del botín (App\Support\Botin), que siempre lleva marco y arranca con el metal de su rareza
      vitrina: además se mueve solo, para la imagen grande --}}
-@props(['tipo' => null, 'forja' => 0, 'nivel' => null, 'vitrina' => false, 'marco' => false, 'vacio' => false])
+@props(['tipo' => null, 'forja' => 0, 'rareza' => null, 'nivel' => null, 'vitrina' => false, 'marco' => false, 'vacio' => false])
 @php
     $forja   = (int) $forja;
     $forjable = in_array($tipo, \App\Support\Herreria::FORJABLES, true);
-    $entero  = in_array($tipo, ['joya', 'pocion', 'recurso', 'cofre'], true);
+    $esBotin = \App\Support\Botin::es($tipo);
+    $brillo  = trim(($rareza ? "rareza-{$rareza} " : '') . \App\Support\Herreria::brillo($forja, $rareza));
+    $entero  = $esBotin || in_array($tipo, ['joya', 'pocion', 'recurso', 'cofre'], true);
     $calidad = count(array_filter(\App\Support\Herreria::BRILLOS, fn ($desde) => $forja >= $desde));
 @endphp
 @if ($forjable || $marco)
-<div {{ $attributes->merge(['class' => trim("marco-parte marco-{$tipo} " . \App\Support\Herreria::brillo($forja) . ($vitrina ? ' marco-vitrina' : '') . ($vacio ? ' marco-vacio' : ($entero ? ' marco-entero' : '')))]) }}>
+<div {{ $attributes->merge(['class' => trim("marco-parte marco-{$tipo} " . $brillo . ($vitrina ? ' marco-vitrina' : '') . ($vacio ? ' marco-vacio' : ($entero ? ' marco-entero' : '')))]) }}>
     <div class="marco-cuerpo">
         <div class="marco-foto">{{ $slot }}</div>
         @if ($nivel)<span class="marco-nivel">{{ $nivel }}</span>@endif

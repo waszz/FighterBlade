@@ -15,7 +15,7 @@
         <ul class="mt-3 text-xs text-gray-300 space-y-1 max-w-xl mx-auto list-disc pl-5">
             <li>Pelea a tu mismo nivel, pero es mucho más fuerte que un rival de la Torre.</li>
             <li>Tenés <b class="text-white">{{ \App\Models\JefeSemanal::INTENTOS }} intentos</b> por semana. Para pelearlo tenés que estar en su zona: el viaje es <b class="text-white">gratis</b>.</li>
-            <li>Premio: <b class="num-esmeralda">{{ number_format(\App\Models\JefeSemanal::PREMIO_ESMERALDAS, 0, ',', '.') }} esmeraldas</b>, un <b class="text-white">cofre o un anillo</b> y <b class="text-white">{{ \App\Support\Gemas::cantidadJefe((int) $personaje->nivel) }} gemas de cada tipo</b> para la Herrería (más cuanto más nivel tengas).</li>
+            <li>Premio: <b class="num-esmeralda">{{ number_format(\App\Models\JefeSemanal::PREMIO_ESMERALDAS, 0, ',', '.') }} esmeraldas</b>, un <b class="text-white">cofre o un anillo</b>, un <b class="text-white">objeto de botín</b> de tu nivel y <b class="text-white">{{ \App\Support\Gemas::cantidadJefe((int) $personaje->nivel) }} gemas de cada tipo</b> para la Herrería (más cuanto más nivel tengas).</li>
             <li>En la zona del jefe atacar a otros jugadores <b class="text-white">no da exp</b>.</li>
         </ul>
     </div>
@@ -33,7 +33,7 @@
                 <span class="absolute top-2 left-2 z-20 px-2 py-0.5 rounded bg-black/60 text-[11px] font-bold text-yellow-300">Zona: {{ $jefe->ciudad->nombre }}</span>
                 @if ($gifYo)
                     <div class="absolute bottom-1 left-[6%] z-10">
-                        <img src="{{ asset('storage/' . $gifYo) }}" alt="{{ $personaje->nombre }}" style="{{ \App\Models\Post::estiloGif($gifYo) }}" class="block max-w-none {{ $personaje->claseAura() }}">
+                        <x-con-aura :aura="$personaje->dibujoAura()" :gif="$gifYo"><img src="{{ asset('storage/' . $gifYo) }}" alt="{{ $personaje->nombre }}" style="{{ \App\Models\Post::estiloGif($gifYo) }}" class="block max-w-none"></x-con-aura>
                     </div>
                 @endif
                 <div class="absolute top-[60%] left-1/2 -translate-x-1/2 -translate-y-1/2 z-10">

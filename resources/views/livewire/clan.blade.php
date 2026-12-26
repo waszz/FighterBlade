@@ -88,7 +88,7 @@
                         'entrenamiento' => ['border-yellow-400', 'text-yellow-300'],
                         'accesorio' => ['border-pink-500', 'text-pink-400'],
                         'pocion' => ['border-pink-500 sm:border-black', 'text-pink-400'],
-                        default => ['border-black', 'text-gray-400'],
+                        default => ['border-black', \App\Support\Botin::RAREZAS[$objeto->rareza]['texto'] ?? 'text-gray-400'],
                     };
                     $statsItem = is_array($objeto->stats) ? $objeto->stats : (json_decode($objeto->stats ?? '[]', true) ?: []);
                     $tooltip = collect($statsItem)->except(['multiplicador', 'afecta', 'usos_totales', 'usos_restantes'])
@@ -97,13 +97,13 @@
                     @endphp
                     <div wire:key="clan-slot-{{ $item->id }}"
                          @if ($esFundador) wire:click="abrirModalRetirarObjeto({{ $item->id }})" @endif
-                         title="{{ $objeto->nombre }} — Nivel {{ $objeto->nivel }} — {{ ucfirst($objeto->tipo) }}{{ $tooltip ? ' — ' . $tooltip : '' }}"
+                         title="{{ $objeto->nombre }} — Nivel {{ $objeto->nivel }} — {{ $objeto->etiqueta() }}{{ $tooltip ? ' — ' . $tooltip : '' }}"
                          class="{{ $casilla }} {{ $borde }} bg-gradient-to-b from-[#34405a] to-[#10151d] {{ $esFundador ? 'cursor-pointer hover:brightness-125 hover:ring-2 hover:ring-indigo-400' : '' }} transition">
                         @if ($esPocion)
                             <img src="{{ asset('images/' . $objeto->imagen) }}" alt="{{ $objeto->nombre }}"
                                  class="w-4/5 h-4/5 sm:w-12 sm:h-12 object-contain" />
                         @else
-                            <x-marco-parte :tipo="$objeto->tipo" :forja="$objeto->forja" :nivel="$objeto->nivel" class="w-full h-full sm:w-14 sm:h-14">
+                            <x-marco-parte :tipo="$objeto->tipo" :forja="$objeto->forja" :rareza="$objeto->rareza" :nivel="$objeto->nivel" class="w-full h-full sm:w-14 sm:h-14">
             <img src="{{ asset('storage/posts/' . $objeto->imagen) }}" alt="{{ $objeto->nombre }}"
                                  class="w-full h-full object-cover rounded-full sm:rounded" />
             </x-marco-parte>
@@ -200,7 +200,7 @@
             <p class="text-center text-xs uppercase text-gray-300 mb-3">{{ $objModal->tipo }} · Nivel {{ $objModal->nivel }}</p>
 
             @if (in_array($objModal->tipo, \App\Support\Herreria::FORJABLES, true))
-            <x-marco-parte :tipo="$objModal->tipo" :forja="$objModal->forja" :nivel="$objModal->nivel" vitrina class="w-28 h-28 mx-auto mt-2 mb-5">
+            <x-marco-parte :tipo="$objModal->tipo" :forja="$objModal->forja" :rareza="$objModal->rareza" :nivel="$objModal->nivel" vitrina class="w-28 h-28 mx-auto mt-2 mb-5">
                 <img src="{{ asset('storage/posts/' . $objModal->imagen) }}" alt="{{ $objModal->nombre }}">
             </x-marco-parte>
             @else

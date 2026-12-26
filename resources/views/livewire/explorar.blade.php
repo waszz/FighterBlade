@@ -232,9 +232,9 @@
 
         {{-- Personaje: estiloGif lo escala para que todos midan lo mismo y pisen la misma línea --}}
         <div class="absolute bottom-1 left-0 sm:left-[8%] z-10">
-          <img src="{{ asset('storage/' . $gifMostrar) }}" alt="Personaje {{ $personaje->nombre }}"
+          <x-con-aura :aura="$personaje->dibujoAura()" :gif="$gifMostrar"><img src="{{ asset('storage/' . $gifMostrar) }}" alt="Personaje {{ $personaje->nombre }}"
             style="{{ \App\Models\Post::estiloGif($gifMostrar) }}"
-            class="block max-w-none {{ $personaje->orientacion_gif === 'derecha' ? 'scale-x-[-1]' : '' }} {{ $claseEstadoEscena['personaje'] ?: $personaje->claseAura() }}" />
+            class="block max-w-none {{ $personaje->orientacion_gif === 'derecha' ? 'scale-x-[-1]' : '' }} {{ $claseEstadoEscena['personaje'] }}" /></x-con-aura>
         </div>
 
         {{-- Enemigo --}}
@@ -246,9 +246,9 @@
         </div>
         @endif
         <div class="absolute bottom-1 right-0 sm:right-[8%] z-10 scale-x-[-1] cursor-pointer" wire:click="mostrarModalEnemigo">
-          <img src="{{ asset('storage/' . ($this->gifEnemigo() ?? 'default_enemigo.gif')) }}"
+          <x-con-aura :aura="$enemigo instanceof \App\Models\Personaje ? $enemigo->dibujoAura() : null" :gif="$this->gifEnemigo()"><img src="{{ asset('storage/' . ($this->gifEnemigo() ?? 'default_enemigo.gif')) }}"
             alt="Enemigo {{ $enemigo->nombre ?? $enemigo->titulo }}"
-            style="{{ \App\Models\Post::estiloGif($this->gifEnemigo() ?? null) }}" class="block max-w-none {{ $claseEstadoEscena['enemigo'] ?: ($enemigo instanceof \App\Models\Personaje ? $enemigo->claseAura() : '') }}" />
+            style="{{ \App\Models\Post::estiloGif($this->gifEnemigo() ?? null) }}" class="block max-w-none {{ $claseEstadoEscena['enemigo'] }}" /></x-con-aura>
         </div>
         @elseif ($personaje->comerciante_oferta)
         {{-- 💰 El Comerciante Khonshu, donde va el enemigo --}}
@@ -461,13 +461,15 @@
       </button>
       <button type="button" x-on:click="Livewire.dispatch('cambiarSeccion', { nuevaSeccion: 'misiones' })" x-bind:disabled="recup > 0"
         x-bind:title="recup > 0 ? 'Te estás recuperando' : ''"
-        class="{{ $botonCiudad }}" style="--c:#f59e0b">
+        class="{{ $botonCiudad }} relative" style="--c:#f59e0b">
+        @if ($premiosListos = count(\App\Support\MiniPase::pendientes($personaje, 'misiones')))<span class="aviso-numero" title="Premios para reclamar">{{ $premiosListos }}</span>@endif
         <x-icono-seccion nombre="misiones" />
         Misiones
       </button>
       <button type="button" x-on:click="Livewire.dispatch('cambiarSeccion', { nuevaSeccion: 'torre' })" x-bind:disabled="recup > 0"
         x-bind:title="recup > 0 ? 'Te estás recuperando' : ''"
-        class="{{ $botonCiudad }}" style="--c:#a78bfa">
+        class="{{ $botonCiudad }} relative" style="--c:#a78bfa">
+        @if ($premiosListos = count(\App\Support\MiniPase::pendientes($personaje, 'torre')))<span class="aviso-numero" title="Premios para reclamar">{{ $premiosListos }}</span>@endif
         <x-icono-seccion nombre="torre" />
         Torre
       </button>

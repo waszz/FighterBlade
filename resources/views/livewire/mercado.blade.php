@@ -320,12 +320,12 @@
         @endphp
 
         <div class="metal-caja p-3 rounded-lg text-center text-sm text-white">
-            @php [$bordeParte, $textoParte] = ['equipo' => ['border-indigo-500', 'text-indigo-300'], 'entrenamiento' => ['border-yellow-400', 'text-yellow-300'], 'accesorio' => ['border-pink-500', 'text-pink-300']][$objeto->tipo] ?? ['border-black', 'text-gray-300']; @endphp
-            <x-marco-parte :tipo="$objeto->tipo" :forja="$objeto->forja" :nivel="$objeto->nivel" class="w-16 h-16 mx-auto mb-2 rounded-md">
+            @php [$bordeParte, $textoParte] = ['equipo' => ['border-indigo-500', 'text-indigo-300'], 'entrenamiento' => ['border-yellow-400', 'text-yellow-300'], 'accesorio' => ['border-pink-500', 'text-pink-300']][$objeto->tipo] ?? ['border-black', \App\Support\Botin::RAREZAS[$objeto->rareza]['texto'] ?? 'text-gray-300']; @endphp
+            <x-marco-parte :tipo="$objeto->tipo" :forja="$objeto->forja" :rareza="$objeto->rareza" :nivel="$objeto->nivel" class="w-16 h-16 mx-auto mb-2 rounded-md">
             <img src="{{ $rutaImagen }}" alt="{{ $objeto->nombre }}" loading="lazy"
                 class="w-16 h-16 rounded-md {{ $esPocion ? 'object-contain' : 'object-cover bg-black/50 border-2 ' . $bordeParte . ' shadow-[inset_0_0_0_1px_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_6px_rgba(0,0,0,0.6)]' }}">
             </x-marco-parte>
-            <p class="text-xs font-bold uppercase mb-1 {{ $textoParte }}">{{ ucfirst($objeto->tipo) }}</p>
+            <p class="text-xs font-bold uppercase mb-1 {{ $textoParte }}">{{ $objeto->etiqueta() }}</p>
             <p class="font-bold text-white truncate">{{ $objeto->nombre ?? 'Objeto Misterioso' }}</p>
             <p class="text-xs text-white mb-1">Nivel: {{ $objeto->nivel ?? 1 }}</p>
 

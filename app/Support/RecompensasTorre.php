@@ -7,12 +7,12 @@ use App\Models\Personaje;
 use App\Models\Post;
 
 // Recompensas de la Torre:
-// - todos los pisos: oro y el doble de exp que una pelea normal (Explorar)
+// - todos los pisos: oro y 50% más de exp que una pelea normal (Explorar)
 // - pisos de nivel 20, 30, ..., 100: además un cofre o una joya (al azar), solo la primera vez
 // Imágenes en storage/app/public/posts/torre (joya1..8, cofre1..9: una por escalón)
 class RecompensasTorre
 {
-    const MULTIPLICADOR_EXP = 2;
+    const MULTIPLICADOR_EXP = 1.5;
 
     // Oro de cada piso: nivel del piso × esto (el piso 1, nivel 5, da 35; el último, nivel 100, da 700)
     const ORO_POR_NIVEL = 7;
@@ -35,11 +35,18 @@ class RecompensasTorre
         'diamante' => ['nombre' => 'Poción de Esmeraldas', 'imagen' => 'pocion-diamantes.png', 'afecta' => 'diamante',    'descripcion' => 'Otorga 100 esmeraldas'],
     ];
 
+    // Si el cofre no trae un set, % de que traiga un objeto de botín de su nivel (si no, 3 pociones)
+    const CHANCE_BOTIN_COFRE = 50;
+
     // Cuando un cofre trae pociones, % de que sean de esmeraldas (si no, de oro)
     const CHANCE_POCIONES_ESMERALDAS = 10;
 
-    private static function pocionesDeCofre(): string
+    // Lo que trae un cofre que no trae un set
+    private static function otroPremioDeCofre(): string
     {
+        if (random_int(1, 100) <= self::CHANCE_BOTIN_COFRE) {
+            return 'botin';
+        }
         return random_int(1, 100) <= self::CHANCE_POCIONES_ESMERALDAS ? 'diamante' : 'oro';
     }
 
@@ -119,7 +126,7 @@ class RecompensasTorre
             'requisitos'  => [],
             'origen_post_id' => null,
             'descripcion' => 'Abrilo desde el inventario pagando ' . number_format(self::costoAbrirCofre($nivel), 0, ',', '.') . ' de oro: '
-                . ($chanceSet ? "{$chanceSet}% de traer un set completo; si no, 3 pociones de oro (rara vez, de esmeraldas)." : '3 pociones de oro (rara vez, de esmeraldas) o un set completo.'),
+                . ($chanceSet ? "{$chanceSet}% de traer un set completo; si no, un arma, casco, armadura o reliquia, o 3 pociones." : 'un set completo, un arma, casco, armadura o reliquia, o 3 pociones.'),
         ];
     }
 
@@ -205,10 +212,10 @@ class RecompensasTorre
         $chanceSet = self::chanceSetCofre($cofre);
         $opcion = match (true) {
             $bienvenida => 'set',
-            // Cofre de la Mazmorra: su chance de set; si no, pociones de oro o de esmeraldas (las de drop ya no salen en cofres:
-            // se compran en el mercado). Cofre común: 1 de 4 set, si no, pociones de oro o de esmeraldas
-            $chanceSet !== null => random_int(1, 100) <= $chanceSet ? 'set' : self::pocionesDeCofre(),
-            default => random_int(1, 4) === 1 ? 'set' : self::pocionesDeCofre(),
+            // Cofre de la Mazmorra: su chance de set; si no, un objeto de botín o pociones de oro o de esmeraldas (las de drop ya no salen en cofres:
+            // se compran en el mercado). Cofre común: 1 de 4 set, si no, lo mismo
+            $chanceSet !== null => random_int(1, 100) <= $chanceSet ? 'set' : self::otroPremioDeCofre(),
+            default => random_int(1, 4) === 1 ? 'set' : self::otroPremioDeCofre(),
         };
 
         if ($opcion === 'set') {
@@ -228,6 +235,10 @@ class RecompensasTorre
             }
             self::darSetCompleto($personaje, $set);
             $texto = "¡El cofre tenía el set completo de {$set->titulo} (Nv {$set->nivel})!";
+        } elseif ($opcion === 'botin') {
+            $botin = Botin::objeto($nivel, Botin::rarezaAlAzar('cofre'));
+            Botin::dar($personaje, $botin);
+            $texto = "¡El cofre tenía {$botin['nombre']} (" . Botin::LUGARES[$botin['tipo']]['nombre'] . ' · ' . Botin::RAREZAS[$botin['rareza']]['nombre'] . ", Poder +{$botin['stats']['poder']})!";
         } else {
             $p = self::POCIONES_COFRE[$opcion];
             for ($k = 0; $k < 3; $k++) {

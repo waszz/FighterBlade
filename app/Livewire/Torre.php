@@ -10,6 +10,8 @@ use Livewire\Component;
 // Torre: se sube de a un piso peleando contra su rival (set normal o especial) en su zona
 class Torre extends Component
 {
+    use Concerns\ConMiniPase;
+
     public $personajeId;
     // Piso cuyo rival se ve en el modal (tocando su card)
     public $rivalModalId = null;
@@ -19,11 +21,16 @@ class Torre extends Component
         $this->personajeId = $personaje->id;
     }
 
+    protected function seccionMiniPase(): string
+    {
+        return 'torre';
+    }
+
     // Modal del rival: solo de los pisos superados o del actual (los de más arriba siguen siendo "???")
     public function verRival($piso)
     {
         $personaje = Personaje::find($this->personajeId);
-        if ($personaje && (int) $piso >= 1 && (int) $piso <= (int) ($personaje->torre_piso ?? 0) + 1) {
+        if ($personaje && (int) $piso >= 1 && (int) $piso <= (TorrePiso::siguientePara($personaje)?->piso ?? (int) $personaje->torre_piso)) {
             $this->rivalModalId = (int) $piso;
         }
     }
@@ -35,10 +42,14 @@ class Torre extends Component
         if (! $personaje || $personaje->user_id !== auth()->id() || $personaje->torre_piso_activo) {
             return;
         }
-        if ((int) $personaje->torre_piso < TorrePiso::count()) {
+        if (TorrePiso::siguientePara($personaje)) {
             $this->dispatch('error', ['message' => 'Primero llegá a la cima de la Torre.']);
             return;
         }
+        // Los premios que le quedaban sin reclamar los cobra ahora
+        $this->cobrarMiniPase($personaje);
+        $personaje->refresh();
+        $personaje->premio_torre = 0;
         $personaje->torre_piso = 0;
         $personaje->torre_vuelta = (int) $personaje->torre_vuelta + 1;
         $personaje->save();
@@ -112,8 +123,8 @@ class Torre extends Component
     {
         $personaje = Personaje::find($this->personajeId);
         $superado = (int) ($personaje->torre_piso ?? 0);
-        $total = TorrePiso::count();
-        $actual = min($superado + 1, $total);
+        $total = (int) TorrePiso::max('piso');
+        $actual = $personaje ? (TorrePiso::siguientePara($personaje)?->piso ?? $total) : 1;
 
         // Pisos que se ven: unos cuantos superados abajo, el actual y los próximos arriba (bloqueados)
         $desde = max(1, $actual - 3);
@@ -140,6 +151,7 @@ class Torre extends Component
             'statsRivalModal' => $pisoModal ? $datosRival($pisoModal)['stats'] : [],
             'datosRivales'    => $pisos->where('piso', '<=', $actual)->mapWithKeys(fn ($p) => [$p->piso => $datosRival($p)]),
             'vuelta'          => (int) $personaje->torre_vuelta + 1,
+            'miniPase'        => $this->datosMiniPase($personaje),
             'personaje'    => $personaje,
             'pisos'        => $pisos,
             'superado'     => $superado,

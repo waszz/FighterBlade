@@ -32,41 +32,114 @@
     $tipoFinal = $personaje->postDeCombate()?->tipo ?? $tipoPersonaje;
     @endphp
 
-    {{-- Info del personaje --}}
-    @php $forjaSet = $mostrarImagenCompleta ? min($equipo->forja, $entrenamiento->forja, $accesorio->forja) : 0; @endphp
-    <div class="panel-metal {{ \App\Support\Herreria::brillo((int) $forjaSet) }} mt-5 mb-4 mx-1 p-4 flex flex-col items-center text-white">
-      <h2 class="panel-placa !-mt-8 !text-lg !px-6">Inventario</h2>
+    {{-- El personaje en el medio, en la ciudad donde está, con lo que lleva puesto a los costados --}}
+    @php
+      $forjaSet = $mostrarImagenCompleta ? min($equipo->forja, $entrenamiento->forja, $accesorio->forja) : 0;
+      $bonusSet = $personaje->bonusSet();
+      $postCombate = $personaje->postDeCombate();
+      $gifPersonaje = $postCombate?->gif ?? $personaje->gif;
+      $statsPocion = $objetoEquipado ? (is_array($objetoEquipado->stats) ? $objetoEquipado->stats : (json_decode($objetoEquipado->stats, true) ?: [])) : [];
+      $pocionPuesta = $objetoEquipado && $objetoEquipado->pocion && ($statsPocion['usos_restantes'] ?? 1) > 0 ? $objetoEquipado : null;
+      // Poción de oro o de esmeraldas (lugar aparte)
+      $pocionRecurso = $personaje->pocion_recurso_id ? \App\Models\Objeto::find($personaje->pocion_recurso_id) : null;
+      $statsRecurso = $pocionRecurso ? \App\Models\Personaje::decodificarStats($pocionRecurso->stats) : [];
+    @endphp
+    <div x-data="{ detalle: null }" class="panel-metal {{ \App\Support\Herreria::brillo((int) $forjaSet) }} mt-5 mb-4 mx-1 xl:mx-auto max-w-6xl p-2 sm:p-4 text-white">
+      <h2 class="panel-placa !-mt-6 sm:!-mt-8 !text-lg !px-6">Inventario</h2>
 
-      {{-- Nombre y clan --}}
-      <p class="mt-3 text-lg text-yellow-400 font-bold mb-1 truncate [text-shadow:0_2px_0_#000] text-center max-w-full">
-        {{ $personaje->nombre }}
-        <span class="text-sm font-semibold text-gray-400 ml-2">
-          {{ $clan->nombre ?? '(Sin clan)' }}
-        </span>
-      </p>
+      {{-- Quién es y con cuánto pelea --}}
+      <div class="mt-3 mb-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 sm:justify-between">
+        <div class="min-w-0 text-center sm:text-left">
+          <p class="truncate text-xl font-bold text-yellow-400 [text-shadow:0_2px_0_#000]">{{ $personaje->nombre }}
+            <span class="text-sm font-semibold text-gray-400">{{ $clan->nombre ?? '(Sin clan)' }}</span></p>
+          <p class="text-sm font-semibold">Nivel <span class="text-yellow-400">{{ $personaje->nivel }}</span> · {{ $nombrePostEquipado ?? $personaje->post->nombre ?? 'Ninguno' }}</p>
+        </div>
+        <div class="flex flex-wrap justify-center gap-2 text-xs text-gray-300">
+          <p class="equipo-cifra">Poder de<br>Batalla <b class="text-orange-400">{{ number_format(\App\Support\PoderBatalla::total($personaje->statsDeCombate()), 0, ',', '.') }}</b></p>
+          <p class="equipo-cifra">Set<br>completo <b class="{{ $bonusSet ? 'text-yellow-300' : 'text-gray-500' }}">{{ $bonusSet ? '+' . $bonusSet['porcentaje'] . '%' : 'No' }}</b></p>
+        </div>
+      </div>
 
-      {{-- Nivel y personaje equipado --}}
-      <p class="text-sm font-semibold text-white mb-2">
-  Nivel <span class="text-yellow-400">{{ $personaje->nivel }}</span>
-  <span class="text-white px-0.5 font-semibold">
-    {{ $nombrePostEquipado ?? $personaje->post->nombre ?? 'Ninguno' }}
-  </span>
-</p>
+      <div class="equipamiento">
+        <div class="equipo-grilla">
+          @foreach ([['equipo' => 'Equipo', 'entrenamiento' => 'Entrenamiento', 'accesorio' => 'Accesorio'], null, ['joya' => 'Joya']] as $columna)
+          @if ($columna === null)
+          <div class="equipo-escena">
+            @if ($personaje->ciudadActual?->gif)
+            <img src="{{ asset('storage/posts/' . $personaje->ciudadActual->gif) }}" alt="" class="absolute inset-0 h-full w-full object-cover object-bottom">
+            @endif
+            @if ($gifPersonaje)
+            <x-con-aura :aura="$personaje->dibujoAura()" :gif="$gifPersonaje"><img src="{{ asset('storage/' . $gifPersonaje) }}" alt="{{ $personaje->nombre }}" style="{{ \App\Models\Post::estiloGif($gifPersonaje) }}"
+                 class="relative z-10 block max-w-none {{ $personaje->orientacion_gif === 'derecha' ? 'scale-x-[-1]' : '' }}"></x-con-aura>
+            @endif
+          </div>
+          @else
+          <div class="equipo-columna">
+            @foreach ($columna as $lugar => $titulo)
+            @php $puesto = $personaje->$lugar; @endphp
+            <x-casilla-equipada :titulo="$titulo" :tipo="$lugar" :objeto="$puesto" :abrir="$lugar" :vacio="$lugar === 'joya' ? 'Se gana en la Torre' : null">
+              <span class="casilla-extra text-gray-300">Nivel {{ $puesto?->nivel }}</span>
+              <span class="casilla-forja">Forja +{{ (int) $puesto?->forja }}</span>
+              <span class="casilla-poder">Poder +{{ $puesto ? number_format(\App\Support\PoderBatalla::total($puesto->stats), 0, ',', '.') : 0 }}</span>
+            </x-casilla-equipada>
+            @endforeach
+            @if (isset($columna['joya']))
+            <x-casilla-equipada titulo="Poción" tipo="pocion" :objeto="$pocionPuesta" carpeta="images/">
+              <span class="casilla-poder">Usos {{ $statsPocion['usos_restantes'] ?? '?' }}/{{ $statsPocion['usos_totales'] ?? '?' }}</span>
+            </x-casilla-equipada>
+            <x-casilla-equipada titulo="Oro / Esmeraldas" tipo="recurso" :objeto="$pocionRecurso" carpeta="images/" vacio="Poción de oro o de esmeraldas">
+              <span class="casilla-poder">Usos {{ $statsRecurso['usos_restantes'] ?? 1 }}/{{ $statsRecurso['usos_totales'] ?? 1 }}</span>
+            </x-casilla-equipada>
+            @endif
+          </div>
+          @endif
+          @endforeach
+        </div>
 
+        {{-- Botín (App\Support\Botin): se equipa aparte del set --}}
+        <div class="equipo-botin">
+          @foreach (\App\Support\Botin::LUGARES as $lugar => $datosLugar)
+          @php $puesto = $personaje->$lugar; $rarezaPuesto = \App\Support\Botin::RAREZAS[$puesto?->rareza ?? 'comun']; @endphp
+          <x-casilla-equipada :titulo="$datosLugar['nombre']" :tipo="$lugar" :objeto="$puesto" :abrir="$lugar" vacio="Expediciones, cofres, Mazmorra y jefe">
+            <span class="casilla-forja">{{ $rarezaPuesto['nombre'] }} +{{ (int) $puesto?->forja }}</span>
+            <span class="casilla-poder">Poder +{{ $puesto ? \App\Support\PoderBatalla::total($puesto->stats) : 0 }}</span>
+          </x-casilla-equipada>
+          @endforeach
+        </div>
+      </div>
 
-      {{-- Imagen --}}
-      @if($imagen)
-      {{-- Con el set completo puesto, el marco brilla según su parte menos forjada --}}
-      <x-marco-parte marco vitrina :forja="$forjaSet" :nivel="$personaje->nivel" class="w-28 h-28 mt-4 mb-3">
-        <img src="{{ asset('storage/' . $imagen) }}" alt="Imagen de {{ $personaje->nombre }}">
-      </x-marco-parte>
+      {{-- Detalle de la poción tocada --}}
+      @if ($pocionPuesta)
+      <div x-show="detalle === 'pocion'" x-cloak class="metal-caja mt-3 rounded-lg p-3 text-center">
+        <p class="font-bold">{{ $pocionPuesta->nombre }}</p>
+        {{-- Mismo texto que la poción en el inventario (su descripción); las viejas decían "diamantes" --}}
+        <p class="text-sm text-gray-200">{{ str_ireplace(['diamantes', 'diamante'], ['esmeraldas', 'esmeralda'], (string) $pocionPuesta->descripcion) }}</p>
+        <div class="mt-2 flex justify-center gap-2">
+          <button type="button" wire:click="desequiparPocion" class="boton-metal boton-rojo">Desequipar</button>
+          <button type="button" wire:click="compartirEnChat({{ $pocionPuesta->id }})" wire:loading.attr="disabled" wire:target="compartirEnChat" class="boton-metal boton-azul"><i class="fa-solid fa-share-nodes"></i> Compartir</button>
+        </div>
+      </div>
       @endif
+      @if ($pocionRecurso)
+      <div x-show="detalle === 'recurso'" x-cloak class="metal-caja mt-3 rounded-lg p-3 text-center">
+        <p class="font-bold">{{ $pocionRecurso->nombre }}</p>
+        <p class="text-sm text-gray-200">{{ ($statsRecurso['afecta'] ?? '') === 'oro' ? 'Duplica el oro de la próxima victoria' : '+100 esmeraldas en la próxima victoria' }}</p>
+        <button type="button" wire:click="desequiparPocionRecurso" class="boton-metal boton-rojo mt-2">Desequipar</button>
+      </div>
+      @endif
+
+      {{-- Tipo de daño y poderes: solo iconos en una fila (el nombre aparece al pasar el mouse o al tocar) --}}
+      <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
+        <x-icono-tipo :tipo="$tipoFinal" tam="w-12 h-12" class="cursor-pointer" />
+        @foreach ($postCombate?->poderes ?? [] as $poder)
+          <x-icono-poder :poder="$poder" tam="w-12 h-12" class="cursor-pointer" />
+        @endforeach
+      </div>
       {{-- Bonus por llevar las 3 partes del mismo set; sube con la parte menos forjada --}}
-      @if ($bonusSet = $personaje->bonusSet())
-      @php $proximoBonus = collect(\App\Support\PoderBatalla::BONUS_SET)->filter(fn ($p, $desde) => $desde > $forjaSet)->keys()->min(); @endphp
-      <p class="panel-dato mt-2">Set completo: +{{ $bonusSet['porcentaje'] }}% · Poder +{{ $bonusSet['poder'] }}</p>
-      @if ($proximoBonus)<p class="mt-1.5 text-center text-[11px] text-gray-300">Con las 3 partes en +{{ $proximoBonus }} pasa a <b class="text-yellow-300">+{{ \App\Support\PoderBatalla::BONUS_SET[$proximoBonus] }}%</b></p>@endif
+      @if ($bonusSet && ($proximoBonus = collect(\App\Support\PoderBatalla::BONUS_SET)->filter(fn ($p, $desde) => $desde > $forjaSet)->keys()->min()))
+      <p class="mt-2 text-center text-xs text-gray-300">Con las 3 partes en +{{ $proximoBonus }} el set pasa a <b class="text-yellow-300">+{{ \App\Support\PoderBatalla::BONUS_SET[$proximoBonus] }}%</b></p>
       @endif
+
       {{-- Formulario para editar la frase --}}
       <div class="mt-4 w-full text-center">
         {{-- Frase + foto del chat en una fila (la frase no ocupa todo el ancho) --}}
@@ -133,50 +206,6 @@
     </div>
 
 
-    <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-x-3 gap-y-6 mt-6 mb-4 px-1">
-
-      @foreach (['equipo' => 'Equipo', 'entrenamiento' => 'Entrenamiento', 'accesorio' => 'Accesorio', 'joya' => 'Joya'] as $lugar => $titulo)
-      @php $puesto = $personaje->$lugar; @endphp
-      <x-casilla-equipada :titulo="$titulo" :tipo="$lugar" :objeto="$puesto" :abrir="$lugar" :vacio="$lugar === 'joya' ? 'Se gana en la Torre' : null">
-        <p class="panel-dato">Poder +{{ $puesto ? \App\Support\PoderBatalla::total($puesto->stats) : 0 }}</p>
-        @if ($puesto?->forja > 0)
-        <p class="mt-1.5 text-[11px] text-gray-300">Nivel {{ $puesto->nivel }} · Forja <b class="text-yellow-300">+{{ $puesto->forja }}</b></p>
-        @else
-        <p class="mt-1.5 text-[11px] text-gray-300">Nivel {{ $puesto?->nivel }}</p>
-        @endif
-      </x-casilla-equipada>
-      @endforeach
-@php
-    // Decodificar stats para tener los valores correctos
-    $stats = $objetoEquipado ? (is_array($objetoEquipado->stats) ? $objetoEquipado->stats : json_decode($objetoEquipado->stats, true)) : [];
-@endphp
-
-{{-- Poción --}}
-@php $pocionPuesta = $objetoEquipado && $objetoEquipado->pocion && ($stats['usos_restantes'] ?? 1) > 0 ? $objetoEquipado : null; @endphp
-<x-casilla-equipada titulo="Poción" tipo="pocion" :objeto="$pocionPuesta" carpeta="images/">
-    @if ($pocionPuesta)
-    {{-- Compartir en el chat (esquina de la tarjeta) --}}
-    <button type="button" wire:click="compartirEnChat({{ $objetoEquipado->id }})" wire:loading.attr="disabled" wire:target="compartirEnChat"
-      title="Compartir en el chat" aria-label="Compartir en el chat"
-      class="metal-boton absolute -top-3 -left-3 z-20 w-9 h-9 flex items-center justify-center rounded-full text-white text-sm bg-gradient-to-b from-red-700 to-red-950 disabled:opacity-50">
-      <i class="fa-solid fa-share-nodes"></i>
-    </button>
-    {{-- Mismo texto que la poción en el inventario (su descripción); las viejas decían "diamantes" --}}
-    <p class="text-xs text-gray-200">{{ str_ireplace(['diamantes', 'diamante'], ['esmeraldas', 'esmeralda'], (string) $pocionPuesta->descripcion) }}</p>
-    <p class="mt-1.5 panel-dato">Usos {{ $stats['usos_restantes'] ?? '?' }}/{{ $stats['usos_totales'] ?? '?' }}</p>
-    <button type="button" wire:click="desequiparPocion" class="metal-boton mt-2 px-4 py-1 rounded text-xs font-bold text-white bg-gradient-to-b from-red-500 to-red-800">Desequipar</button>
-    @endif
-</x-casilla-equipada>
-{{-- Poción de oro o de esmeraldas (lugar aparte) --}}
-@php
-    $pocionRecurso = $personaje->pocion_recurso_id ? \App\Models\Objeto::find($personaje->pocion_recurso_id) : null;
-    $statsRecurso = $pocionRecurso ? \App\Models\Personaje::decodificarStats($pocionRecurso->stats) : [];
-@endphp
-<x-casilla-equipada titulo="Oro / Esmeraldas" tipo="recurso" :objeto="$pocionRecurso" carpeta="images/" vacio="Poción de oro o de esmeraldas">
-    <p class="text-xs text-gray-200">{{ ($statsRecurso['afecta'] ?? '') === 'oro' ? 'Duplica el oro de la próxima victoria' : '+100 esmeraldas en la próxima victoria' }}</p>
-    <p class="mt-1.5 panel-dato">Usos {{ $statsRecurso['usos_restantes'] ?? 1 }}/{{ $statsRecurso['usos_totales'] ?? 1 }}</p>
-    <button type="button" wire:click="desequiparPocionRecurso" class="metal-boton mt-2 px-4 py-1 rounded text-xs font-bold text-white bg-gradient-to-b from-red-500 to-red-800">Desequipar</button>
-</x-casilla-equipada>
 @if (session('mensaje'))
 <div class="fixed top-4 right-4 z-[100] max-w-xs w-full"
     x-data="{ show: true }"
@@ -220,11 +249,10 @@
 }
 </style>
 
-    </div>
-    {{-- Nombre y oro al pie --}}
+    {{-- Oro del banco, lo que lleva encima y gemas --}}
     <div
       class="panel-metal mt-8 p-3 text-white text-center max-w-lg mx-auto">
-      <p class="panel-placa !-mt-6 !mb-3">Oro, gemas y poderes</p>
+      <p class="panel-placa !-mt-6 !mb-3">Oro y gemas</p>
 
      <p wire:click="abrirModalGuardarOro"
    class="flex items-center justify-center gap-1 font-semibold text-yellow-400 mb-3 cursor-pointer hover:underline select-none"
@@ -242,19 +270,6 @@
         </div>
         <x-gemas-personaje :personaje="$personaje" />
       </div>
-
-      @php
-      $poderesPersonaje = $personaje->postDeCombate()?->poderes ?? collect();
-      @endphp
-
-      {{-- Tipo de daño y poderes: solo iconos en una fila (el nombre aparece al pasar el mouse o al tocar) --}}
-      <div class="flex flex-wrap items-center justify-center gap-2">
-        <x-icono-tipo :tipo="$tipoFinal" tam="w-14 h-14" class="cursor-pointer" />
-        @foreach ($poderesPersonaje as $poder)
-          <x-icono-poder :poder="$poder" tam="w-14 h-14" class="cursor-pointer" />
-        @endforeach
-      </div>
-
     </div>
 
     @php
@@ -489,14 +504,14 @@
             'entrenamiento' => ['border-yellow-400', 'text-yellow-300'],
             'accesorio' => ['border-pink-500', 'text-pink-400'],
             'joya' => ['border-orange-500', 'text-orange-300'],
-            default => ['border-black', $colorClase],
+            default => ['border-black', \App\Support\Botin::RAREZAS[$objeto->rareza]['texto'] ?? $colorClase],
           };
           $statsSlot = is_array($objeto->stats) ? collect($objeto->stats)->filter(fn($v) => $v > 0) : collect();
           $tooltipStats = $statsSlot->map(fn($v, $s) => ($abreviaturasSlot[strtolower($s)] ?? strtoupper(substr($s, 0, 3))) . ' +' . $v)->implode(', ');
           @endphp
           <div class="relative w-full select-none cursor-pointer hover:brightness-125"
                wire:key="slot-objeto-{{ $objeto->id }}"
-               title="{{ $objeto->nombre }} — {{ ucfirst($objeto->tipo) }}{{ $tooltipStats ? ' — ' . $tooltipStats : '' }}">
+               title="{{ $objeto->nombre }} — {{ $objeto->etiqueta() }}{{ $tooltipStats ? ' — ' . $tooltipStats : '' }}">
 
             <input type="checkbox"
                    value="{{ $objeto->id }}"
@@ -517,7 +532,7 @@
 
             <div class="@if($objeto->precio_venta) opacity-60 @endif"
                  wire:click="mostrarOpciones({{ $objeto->id }})">
-              <x-marco-parte marco :tipo="$objeto->tipo" :forja="$objeto->forja" :nivel="$objeto->nivel" class="w-full aspect-square">
+              <x-marco-parte marco :tipo="$objeto->tipo" :forja="$objeto->forja" :rareza="$objeto->rareza" :nivel="$objeto->nivel" class="w-full aspect-square">
             <img src="{{ asset('storage/posts/' . $objeto->imagen) }}" alt="{{ $objeto->nombre }}"
                   class="w-full h-full object-cover rounded-full sm:rounded" />
             </x-marco-parte>
@@ -655,7 +670,7 @@
       <div class="my-auto flex flex-col items-center w-full max-w-[220px] text-white">
 
         {{-- CARD 1: info del objeto --}}
-        <div class="panel-metal marco-{{ $objetoSeleccionado->tipo }} {{ \App\Support\Herreria::brillo((int) $objetoSeleccionado->forja) }} p-3 w-full">
+        <div class="panel-metal marco-{{ $objetoSeleccionado->tipo }} {{ $objetoSeleccionado->rareza ? 'rareza-' . $objetoSeleccionado->rareza : '' }} {{ $objetoSeleccionado->brillo() }} p-3 w-full">
           <button wire:click="cerrarModal"
             class="absolute top-1 right-2 text-gray-400 hover:text-white text-2xl leading-none transition">&times;</button>
           {{-- Compartir en el chat (esquina de la tarjeta) --}}
@@ -669,11 +684,11 @@
           <p class="text-sm font-bold text-white mb-0.5 px-4 truncate max-w-full">{{ $objetoSeleccionado->nombre }}</p>
           {{-- Qué es (Equipo, Entrenamiento, Accesorio, Joya...) con el color de su lugar, y la imagen con ese borde --}}
           @php
-            [$bordeSel, $textoSel] = ['equipo' => ['border-indigo-500', 'text-indigo-300'], 'entrenamiento' => ['border-yellow-400', 'text-yellow-300'], 'accesorio' => ['border-pink-500', 'text-pink-300'], 'joya' => ['border-orange-500', 'text-orange-300'], 'cofre' => ['border-yellow-600', 'text-yellow-300']][$objetoSeleccionado->tipo] ?? ['border-gray-700', 'text-gray-300'];
+            [$bordeSel, $textoSel] = ['equipo' => ['border-indigo-500', 'text-indigo-300'], 'entrenamiento' => ['border-yellow-400', 'text-yellow-300'], 'accesorio' => ['border-pink-500', 'text-pink-300'], 'joya' => ['border-orange-500', 'text-orange-300'], 'cofre' => ['border-yellow-600', 'text-yellow-300']][$objetoSeleccionado->tipo] ?? ['border-gray-700', \App\Support\Botin::RAREZAS[$objetoSeleccionado->rareza]['texto'] ?? 'text-gray-300'];
           @endphp
-          <p class="text-[11px] font-bold uppercase mb-2 {{ $textoSel }}">{{ ucfirst($objetoSeleccionado->tipo) }}</p>
+          <p class="text-[11px] font-bold uppercase mb-2 {{ $textoSel }}">{{ $objetoSeleccionado->etiqueta() }}</p>
 
-          <x-marco-parte marco vitrina :tipo="$objetoSeleccionado->tipo" :forja="$objetoSeleccionado->forja" :nivel="$objetoSeleccionado->nivel" class="w-24 h-24 mt-1 mb-4">
+          <x-marco-parte marco vitrina :tipo="$objetoSeleccionado->tipo" :forja="$objetoSeleccionado->forja" :rareza="$objetoSeleccionado->rareza" :nivel="$objetoSeleccionado->nivel" class="w-24 h-24 mt-1 mb-4">
             <img src="{{ asset('storage/posts/' . $objetoSeleccionado->imagen) }}" alt="{{ $objetoSeleccionado->nombre }}"
             class="w-20 h-20 {{ in_array($objetoSeleccionado->tipo, ['equipo', 'entrenamiento', 'accesorio'], true) ? 'object-cover' : 'object-contain' }} rounded-lg bg-black/50 border-2 {{ $bordeSel }} shadow-[inset_0_0_0_1px_rgba(0,0,0,0.6),0_3px_0_#000]" />
             </x-marco-parte>
@@ -681,7 +696,7 @@
           <div class="w-full">
 
           @php
-          $tipoPost = match ($objetoSeleccionado->tipo) { 'joya' => 'Joya', 'cofre' => 'Cofre', default => $objetoSeleccionado->post->tipo ?? 'desconocido' };
+          $tipoPost = match ($objetoSeleccionado->tipo) { 'joya' => 'Joya', 'cofre' => 'Cofre', default => $objetoSeleccionado->post->tipo ?? ($objetoSeleccionado->rareza ? '' : 'desconocido') };
           $colorClase = match(strtolower($tipoPost)) {
           'fisico' => 'text-red-500',
           'elemental' => 'text-blue-500',
@@ -717,7 +732,7 @@
           @endif
 
           {{-- Requisito para equipar: el nivel (verde si cumple, rojo si no) --}}
-          @if (in_array($objetoSeleccionado->tipo, ['equipo', 'entrenamiento', 'accesorio', 'joya']))
+          @if (in_array($objetoSeleccionado->tipo, \App\Models\Personaje::LUGARES_EQUIPO, true))
           <div class="mt-2 pt-2 border-t border-white/10 text-xs">
             <p class="text-gray-400 font-semibold mb-1 text-center">Requiere:</p>
             <div class="flex flex-wrap justify-center gap-1.5">
@@ -886,7 +901,7 @@
 
         <div class="mb-3 text-center">
           <div class="mx-auto w-28 h-28 mt-2 mb-5">
-            <x-marco-parte marco :tipo="$objetoSeleccionado->tipo" :forja="$objetoSeleccionado->forja" :nivel="$objetoSeleccionado->nivel" class="w-full h-full">
+            <x-marco-parte marco :tipo="$objetoSeleccionado->tipo" :forja="$objetoSeleccionado->forja" :rareza="$objetoSeleccionado->rareza" :nivel="$objetoSeleccionado->nivel" class="w-full h-full">
                 <img src="{{ asset('storage/posts/' . $objetoSeleccionado->imagen) }}" alt="{{ $objetoSeleccionado->nombre }}"
               class="w-full h-full object-cover rounded" />
             </x-marco-parte>
@@ -931,7 +946,7 @@
       <div class="flex flex-col items-center w-full max-w-[290px] text-white">
 
       {{-- CARD 1: info del objeto --}}
-      <div class="panel-metal marco-{{ $objetoADesequipar->tipo }} {{ \App\Support\Herreria::brillo((int) $objetoADesequipar->forja) }} p-4 w-full">
+      <div class="panel-metal marco-{{ $objetoADesequipar->tipo }} {{ $objetoADesequipar->rareza ? 'rareza-' . $objetoADesequipar->rareza : '' }} {{ $objetoADesequipar->brillo() }} p-4 w-full">
         <button wire:click="cerrarModalDesequipar"
           class="absolute top-2 right-2 text-gray-400 hover:text-white text-2xl leading-none">&times;</button>
         {{-- Compartir en el chat (esquina de la tarjeta) --}}
@@ -945,16 +960,16 @@
 
         @php
           // Misma tarjeta que la de las partes guardadas: borde del color de la parte, tipo de daño, stats 3D y requisitos
-          [$bordeDeseq, $textoDeseq] = ['equipo' => ['border-indigo-500', 'text-indigo-300'], 'entrenamiento' => ['border-yellow-400', 'text-yellow-300'], 'accesorio' => ['border-pink-500', 'text-pink-300'], 'joya' => ['border-orange-500', 'text-orange-300']][$objetoADesequipar->tipo] ?? ['border-gray-700', 'text-gray-300'];
+          [$bordeDeseq, $textoDeseq] = ['equipo' => ['border-indigo-500', 'text-indigo-300'], 'entrenamiento' => ['border-yellow-400', 'text-yellow-300'], 'accesorio' => ['border-pink-500', 'text-pink-300'], 'joya' => ['border-orange-500', 'text-orange-300']][$objetoADesequipar->tipo] ?? ['border-gray-700', \App\Support\Botin::RAREZAS[$objetoADesequipar->rareza]['texto'] ?? 'text-gray-300'];
           $abreviaturas = ['fuerza' => 'FUE', 'ataque' => 'ATA', 'velocidad' => 'VEL', 'resistencia' => 'RES', 'defensa' => 'DEF', 'energia' => 'ENE'];
           $stats = is_array($objetoADesequipar->stats) ? $objetoADesequipar->stats : (json_decode($objetoADesequipar->stats, true) ?? []);
           $tipoDanioDeseq = $objetoADesequipar->post->tipo ?? null;
         @endphp
 
-        <p class="text-[11px] font-bold uppercase text-center -mt-2 mb-2 {{ $textoDeseq }}">{{ ucfirst($objetoADesequipar->tipo) }}</p>
+        <p class="text-[11px] font-bold uppercase text-center -mt-2 mb-2 {{ $textoDeseq }}">{{ $objetoADesequipar->etiqueta() }}</p>
 
         @if($objetoADesequipar->imagen)
-        <x-marco-parte marco vitrina :tipo="$objetoADesequipar->tipo" :forja="$objetoADesequipar->forja" :nivel="$objetoADesequipar->nivel" class="w-24 h-24 mx-auto mt-1 mb-4">
+        <x-marco-parte marco vitrina :tipo="$objetoADesequipar->tipo" :forja="$objetoADesequipar->forja" :rareza="$objetoADesequipar->rareza" :nivel="$objetoADesequipar->nivel" class="w-24 h-24 mx-auto mt-1 mb-4">
             <img src="{{ asset('storage/posts/' . $objetoADesequipar->imagen) }}" alt="{{ $objetoADesequipar->nombre }}"
           class="w-20 h-20 {{ $objetoADesequipar->tipo === 'joya' ? 'object-contain' : 'object-cover' }} rounded-lg bg-black/50 border-2 {{ $bordeDeseq }} shadow-[inset_0_0_0_1px_rgba(0,0,0,0.6),0_3px_0_#000]" />
             </x-marco-parte>

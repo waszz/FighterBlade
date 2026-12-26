@@ -13,7 +13,7 @@
             'accesorio'     => ['border-pink-500', 'text-pink-300', 'Accesorio'],
             'joya'          => ['border-orange-500', 'text-orange-300', 'Joya'],
             'pocion'        => ['border-orange-400', 'text-orange-300', 'Poción'],
-            default         => ['border-gray-500', 'text-gray-300', ucfirst((string) $o->tipo)],
+            default         => ['border-gray-500', \App\Support\Botin::RAREZAS[$o->rareza]['texto'] ?? 'text-gray-300', ucfirst((string) $o->tipo)],
         };
         // Cuenta regresiva (se calcula contra la hora de fin, así no se atrasa entre actualizaciones)
         $cuenta = fn ($segundos) => "{ fin: Date.now() / 1000 + $segundos, s: $segundos }";
@@ -129,7 +129,7 @@
                                         <div class="w-full aspect-square rounded-lg border-[3px] {{ $obj ? $bordeParte : 'border-black border-dashed' }} bg-black/50 {{ $obj && ! $obj->pocion ? 'p-1.5 pb-4' : '' }} flex items-center justify-center overflow-hidden relative"
                                              @if ($obj) title="{{ $obj->nombre }} · Nv {{ $obj->nivel }}{{ $obj->forja > 0 ? ' · +' . $obj->forja : '' }}" @endif>
                                             @if ($obj)
-                                                <x-marco-parte :tipo="$obj->pocion ? 'pocion' : $obj->tipo" :forja="$obj->forja" :nivel="$obj->nivel" class="w-full h-full"><img src="{{ $imgObjeto($obj) }}" alt="{{ $obj->nombre }}" class="w-full h-full object-cover"></x-marco-parte>
+                                                <x-marco-parte :tipo="$obj->pocion ? 'pocion' : $obj->tipo" :forja="$obj->forja" :rareza="$obj->rareza" :nivel="$obj->nivel" class="w-full h-full"><img src="{{ $imgObjeto($obj) }}" alt="{{ $obj->nombre }}" class="w-full h-full object-cover"></x-marco-parte>
                                                 <span class="absolute bottom-0 z-10 inset-x-0 text-[10px] font-bold text-yellow-300 bg-black/70 text-center leading-tight">Nv {{ $obj->nivel }}{{ $obj->forja > 0 ? ' · +' . $obj->forja : '' }}</span>
                                                 @if ($lado['soyYo'])
                                                     <button type="button" wire:click="alternarObjeto({{ $obj->id }})" aria-label="Sacar"
@@ -195,7 +195,7 @@
                             <button type="button" wire:click="alternarObjeto({{ $obj->id }})" wire:key="inv-{{ $obj->id }}"
                                     title="{{ $nombreParte }} · {{ $obj->nombre }} · Nv {{ $obj->nivel }}{{ $obj->forja > 0 ? ' · +' . $obj->forja : '' }}"
                                     class="relative aspect-square rounded-lg overflow-hidden border-[3px] {{ $bordeParte }} {{ $puesto ? 'ring-2 ring-white' : 'hover:brightness-125' }} bg-black/50 {{ $obj->pocion ? '' : 'p-1.5 pb-4' }}">
-                                <x-marco-parte :tipo="$obj->pocion ? 'pocion' : $obj->tipo" :forja="$obj->forja" :nivel="$obj->nivel" class="w-full h-full"><img src="{{ $imgObjeto($obj) }}" alt="{{ $obj->nombre }}" class="w-full h-full object-cover {{ $puesto ? 'opacity-50' : '' }}"></x-marco-parte>
+                                <x-marco-parte :tipo="$obj->pocion ? 'pocion' : $obj->tipo" :forja="$obj->forja" :rareza="$obj->rareza" :nivel="$obj->nivel" class="w-full h-full"><img src="{{ $imgObjeto($obj) }}" alt="{{ $obj->nombre }}" class="w-full h-full object-cover {{ $puesto ? 'opacity-50' : '' }}"></x-marco-parte>
                                 <span class="absolute bottom-0 z-10 inset-x-0 text-[10px] font-bold text-yellow-300 bg-black/70 leading-tight">Nv {{ $obj->nivel }}{{ $obj->forja > 0 ? ' · +' . $obj->forja : '' }}</span>
                                 @if ($puesto)<span class="absolute inset-0 flex items-center justify-center text-white text-2xl font-extrabold [text-shadow:0_2px_0_#000]">✔</span>@endif
                             </button>

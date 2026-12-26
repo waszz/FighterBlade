@@ -97,8 +97,8 @@
                 @if($gif)
                 {{-- Misma escala que en las peleas (con el ajuste de tamaño del set) --}}
                 <div class="absolute bottom-1 left-1/2 -translate-x-1/2 cursor-pointer" wire:click="$set('seccion', 'inventario')">
-                    <img src="{{ asset('storage/' . $gif) }}" alt="Personaje"
-                        style="{{ \App\Models\Post::estiloGif($gif, 1) }}" class="block max-w-none {{ $personaje->claseAura() }}" />
+                    <x-con-aura :aura="$personaje->dibujoAura()" :gif="$gif"><img src="{{ asset('storage/' . $gif) }}" alt="Personaje"
+                        style="{{ \App\Models\Post::estiloGif($gif, 1) }}" class="block max-w-none" /></x-con-aura>
                 </div>
                 @endif
             </div>

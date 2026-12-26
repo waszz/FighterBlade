@@ -32,7 +32,16 @@ class Explorar extends Component
 
     // Exp por victoria según el nivel del personaje: [nivel desde, nivel hasta, fracción de la exp del nivel]
     // Las misiones dan esta cantidad de veces la exp de una pelea común
-    const MISION_MULTIPLICADOR_EXP = 2;
+    const MISION_MULTIPLICADOR_EXP = 1.5;
+
+    // Los rivales de la Mazmorra, esta parte de la exp de una pelea común
+    const MAZMORRA_MULTIPLICADOR_EXP = 0.75;
+
+    // Misiones y Torre: los rivales de nivel 1 a 4 están para arrancar rápido, dan el 40% de un nivel cada uno (a un jugador de hasta nivel 10)
+    const PRIMEROS_RIVALES = 4;
+    const EXP_PRIMEROS_RIVALES = 0.4;
+    const NIVEL_MAX_PRIMEROS_RIVALES = 10;
+    const EQUIPO_PRIMEROS_RIVALES = 0; // pelean sin set, más flojos que los demás (ver EQUIPO_RIVAL_MISION_TORRE)
 
     // Misiones y Torre: el rival pelea como un jugador de su nivel con equipo. Sus stats (30 + 5 por nivel, como un
     // jugador sin nada equipado) se refuerzan con lo que sumaría un set de su nivel (5 por nivel) × esta fracción.
@@ -46,10 +55,15 @@ class Explorar extends Component
 
     // Torre y Misiones: en cada vuelta (empezar de nuevo después de terminarlas) los rivales siguen subiendo de nivel
     // pasando el 100: en la vuelta 2 el primero es nivel 101, el segundo 102... (vuelta 3: 201, 202...).
+    // En la primera vuelta los primeros 4 son sets de nivel 5 que pelean como nivel 1, 2, 3 y 4.
     // Sus stats salen de ese nivel (los puntos del nivel repartidos como su set, con el set equipado de Misiones y Torre)
     public static function nivelRivalVuelta(int $vuelta, int $posicion): ?int
     {
-        return $vuelta > 0 ? 100 * $vuelta + max(1, $posicion) : null;
+        return match (true) {
+            $vuelta > 0 => 100 * $vuelta + max(1, $posicion),
+            $posicion >= 1 && $posicion <= self::PRIMEROS_RIVALES => $posicion,
+            default => null,
+        };
     }
 
     public static function statsRivalVuelta(Post $rival, int $nivel): array
@@ -57,7 +71,8 @@ class Explorar extends Component
         $base = Personaje::decodificarStats($rival->stats);
         $claves = ['fuerza', 'ataque', 'velocidad', 'resistencia', 'defensa', 'energia'];
         $total = array_sum(array_map(fn ($c) => (float) ($base[$c] ?? 0), $claves)) ?: 1;
-        $factor = (30 + 5 * $nivel) / $total * self::refuerzoRivalMisionTorre($nivel);
+        $refuerzo = $nivel <= self::PRIMEROS_RIVALES ? self::EQUIPO_PRIMEROS_RIVALES : self::EQUIPO_RIVAL_MISION_TORRE;
+        $factor = (30 + 5 * $nivel) / $total * self::refuerzoRivalMisionTorre($nivel, $refuerzo);
         $stats = [];
         foreach ($claves as $c) {
             $stats[$c] = (int) round(($base[$c] ?? 0) * $factor);
@@ -1434,6 +1449,7 @@ if ($tieneSiempreEnPie) {
             'drop'              => $this->recompensas['drop'] ?? null,
             'diamante'          => $this->recompensas['diamante'] ?? 0,
             'gemas'             => $this->recompensas['gemas'] ?? [],
+            'botin'             => $this->recompensas['botin'] ?? null,
             'gif_personaje'     => $gifMostrar,
             'gif_enemigo'       => $this->gifEnemigo(),
             'nombre_personaje'  => $this->personaje->nombre,
@@ -1524,6 +1540,7 @@ if ($tieneSiempreEnPie) {
                 \Illuminate\Support\Facades\DB::table('mision_personaje')->insertOrIgnore([
                     'mision_id' => $mision->id, 'personaje_id' => $this->personaje->id, 'completada_en' => now(),
                 ]);
+                \App\Support\MiniPase::avisar($this->personaje, 'misiones', \App\Support\MiniPase::avance($this->personaje, 'misiones'));
             }
             $this->personaje->mision_activa_id = null;
         }
@@ -1532,6 +1549,7 @@ if ($tieneSiempreEnPie) {
         if ($pisoTorre = $this->torreActiva()) {
             if ($this->resultadoFinal === 'Victoria') {
                 $this->personaje->torre_piso = max((int) $this->personaje->torre_piso, $pisoTorre->piso);
+                \App\Support\MiniPase::avisar($this->personaje, 'torre', (int) $this->personaje->torre_piso);
             }
             $this->personaje->torre_piso_activo = null;
         }
@@ -3496,16 +3514,18 @@ foreach (['personaje', 'enemigo'] as $tipoAbsorvedor) {
             $this->esPvp && \App\Models\GuerraClanes::estaEnLaGuerra($this->personaje) => 0,
             $this->esPvp => self::fraccionExpPvp($nivelPersonaje, (int) ($this->enemigo->nivel ?? $nivelPersonaje)),
             $this->jefeActivo() !== null => self::porcentajeExpPorNivel($nivelPersonaje),
-            // Misiones y Torre: el doble que una pelea común, pero con la misma baja que la exploración si el rival es de
+            // Misiones y Torre: 50% más que una pelea común, pero con la misma baja que la exploración si el rival es de
             // menor nivel (10% menos por cada nivel que le llevás, mínimo 10%): un nivel 50 en una misión de nivel 17 cobra
             // el 10%, no el 100%
-            // (en las vueltas cuenta el nivel de la vuelta: 101, 102...)
+            // (en las vueltas cuenta el nivel de la vuelta: 101, 102...). Los rivales de nivel 1 a 4 dan más: ver PRIMEROS_RIVALES
+            $nivelPersonaje <= self::NIVEL_MAX_PRIMEROS_RIVALES && ($this->misionActiva() || $this->torreActiva()) && $this->nivelEnemigo() <= self::PRIMEROS_RIVALES
+                => self::EXP_PRIMEROS_RIVALES * self::factorExpZona($nivelPersonaje, $this->nivelEnemigo()),
             $this->misionActiva() !== null => self::porcentajeExpPorNivel($nivelPersonaje) * self::MISION_MULTIPLICADOR_EXP
                 * self::factorExpZona($nivelPersonaje, (int) ($this->nivelVueltaActual() ?? $this->enemigo->nivel ?? $nivelPersonaje)),
             $this->torreActiva() !== null => self::porcentajeExpPorNivel($nivelPersonaje) * \App\Support\RecompensasTorre::MULTIPLICADOR_EXP
                 * self::factorExpZona($nivelPersonaje, (int) ($this->nivelVueltaActual() ?? $this->enemigo->nivel ?? $nivelPersonaje)),
-            // Mazmorra: la de una pelea común (sin el descuento por zona)
-            $this->mazmorraActiva() !== null => self::porcentajeExpPorNivel($nivelPersonaje),
+            // Mazmorra: algo menos que una pelea común (sin el descuento por zona)
+            $this->mazmorraActiva() !== null => self::porcentajeExpPorNivel($nivelPersonaje) * self::MAZMORRA_MULTIPLICADOR_EXP,
             // Exploración y caza: menos exp si la zona es de menor nivel que el personaje
             default => self::porcentajeExpPorNivel($nivelPersonaje) * self::factorExpZona($nivelPersonaje, (int) $nivelCiudad),
         };
@@ -3892,6 +3912,21 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
             ]);
         }
 
+        // ⚔️ Botín, aparte de lo demás que caiga (ver App\Support\Botin). El de la Torre y las Misiones sale de sus cofres
+        $botin = match (true) {
+            (bool) $mazmorraDrop         => \App\Support\Botin::deMazmorra($this->personaje, $mazmorraDrop),
+            (bool) $this->jefeActivo()   => \App\Support\Botin::deJefeSemanal($this->personaje),
+            $this->esExploracion() && ! $esEnemigoEspecial => \App\Support\Botin::deExpedicion($this->personaje, (int) $minutosOriginales, $this->esZonaInicial()),
+            default => null,
+        };
+        if ($botin && ! $this->personaje->tieneLugar()) {
+            $this->dispatch('error', ['message' => "🎒 Inventario lleno: se perdió {$botin['nombre']}. Hacé lugar o comprá más lugares."]);
+            $botin = null;
+        }
+        if ($botin) {
+            \App\Support\Botin::dar($this->personaje, $botin);
+        }
+
         $this->recompensas = [
             'exp'       => $exp,
             'bonus_exp' => $bonus,
@@ -3899,6 +3934,7 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
             'diamante'  => $diamantesExtra,
             'gemas'     => $gemas, // [tipo => cantidad]
             'drop'      => $drop,
+            'botin'     => $botin,
             'forja'     => $forjaRival, // el + del rival, para mostrar de dónde sale el extra
         ];
 

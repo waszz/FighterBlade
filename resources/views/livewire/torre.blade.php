@@ -6,7 +6,7 @@
     $puedeEntrar = ($personaje->nivel ?? 0) >= $nivelMinimo;
 @endphp
 
-<div class="text-white p-4 max-w-3xl mx-auto space-y-4"
+<div class="text-white p-4 max-lg:px-11 max-w-3xl mx-auto space-y-4"
      x-data="{ recup: {{ $recuperacion }}, finRecup: Date.now() / 1000 + {{ $recuperacion }} }"
      x-init="setInterval(() => recup = Math.max(0, Math.ceil(finRecup - Date.now() / 1000)), 500)">
     <x-aviso-recuperacion />
@@ -17,7 +17,7 @@
             <div>
                 <h2 class="text-2xl font-bold text-violet-300 [text-shadow:0_2px_0_#000]"><x-icono-seccion nombre="torre" class="align-middle" /> La Torre</h2>
                 <p class="text-sm text-gray-300">Subí de a un piso derrotando a su rival. Si perdés, podés volver a intentar el mismo piso.</p>
-                <p class="text-xs text-violet-200 mt-1">Cada piso da oro y el <b>doble de exp</b>. Cada 10 niveles (10, 20, 30… 100) además cae un <b>🎁 cofre o una joya</b>.</p>
+                <p class="text-xs text-violet-200 mt-1">Cada piso da oro y <b>50% más de exp</b> que una expedición. Cada 10 niveles (10, 20, 30… 100) además cae un <b>🎁 cofre o una joya</b>.</p>
             </div>
             <div class="text-right shrink-0">
                 <p class="text-sm font-bold text-violet-200">Piso {{ $superado }} / {{ $total }}</p>
@@ -38,6 +38,8 @@
             <p class="mt-3 text-center font-bold text-amber-300">🔒 Necesitás nivel {{ $nivelMinimo }} para entrar a la Torre.</p>
         @endif
     </div>
+
+    @include('livewire.partials.mini-pase')
 
     {{-- La torre: los pisos apilados (el más alto arriba) sobre la pared de piedra --}}
     <div class="mx-auto max-w-xl">

@@ -24,8 +24,8 @@
         {{-- Mi personaje --}}
         @if ($gifPj)
             <div class="absolute bottom-2 left-[6%] z-10">
-                <img src="{{ asset('storage/' . $gifPj) }}" alt="{{ $personaje->nombre }}" style="{{ \App\Models\Post::estiloGif($gifPj) }}"
-                     class="block max-w-none {{ $personaje->claseAura() }}">
+                <x-con-aura :aura="$personaje->dibujoAura()" :gif="$gifPj"><img src="{{ asset('storage/' . $gifPj) }}" alt="{{ $personaje->nombre }}" style="{{ \App\Models\Post::estiloGif($gifPj) }}"
+                     class="block max-w-none"></x-con-aura>
             </div>
         @endif
 

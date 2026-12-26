@@ -757,32 +757,23 @@ class Inventario extends Component
 
     public function getObjetosDisponiblesProperty()
     {
-        $equipadosIds = collect([
-            $this->personaje->equipo_id,
-            $this->personaje->entrenamiento_id,
-            $this->personaje->accesorio_id,
-            $this->personaje->joya_id,
-        ])->filter();
+        $equipadosIds = collect($this->personaje->idsEquipados());
 
         return $this->objetos->filter(fn($objeto) => ! $equipadosIds->contains($objeto->id));
     }
 
     public function getObjetosGuardadosProperty()
     {
-        $excluirIds = array_filter([
-            $this->personaje->equipo_id,
-            $this->personaje->entrenamiento_id,
-            $this->personaje->accesorio_id,
-            $this->personaje->joya_id,
-        ]);
+        $excluirIds = $this->personaje->idsEquipados();
 
-        // Ordenados por set (nivel y nombre) y, dentro de cada set, Equipo → Entrenamiento → Accesorio; las joyas al final
+        // Ordenados por set (nivel y nombre) y, dentro de cada set, Equipo → Entrenamiento → Accesorio; después las joyas y el botín
         $ordenParte = ['equipo' => 0, 'entrenamiento' => 1, 'accesorio' => 2, 'joya' => 3];
+        $grupo = fn ($objeto) => \App\Support\Botin::es($objeto->tipo) ? 2 : (int) ($objeto->tipo === 'joya');
 
         return collect($this->objetos)
             ->filter(fn($objeto) => ! in_array($objeto->id, $excluirIds))
             ->sortBy([
-                fn($a, $b) => ($a->tipo === 'joya') <=> ($b->tipo === 'joya'),
+                fn($a, $b) => $grupo($a) <=> $grupo($b),
                 fn($a, $b) => ($a->post->nivel ?? $a->nivel ?? 0) <=> ($b->post->nivel ?? $b->nivel ?? 0),
                 fn($a, $b) => strcasecmp($a->post->titulo ?? $a->nombre ?? '', $b->post->titulo ?? $b->nombre ?? ''),
                 fn($a, $b) => ($a->origen_post_id ?? 0) <=> ($b->origen_post_id ?? 0),
@@ -914,7 +905,7 @@ class Inventario extends Component
             'entrenamiento' => 'entrenamiento_id',
             'accesorio' => 'accesorio_id',
             'joya' => 'joya_id',
-            default => null,
+            default => \App\Support\Botin::es($objeto->tipo) ? "{$objeto->tipo}_id" : null,
         };
 
         if (! $campoEquipadoId) {
@@ -1061,9 +1052,8 @@ class Inventario extends Component
             return;
         }
         $pj = $this->personaje;
-        $equipados = array_filter([$pj->equipo_id, $pj->entrenamiento_id, $pj->accesorio_id, $pj->joya_id, $pj->objeto_consumible_id, $pj->pocion_recurso_id]);
         $this->objetosSeleccionadosParaTirar = Objeto::where('personaje_id', $pj->id)
-            ->whereNotIn('id', $equipados)
+            ->whereNotIn('id', $pj->idsEquipados())
             ->where(fn ($q) => $q->whereNull('precio_venta')->orWhere('precio_venta', 0))
             ->pluck('id')->map(fn ($id) => (string) $id)->all();
     }
@@ -1133,6 +1123,11 @@ class Inventario extends Component
             case 'joya':
                 $this->objetoADesequipar = $this->personaje->joya;
                 break;
+            default:
+                if (! \App\Support\Botin::es($tipo) || ! $this->personaje->$tipo) {
+                    return;
+                }
+                $this->objetoADesequipar = $this->personaje->$tipo;
         }
 
         $this->modalDesequiparAbierto = true;
@@ -1217,6 +1212,13 @@ class Inventario extends Component
                 $this->personaje = $this->personaje->fresh(['equipo', 'entrenamiento', 'accesorio', 'joya']);
                 $this->actualizarObjetos();
                 break;
+            default:
+                if (\App\Support\Botin::es($this->tipoDesequipar)) {
+                    $this->personaje->{$this->tipoDesequipar . '_id'} = null;
+                    $this->personaje->save();
+                    $this->personaje = $this->personaje->fresh(['equipo', 'entrenamiento', 'accesorio', 'joya']);
+                    $this->actualizarObjetos();
+                }
         }
 
         $this->cerrarModalDesequipar();
