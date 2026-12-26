@@ -256,6 +256,42 @@ class Inventario extends Component
         $this->dispatch('success', ['message' => (count($tipos) === 3 ? 'Set completo' : ucfirst($tipos[0])) . " de {$set->titulo} agregado al inventario."]);
     }
 
+    // El ojo: mostrar u ocultar, para todos, el equipamiento puesto sobre el personaje. El poder no cambia
+    public function alternarEquipamientoVisible()
+    {
+        $pj = Personaje::where('user_id', auth()->id())->find($this->personaje->id);
+        if (! $pj) {
+            return;
+        }
+        $ocultar = ! $pj->ocultar_equipamiento;
+        Personaje::whereKey($pj->id)->update(['ocultar_equipamiento' => $ocultar]);
+
+        $this->personaje = $pj->fresh(['equipo', 'entrenamiento', 'accesorio']);
+        $this->dispatch('statsActualizados'); // el personaje del panel lateral
+        $this->dispatch('success', ['message' => $ocultar ? 'Equipamiento oculto: nadie lo ve, pero sigue sumando poder.' : 'Equipamiento visible para todos.']);
+    }
+
+    // Admin: las 6 piezas de un equipamiento (App\Support\Equipamiento), para probarlo
+    public function agregarEquipamientoAdmin($clave)
+    {
+        abort_unless(auth()->user()?->isAdmin(), 403);
+        $equipamiento = \App\Support\Equipamiento::TODOS[$clave] ?? null;
+        if (! $equipamiento) {
+            return;
+        }
+
+        foreach (array_keys($equipamiento['objetos']) as $tipo) {
+            $pieza = \App\Support\Equipamiento::pieza($clave, $tipo, (int) $this->personaje->nivel, 'epico');
+            // Por debajo del nivel 5 no hay objetos de su nivel: se bajan para que los pueda equipar
+            $pieza['nivel'] = min($pieza['nivel'], (int) $this->personaje->nivel);
+            \App\Support\Botin::dar($this->personaje, $pieza);
+        }
+
+        $this->modalAgregarParteAbierto = false;
+        $this->actualizarObjetos();
+        $this->dispatch('success', ['message' => "Equipamiento {$equipamiento['nombre']} agregado al inventario."]);
+    }
+
     public function cargarObjetos()
     {
         $this->objetos = Objeto::where('personaje_id', $this->personaje->id)

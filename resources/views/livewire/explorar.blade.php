@@ -230,10 +230,10 @@
         <img src="{{ asset('storage/posts/' . ($escenarioMision ?? $ciudadActual->gif)) }}" alt="Ciudad {{ $ciudadActual->nombre }}"
           class="absolute inset-0 w-full h-full object-cover object-bottom z-0" />
 
-        {{-- Personaje: estiloGif lo escala para que todos midan lo mismo y pisen la misma línea --}}
+        {{-- Personaje: estiloGif lo escala para que todos midan lo mismo y pisen la misma línea.
+             Con un rival enfrente va sin el equipamiento puesto, como los gifs de la pelea --}}
         <div class="absolute bottom-1 left-0 sm:left-[8%] z-10">
-          <x-con-aura :aura="$personaje->dibujoAura()" :gif="$gifMostrar"><img src="{{ asset('storage/' . $gifMostrar) }}" alt="Personaje {{ $personaje->nombre }}"
-            style="{{ \App\Models\Post::estiloGif($gifMostrar) }}"
+          <x-con-aura :aura="$personaje->dibujoAura()" :gif="$gifMostrar"><x-gif-personaje :jugador="$enemigo ? null : $personaje" :gif="$gifMostrar" :alt="'Personaje ' . $personaje->nombre"
             class="block max-w-none {{ $personaje->orientacion_gif === 'derecha' ? 'scale-x-[-1]' : '' }} {{ $claseEstadoEscena['personaje'] }}" /></x-con-aura>
         </div>
 
@@ -246,9 +246,8 @@
         </div>
         @endif
         <div class="absolute bottom-1 right-0 sm:right-[8%] z-10 scale-x-[-1] cursor-pointer" wire:click="mostrarModalEnemigo">
-          <x-con-aura :aura="$enemigo instanceof \App\Models\Personaje ? $enemigo->dibujoAura() : null" :gif="$this->gifEnemigo()"><img src="{{ asset('storage/' . ($this->gifEnemigo() ?? 'default_enemigo.gif')) }}"
-            alt="Enemigo {{ $enemigo->nombre ?? $enemigo->titulo }}"
-            style="{{ \App\Models\Post::estiloGif($this->gifEnemigo() ?? null) }}" class="block max-w-none {{ $claseEstadoEscena['enemigo'] }}" /></x-con-aura>
+          <x-con-aura :aura="$enemigo instanceof \App\Models\Personaje ? $enemigo->dibujoAura() : null" :gif="$this->gifEnemigo()"><x-gif-personaje :gif="$this->gifEnemigo() ?? 'default_enemigo.gif'"
+            :alt="'Enemigo ' . ($enemigo->nombre ?? $enemigo->titulo)" class="block max-w-none {{ $claseEstadoEscena['enemigo'] }}" /></x-con-aura>
         </div>
         @elseif ($personaje->comerciante_oferta)
         {{-- 💰 El Comerciante Khonshu, donde va el enemigo --}}

@@ -33,7 +33,7 @@
                 <span class="absolute top-2 left-2 z-20 px-2 py-0.5 rounded bg-black/60 text-[11px] font-bold text-yellow-300">Zona: {{ $jefe->ciudad->nombre }}</span>
                 @if ($gifYo)
                     <div class="absolute bottom-1 left-[6%] z-10">
-                        <x-con-aura :aura="$personaje->dibujoAura()" :gif="$gifYo"><img src="{{ asset('storage/' . $gifYo) }}" alt="{{ $personaje->nombre }}" style="{{ \App\Models\Post::estiloGif($gifYo) }}" class="block max-w-none"></x-con-aura>
+                        <x-con-aura :aura="$personaje->dibujoAura()" :gif="$gifYo"><x-gif-personaje :jugador="$personaje" :gif="$gifYo" :alt="$personaje->nombre" class="block max-w-none" /></x-con-aura>
                     </div>
                 @endif
                 <div class="absolute top-[60%] left-1/2 -translate-x-1/2 -translate-y-1/2 z-10">

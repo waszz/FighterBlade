@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use Livewire\Component;
 use App\Models\Personaje;
+use App\Support\Gemas;
 
 class EditarPersonajeModal extends Component
 {
@@ -12,6 +13,7 @@ class EditarPersonajeModal extends Component
 
     public $poder_entrenado;
     public $oro, $diamante, $nivel;
+    public $gemas = []; // [tipo => cantidad], ver App\Support\Gemas
 
     public $modalOpen = false;
 
@@ -20,6 +22,15 @@ class EditarPersonajeModal extends Component
         'oro' => 'required|integer|min:0',
         'diamante' => 'required|integer|min:0',
         'nivel' => 'required|integer|min:1|max:100',
+        'gemas.equipo' => 'required|integer|min:0|max:1000000',
+        'gemas.entrenamiento' => 'required|integer|min:0|max:1000000',
+        'gemas.accesorio' => 'required|integer|min:0|max:1000000',
+    ];
+
+    protected $validationAttributes = [
+        'gemas.equipo' => 'gemas de equipo',
+        'gemas.entrenamiento' => 'gemas de entrenamiento',
+        'gemas.accesorio' => 'gemas de accesorio',
     ];
 
     public function mount(Personaje $personaje)
@@ -36,6 +47,10 @@ class EditarPersonajeModal extends Component
         $this->oro = $this->personaje->oro ?? 0;
         $this->diamante = $this->personaje->diamante ?? 0;
         $this->nivel = $this->personaje->nivel ?? 1;
+
+        foreach (array_keys(Gemas::TIPOS) as $tipo) {
+            $this->gemas[$tipo] = Gemas::tiene($this->personaje, $tipo);
+        }
 
         $this->modalOpen = true;
     }
@@ -57,6 +72,9 @@ class EditarPersonajeModal extends Component
         $this->personaje->oro = $this->oro;
         $this->personaje->diamante = $this->diamante;
         $this->personaje->nivel = $this->nivel;
+        foreach (Gemas::TIPOS as $tipo => $datos) {
+            $this->personaje->{$datos['columna']} = (int) $this->gemas[$tipo];
+        }
 
         if ($this->nivel > $nivelAnterior) {
             $nivelesGanados = $this->nivel - $nivelAnterior;
@@ -72,6 +90,7 @@ class EditarPersonajeModal extends Component
         $this->personaje->save();
 
         $this->modalOpen = false;
+        $this->dispatch('statsActualizados'); // el oro, las esmeraldas y las gemas del panel lateral
 
         session()->flash('message', 'Personaje actualizado correctamente.');
     }

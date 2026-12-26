@@ -236,7 +236,7 @@ class RecompensasTorre
             self::darSetCompleto($personaje, $set);
             $texto = "¡El cofre tenía el set completo de {$set->titulo} (Nv {$set->nivel})!";
         } elseif ($opcion === 'botin') {
-            $botin = Botin::objeto($nivel, Botin::rarezaAlAzar('cofre'));
+            $botin = Botin::objeto($nivel, Botin::rarezaAlAzar('cofre'), personaje: $personaje);
             Botin::dar($personaje, $botin);
             $texto = "¡El cofre tenía {$botin['nombre']} (" . Botin::LUGARES[$botin['tipo']]['nombre'] . ' · ' . Botin::RAREZAS[$botin['rareza']]['nombre'] . ", Poder +{$botin['stats']['poder']})!";
         } else {

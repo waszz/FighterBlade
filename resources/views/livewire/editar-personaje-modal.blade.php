@@ -7,7 +7,7 @@
     {{-- Modal --}}
     @if($modalOpen)
         <div class="fixed inset-0 flex items-center justify-center bg-black/80 px-3 z-50" wire:click.self="closeModal">
-            <div class="panel-metal w-full max-w-sm p-5 text-white">
+            <div class="panel-metal w-full max-w-sm max-h-[92vh] overflow-y-auto p-5 text-white">
                 <h2 class="mb-4 text-center text-xl font-extrabold text-yellow-300 [text-shadow:0_2px_0_#000]">Editar Personaje</h2>
 
                 <form wire:submit.prevent="save" class="space-y-4">
@@ -31,6 +31,23 @@
                         <input type="number" id="diamante" min="0" wire:model.defer="diamante"
                                class="admin-campo" />
                         @error('diamante') <span class="text-red-400 text-sm">{{ $message }}</span> @enderror
+                    </div>
+
+                    {{-- Gemas de la Herrería (App\Support\Gemas) --}}
+                    <div>
+                        <p class="admin-etiqueta">Gemas</p>
+                        <div class="grid grid-cols-3 gap-2">
+                            @foreach (\App\Support\Gemas::TIPOS as $tipo => $gema)
+                                <label class="block text-center text-xs font-bold {{ $gema['texto'] }}">
+                                    <img src="{{ asset('images/iconos/' . $gema['imagen'] . '.png') }}" alt="" class="mx-auto mb-1 h-7 w-7 object-contain">
+                                    {{ ucfirst($tipo) }}
+                                    <input type="number" min="0" wire:model.defer="gemas.{{ $tipo }}" aria-label="{{ $gema['nombre'] }}" class="admin-campo mt-1 text-center" />
+                                </label>
+                            @endforeach
+                        </div>
+                        @foreach (array_keys(\App\Support\Gemas::TIPOS) as $tipo)
+                            @error("gemas.{$tipo}") <span class="block text-red-400 text-sm">{{ $message }}</span> @enderror
+                        @endforeach
                     </div>
 
                     <div>

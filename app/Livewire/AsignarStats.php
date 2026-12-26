@@ -110,6 +110,7 @@ public function quitarEstado($nombreEstado)
         $forjaBotin = (int) collect(array_keys(\App\Support\Botin::LUGARES))->sum(fn ($lugar) => (int) $pj->$lugar?->forja);
         $botin  = $pj->poderBotin();
         $bonusSet = $pj->bonusSet()['poder'] ?? 0;
+        $bonusEquipamiento = $pj->bonusEquipamiento();
         $forja  = $partes->sum('forja') + $forjaJoya + $forjaBotin;
 
         // Con la poción de stat y los poderes que suben stats
@@ -136,7 +137,8 @@ public function quitarEstado($nombreEstado)
             'Set completo'     => $bonusSet,
             'Joya'             => $joya - $forjaJoya,
             'Botín'            => $botin - $forjaBotin,
-            'Poderes y poción' => $conTodo - $pj->poderBase() - $equipo - $bonusSet - $joya - $botin,
+            'Equipamiento'     => $bonusEquipamiento,
+            'Poderes y poción' => $conTodo - $pj->poderBase() - $equipo - $bonusSet - $joya - $botin - $bonusEquipamiento,
             'Estados'          => PoderBatalla::total($stats) - $conTodo,
         ];
     }

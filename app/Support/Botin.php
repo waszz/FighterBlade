@@ -6,8 +6,8 @@ use App\Models\Mazmorra;
 use App\Models\Objeto;
 use App\Models\Personaje;
 
-// Botín: armas, cascos, armaduras y reliquias que se equipan aparte del set. Cada nivel de zona (5, 10, ..., 100) tiene sus 4
-// objetos propios, uno por ranura, y suman su nivel de Poder de Batalla (más si son raros). Caen en las expediciones, los cofres,
+// Botín: armas, cascos, armaduras, guantes, botas y reliquias que se equipan aparte del set. Cada nivel de zona (5, 10, ..., 100)
+// tiene sus 4 objetos propios (los guantes y las botas salen solo de los equipamientos, ver App\Support\Equipamiento), y suman su nivel de Poder de Batalla (más si son raros). Caen en las expediciones, los cofres,
 // la Mazmorra y el jefe de la semana. No son de ningún set ni se fusionan, pero se forjan (cada + suma 1), y en el Torneo no cuentan.
 // Imágenes: storage/app/public/posts/botin/{tipo}-{nivel}.webp (las migraciones las copian desde public/images/botin). Íconos de
 // ParkEusung (CC0) y Subeen Studio (uso comercial permitido); el resto, generados para el juego con la IA de imágenes de Canva
@@ -18,6 +18,8 @@ class Botin
         'arma'     => ['nombre' => 'Arma'],
         'casco'    => ['nombre' => 'Casco'],
         'armadura' => ['nombre' => 'Armadura'],
+        'guantes'  => ['nombre' => 'Guantes'],
+        'botas'    => ['nombre' => 'Botas'],
         'reliquia' => ['nombre' => 'Reliquia'],
     ];
 
@@ -112,12 +114,15 @@ class Botin
         return 'comun';
     }
 
-    // Uno de los 4 objetos de ese nivel, al azar
-    public static function objeto(int $nivel, ?string $rareza = null, ?string $tipo = null): array
+    // Uno de los 4 objetos de ese nivel, al azar. Con $personaje (para quién es) a veces sale una pieza de un equipamiento
+    public static function objeto(int $nivel, ?string $rareza = null, ?string $tipo = null, ?Personaje $personaje = null): array
     {
         $nivel = self::nivelDeZona($nivel);
         $rareza ??= self::rarezaAlAzar();
-        $tipo ??= array_rand(self::LUGARES);
+        if ($personaje && ! $tipo && random_int(1, 100) <= Equipamiento::CHANCE) {
+            return Equipamiento::objeto($personaje, $nivel, $rareza);
+        }
+        $tipo ??= array_rand(self::OBJETOS[$nivel]);
 
         return [
             'nombre' => self::OBJETOS[$nivel][$tipo],
@@ -133,7 +138,7 @@ class Botin
     public static function deExpedicion(Personaje $personaje, int $minutos, bool $zonaInicial): ?array
     {
         return random_int(1, 100) <= self::chance($minutos, $zonaInicial)
-            ? self::objeto((int) ($personaje->ciudadActual?->nivel ?? $personaje->nivel))
+            ? self::objeto((int) ($personaje->ciudadActual?->nivel ?? $personaje->nivel), personaje: $personaje)
             : null;
     }
 
@@ -144,13 +149,13 @@ class Botin
         $chance = $mazmorra->esJefe() ? self::CHANCE_JEFE_MAZMORRA[$dificultad] : self::CHANCE_MAZMORRA;
 
         return random_int(1, 100) <= $chance
-            ? self::objeto((int) $personaje->nivel, self::rarezaAlAzar($mazmorra->esJefe() ? $dificultad : 'expedicion'))
+            ? self::objeto((int) $personaje->nivel, self::rarezaAlAzar($mazmorra->esJefe() ? $dificultad : 'expedicion'), personaje: $personaje)
             : null;
     }
 
     public static function deJefeSemanal(Personaje $personaje): array
     {
-        return self::objeto((int) $personaje->nivel, self::rarezaAlAzar('jefe'));
+        return self::objeto((int) $personaje->nivel, self::rarezaAlAzar('jefe'), personaje: $personaje);
     }
 
     public static function dar(Personaje $personaje, array $objeto): Objeto

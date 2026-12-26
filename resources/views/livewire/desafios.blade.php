@@ -109,8 +109,7 @@
                         <div class="p-2 {{ $caja3d }} {{ $lado['listo'] ? '!border-emerald-400' : '' }}">
                             <div class="h-28 flex items-end justify-center overflow-hidden rounded-lg border-2 border-black bg-black/50 shadow-[inset_0_4px_10px_rgba(0,0,0,0.9)]">
                                 @if ($g = $gifDe($lado['pj']))
-                                    <img src="{{ asset('storage/' . $g) }}" alt="" style="{{ \App\Models\Post::estiloGif($g, 0.6) }}"
-                                         class="block max-w-none {{ $lado['soyYo'] ? '' : 'scale-x-[-1]' }}">
+                                    <x-gif-personaje :jugador="$lado['pj']" :gif="$g" :factor="0.6" alt="" class="block max-w-none {{ $lado['soyYo'] ? '' : 'scale-x-[-1]' }}" />
                                 @endif
                             </div>
                             <p class="mt-1 text-center text-sm font-bold truncate">

@@ -128,8 +128,7 @@
                     @endphp
                     <div class="mt-3 mx-auto h-40 w-52 flex items-end justify-center overflow-hidden rounded-lg border-2 border-black bg-black/50 shadow-[inset_0_4px_10px_rgba(0,0,0,0.9)]">
                         @if ($gifMio)
-                            <img src="{{ asset('storage/' . $gifMio) }}" alt="{{ $personajeUsuario->nombre }}"
-                                 style="{{ \App\Models\Post::estiloGif($gifMio) }}" class="block max-w-none">
+                            <x-gif-personaje :jugador="$personajeUsuario" :gif="$gifMio" :alt="$personajeUsuario->nombre" class="block max-w-none" />
                         @endif
                     </div>
 

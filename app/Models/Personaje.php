@@ -101,7 +101,7 @@ protected $casts = [
     }
 
     // Los lugares donde se equipa algo que suma poder: las partes del set, la joya y el botín. La columna es {lugar}_id
-    const LUGARES_EQUIPO = ['equipo', 'entrenamiento', 'accesorio', 'joya', 'arma', 'casco', 'armadura', 'reliquia'];
+    const LUGARES_EQUIPO = ['equipo', 'entrenamiento', 'accesorio', 'joya', 'arma', 'casco', 'armadura', 'guantes', 'botas', 'reliquia'];
 
     // Ids de todo lo que lleva puesto, con las pociones: no ocupa lugar ni se puede vender, cambiar o tirar en grupo
     public function idsEquipados(): array
@@ -278,11 +278,17 @@ protected $casts = [
         ] : null;
     }
 
-    // Lo que suman sus partes (con la forja), el bonus del set completo, su joya y su botín
+    // Lo que suma de más por llevar piezas del mismo equipamiento (App\Support\Equipamiento)
+    public function bonusEquipamiento(): int
+    {
+        return array_sum(array_column(\App\Support\Equipamiento::puestos($this), 'poder'));
+    }
+
+    // Lo que suman sus partes (con la forja), el bonus del set completo, su joya, su botín y el bonus del equipamiento
     public function poderEquipado(): int
     {
         return collect(self::LUGARES_EQUIPO)
-            ->sum(fn ($parte) => $this->$parte ? \App\Support\PoderBatalla::total($this->$parte->stats) : 0) + ($this->bonusSet()['poder'] ?? 0);
+            ->sum(fn ($parte) => $this->$parte ? \App\Support\PoderBatalla::total($this->$parte->stats) : 0) + ($this->bonusSet()['poder'] ?? 0) + $this->bonusEquipamiento();
     }
 
     // Su poder (el propio más lo equipado) repartido en los 6 atributos que usa la pelea, según el tipo de daño del set con el que pelea
@@ -469,6 +475,16 @@ public function buffs()
     public function armadura()
     {
         return $this->belongsTo(Objeto::class, 'armadura_id');
+    }
+
+    public function guantes()
+    {
+        return $this->belongsTo(Objeto::class, 'guantes_id');
+    }
+
+    public function botas()
+    {
+        return $this->belongsTo(Objeto::class, 'botas_id');
     }
 
     public function reliquia()

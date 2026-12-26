@@ -17,6 +17,7 @@ class Objeto extends Model
         'tipo',
         'nivel',
         'rareza',
+        'equipamiento',
         'stats',
         'imagen',
         'origen_post_id',
@@ -70,7 +71,7 @@ class Objeto extends Model
 
         return match ($this->attributes['tipo'] ?? null) {
             'equipo', 'entrenamiento', 'accesorio' => ['poder' => (int) ($this->attributes['nivel'] ?? 1) + (int) ($this->attributes['forja'] ?? 0)],
-            'joya', 'arma', 'casco', 'armadura', 'reliquia' => ['poder' => \App\Support\PoderBatalla::total($stats) + (int) ($this->attributes['forja'] ?? 0)],
+            'joya', 'arma', 'casco', 'armadura', 'guantes', 'botas', 'reliquia' => ['poder' => \App\Support\PoderBatalla::total($stats) + (int) ($this->attributes['forja'] ?? 0)],
             default => $stats,
         };
     }

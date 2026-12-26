@@ -65,12 +65,20 @@
           @foreach ([['equipo' => 'Equipo', 'entrenamiento' => 'Entrenamiento', 'accesorio' => 'Accesorio'], null, ['joya' => 'Joya']] as $columna)
           @if ($columna === null)
           <div class="equipo-escena">
+            {{-- Mostrar u ocultar el equipamiento puesto (para todos). Solo si lleva algo que se vea en este personaje --}}
+            @if (\App\Support\Equipamiento::visual($personaje, $gifPersonaje, true))
+            @php $textoOjo = $personaje->ocultar_equipamiento ? 'Mostrar el equipamiento' : 'Ocultar el equipamiento'; @endphp
+            <button type="button" wire:click="alternarEquipamientoVisible" wire:loading.attr="disabled" wire:target="alternarEquipamientoVisible" title="{{ $textoOjo }}" aria-label="{{ $textoOjo }}"
+                    class="metal-boton absolute top-2 right-2 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-b {{ $personaje->ocultar_equipamiento ? 'from-gray-600 to-gray-800 text-gray-300' : 'from-sky-500 to-sky-800 text-white' }}">
+              <i class="fa-solid {{ $personaje->ocultar_equipamiento ? 'fa-eye-slash' : 'fa-eye' }}"></i>
+            </button>
+            @endif
             @if ($personaje->ciudadActual?->gif)
             <img src="{{ asset('storage/posts/' . $personaje->ciudadActual->gif) }}" alt="" class="absolute inset-0 h-full w-full object-cover object-bottom">
             @endif
             @if ($gifPersonaje)
-            <x-con-aura :aura="$personaje->dibujoAura()" :gif="$gifPersonaje"><img src="{{ asset('storage/' . $gifPersonaje) }}" alt="{{ $personaje->nombre }}" style="{{ \App\Models\Post::estiloGif($gifPersonaje) }}"
-                 class="relative z-10 block max-w-none {{ $personaje->orientacion_gif === 'derecha' ? 'scale-x-[-1]' : '' }}"></x-con-aura>
+            <x-con-aura :aura="$personaje->dibujoAura()" :gif="$gifPersonaje"><x-gif-personaje :jugador="$personaje" :gif="$gifPersonaje" :alt="$personaje->nombre"
+                 class="relative z-10 block max-w-none {{ $personaje->orientacion_gif === 'derecha' ? 'scale-x-[-1]' : '' }}" /></x-con-aura>
             @endif
           </div>
           @else
@@ -100,12 +108,20 @@
         <div class="equipo-botin">
           @foreach (\App\Support\Botin::LUGARES as $lugar => $datosLugar)
           @php $puesto = $personaje->$lugar; $rarezaPuesto = \App\Support\Botin::RAREZAS[$puesto?->rareza ?? 'comun']; @endphp
-          <x-casilla-equipada :titulo="$datosLugar['nombre']" :tipo="$lugar" :objeto="$puesto" :abrir="$lugar" vacio="Expediciones, cofres, Mazmorra y jefe">
+          <x-casilla-equipada :titulo="$datosLugar['nombre']" :tipo="$lugar" :objeto="$puesto" :abrir="$lugar" :vacio="in_array($lugar, ['guantes', 'botas'], true) ? 'Solo de equipamientos' : 'Expediciones, cofres, Mazmorra y jefe'">
             <span class="casilla-forja">{{ $rarezaPuesto['nombre'] }} +{{ (int) $puesto?->forja }}</span>
             <span class="casilla-poder">Poder +{{ $puesto ? \App\Support\PoderBatalla::total($puesto->stats) : 0 }}</span>
           </x-casilla-equipada>
           @endforeach
         </div>
+        {{-- Piezas del mismo equipamiento (App\Support\Equipamiento) --}}
+        @foreach (\App\Support\Equipamiento::puestos($personaje) as $equipamiento)
+        @php $proximo = collect(array_keys(\App\Support\Equipamiento::BONUS))->filter(fn ($n) => $n > $equipamiento['piezas'])->min(); @endphp
+        <p class="mt-2 text-center text-xs text-gray-300">Equipamiento <b class="text-red-400">{{ $equipamiento['nombre'] }}</b> {{ $equipamiento['piezas'] }}/6
+          @if ($equipamiento['porcentaje'])· <b class="text-yellow-300">+{{ $equipamiento['porcentaje'] }}%</b> (+{{ $equipamiento['poder'] }} de poder)@endif
+          @if ($proximo)· con {{ $proximo }} piezas pasa a <b class="text-yellow-300">+{{ \App\Support\Equipamiento::BONUS[$proximo] }}%</b>@endif
+        </p>
+        @endforeach
       </div>
 
       {{-- Detalle de la poción tocada --}}
@@ -657,6 +673,11 @@
                 class="boton-metal boton-verde w-full">
           Agregar al inventario
         </button>
+
+        <p class="mt-4 mb-2 border-t border-white/10 pt-3 text-center text-xs text-gray-400">O las 6 piezas de un equipamiento, del nivel que podés usar:</p>
+        @foreach (\App\Support\Equipamiento::TODOS as $clave => $equipamiento)
+        <button wire:click="agregarEquipamientoAdmin('{{ $clave }}')" wire:loading.attr="disabled" class="boton-metal boton-rojo w-full">Equipamiento {{ $equipamiento['nombre'] }}</button>
+        @endforeach
       </div>
     </div>
     @endif
@@ -729,6 +750,9 @@
           <p class="text-amber-200 text-xs">{{ $objetoSeleccionado->descripcion }}</p>
           @else
           <p class="panel-dato mx-auto w-fit">Poder +{{ \App\Support\PoderBatalla::total($statsModal) }}</p>
+          @if ($equipamientoModal = \App\Support\Equipamiento::TODOS[$objetoSeleccionado->equipamiento ?? ''] ?? null)
+          <p class="mt-1 text-center text-xs font-bold text-red-400">Equipamiento {{ $equipamientoModal['nombre'] }}</p>
+          @endif
           @endif
 
           {{-- Requisito para equipar: el nivel (verde si cumple, rojo si no) --}}
