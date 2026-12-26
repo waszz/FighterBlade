@@ -69,7 +69,7 @@
                 <button wire:click="comprarCarga" wire:loading.attr="disabled"
                     class="{{ $boton3d }} px-3 py-1 text-xs bg-gradient-to-b from-purple-500 to-purple-800 flex items-center gap-1">
                     +1 carga
-                    <img src="{{ asset('images/diamante.png') }}" alt="Esmeraldas" class="h-4 w-4">
+                    <img src="{{ asset('images/diamante.png?v=3') }}" alt="Esmeraldas" class="h-4 w-4">
                     <span class="{{ $numDiamante }}">{{ CazaModel::COSTO_CARGA_DIAMANTES }}</span>
                 </button>
             </div>
@@ -183,9 +183,9 @@
                         </p>
                         <p class="mt-1"><x-poder-rival :forja="$presa['forja']" :stats="CazaModel::statsPresa($post, $presa['rareza'], $presa['forja'])" /></p>
                         <p class="text-[11px] text-yellow-300 flex items-center justify-center gap-1">
-                            <img src="{{ asset('images/oro.png') }}" alt="Oro" class="h-3.5 w-3.5"> Oro ×{{ $info['oro'] }}
+                            <img src="{{ asset('images/oro.png?v=3') }}" alt="Oro" class="h-3.5 w-3.5"> Oro ×{{ $info['oro'] }}
                             @if ($info['diamantes'])
-                                · <img src="{{ asset('images/diamante.png') }}" alt="Esmeraldas" class="h-3.5 w-3.5">
+                                · <img src="{{ asset('images/diamante.png?v=3') }}" alt="Esmeraldas" class="h-3.5 w-3.5">
                                 <span class="{{ $numDiamante }}">+{{ $info['diamantes'] }}</span>
                             @endif
                         </p>

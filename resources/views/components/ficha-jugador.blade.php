@@ -120,11 +120,11 @@
     @if ($verDatos)
         <div class="mt-3 grid grid-cols-2 gap-2 text-sm font-bold">
             <div class="metal-caja flex items-center justify-center gap-1.5 py-1 rounded-lg">
-                <img src="{{ asset('images/oro.png') }}" alt="Oro" class="w-4 h-4">
+                <img src="{{ asset('images/oro.png?v=3') }}" alt="Oro" class="w-4 h-4">
                 <span class="text-yellow-300">{{ number_format($jugador->oro ?? 0, 0, ',', '.') }}</span>
             </div>
             <div class="metal-caja flex items-center justify-center gap-1.5 py-1 rounded-lg">
-                <img src="{{ asset('images/diamante.png') }}" alt="Esmeraldas" class="w-4 h-4">
+                <img src="{{ asset('images/diamante.png?v=3') }}" alt="Esmeraldas" class="w-4 h-4">
                 <span class="num-esmeralda">{{ number_format($jugador->diamante ?? 0, 0, ',', '.') }}</span>
             </div>
         </div>

@@ -856,7 +856,7 @@
             <span class="text-white">puntos de experiencia.</span>
           </p>
           <p class="text-lg font-semibold flex items-center justify-center gap-2">
-            <img src="{{ asset('images/oro.png') }}" alt="Oro" class="w-5 h-5">
+            <img src="{{ asset('images/oro.png?v=3') }}" alt="Oro" class="w-5 h-5">
             <span style="color:#ffd700">{{ number_format($recompensas['oro'] ?? 0) }}</span>
             <span class="text-white">monedas de oro.</span>
           </p>
@@ -865,7 +865,7 @@
           @endif
           @if(!empty($recompensas['diamante']))
           <p class="text-xl font-semibold flex items-center justify-center gap-2">
-            <img src="{{ asset('images/diamante.png') }}" alt="Esmeraldas" class="w-6 h-6">
+            <img src="{{ asset('images/diamante.png?v=3') }}" alt="Esmeraldas" class="w-6 h-6">
             <span class="num-esmeralda">{{ number_format($recompensas['diamante'] ?? 0) }}</span>
             <span class="text-white">esmeraldas.</span>
           </p>

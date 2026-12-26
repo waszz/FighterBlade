@@ -42,7 +42,7 @@
                     <button type="button"
                             class="{{ $boton3d }} shrink-0 flex items-center justify-center gap-1.5 px-3 py-2 text-sm text-black bg-gradient-to-b from-yellow-300 to-yellow-600">
                         ⚡ +{{ M::ENERGIA_COMPRA }} ·
-                        <img src="{{ asset('images/diamante.png') }}" alt="Esmeraldas" class="h-4 w-4"><span class="num-esmeralda">{{ number_format(M::PRECIO_COMPRA, 0, ',', '.') }}</span>
+                        <img src="{{ asset('images/diamante.png?v=3') }}" alt="Esmeraldas" class="h-4 w-4"><span class="num-esmeralda">{{ number_format(M::PRECIO_COMPRA, 0, ',', '.') }}</span>
                     </button>
                 </x-confirmar>
             @else

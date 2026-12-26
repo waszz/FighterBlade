@@ -31,7 +31,7 @@
                 @else
                     <button type="button" wire:click="comprarAlComerciante({{ $i }})" wire:loading.attr="disabled"
                             class="metal-boton mt-auto w-full py-1 rounded-lg text-xs font-bold text-white bg-gradient-to-b from-green-500 to-green-800 flex items-center justify-center gap-1 disabled:opacity-50">
-                        Comprar · <img src="{{ asset('images/oro.png') }}" alt="Oro" class="h-3.5 w-3.5"><span class="text-yellow-200">{{ number_format($parte['precio'], 0, ',', '.') }}</span>
+                        Comprar · <img src="{{ asset('images/oro.png?v=3') }}" alt="Oro" class="h-3.5 w-3.5"><span class="text-yellow-200">{{ number_format($parte['precio'], 0, ',', '.') }}</span>
                     </button>
                 @endif
             </div>

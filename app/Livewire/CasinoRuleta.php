@@ -27,7 +27,7 @@ class CasinoRuleta extends Component
         'pocion_oro' => ['nombre' => 'Poción de Oro',             'peso' => 12, 'casillas' => 2, 'imagen' => 'images/pocion-oro.png',       'color' => '#b45309'],
         'gemas'      => ['nombre' => '2 gemas de Herrería',       'peso' => 8,  'casillas' => 1, 'imagen' => 'images/iconos/gema-equipo.png', 'color' => '#0369a1'],
         'esmeraldas' => ['nombre' => '3 Pociones de Esmeraldas',  'peso' => 1,  'casillas' => 1, 'imagen' => 'images/pocion-diamantes.png', 'color' => '#047857'],
-        'oro_x20'    => ['nombre' => 'x20 de oro',                'peso' => 2,  'casillas' => 1, 'imagen' => 'images/oro.png',              'color' => '#ca8a04'],
+        'oro_x20'    => ['nombre' => 'x20 de oro',                'peso' => 2,  'casillas' => 1, 'imagen' => 'images/oro.png?v=3',              'color' => '#ca8a04'],
     ];
 
     public function mount($personaje)
@@ -96,7 +96,7 @@ class CasinoRuleta extends Component
                     $ganado = self::COSTO * self::MULTIPLICADOR_ORO;
                     $personaje->oro += $ganado;
                     $texto = '¡x' . self::MULTIPLICADOR_ORO . '! Ganaste ' . number_format($ganado, 0, ',', '.') . ' de oro';
-                    $imagen = 'images/oro.png';
+                    $imagen = 'images/oro.png?v=3';
                     break;
             }
             $personaje->save();

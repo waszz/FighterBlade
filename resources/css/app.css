@@ -7,11 +7,7 @@
    iconos-pintados = los dibujos pintados (resources/iconos/instalar.py); iconos.woff = los de pixel, solo para navegadores viejos que no entienden la otra */
 @font-face {
     font-family: IconosJuego; src: url('../fonts/iconos-pintados.woff') format('woff') tech(color-sbix), url('../fonts/iconos.woff') format('woff'); font-weight: 100 900; font-display: block;
-    unicode-range: U+23EB,U+23F1,U+23F3,U+2620,U+2694,U+26A0,U+26A1,U+2705,U+2708,U+2714,U+2728,U+2744,U+274C,U+2764,U+2795,U+2B50,U+FE0F,U+1F30D,U+1F381,U+1F392,U+1F3AF,U+1F3B0,U+1F3BD,U+1F3C6,U+1F3CB,U+1F3E6,U+1F451,U+1F464,U+1F480,U+1F48D,U+1F4A5,U+1F4AB,U+1F4AC,U+1F4DC,U+1F4E6,U+1F4F7,U+1F501,U+1F504,U+1F512,U+1F514,U+1F525,U+1F528,U+1F534,U+1F5FC,U+1F6A9,U+1F6AB,U+1F6D2,U+1F6E1,U+1F7E0,U+1F7E2,U+1F91D,U+1F93A,U+1F947,U+1F9EA,U+1F9EC,U+1F9ED,U+1F9F0,U+1FA78;
-}
-/* La moneda y la esmeralda (🪙 💰 💎 💚) siguen con su dibujo de antes */
-@font-face {
-    font-family: IconosJuego; src: url('../fonts/iconos.woff') format('woff'); font-weight: 100 900; font-display: block; unicode-range: U+1F48E,U+1F49A,U+1F4B0,U+1FA99;
+    unicode-range: U+23EB,U+23F1,U+23F3,U+2620,U+2694,U+26A0,U+26A1,U+2705,U+2708,U+2714,U+2728,U+2744,U+274C,U+2764,U+2795,U+2B50,U+FE0F,U+1F30D,U+1F381,U+1F392,U+1F3AF,U+1F3B0,U+1F3BD,U+1F3C6,U+1F3CB,U+1F3E6,U+1F451,U+1F464,U+1F480,U+1F48D,U+1F48E,U+1F49A,U+1F4A5,U+1F4AB,U+1F4AC,U+1F4B0,U+1F4DC,U+1F4E6,U+1F4F7,U+1F501,U+1F504,U+1F512,U+1F514,U+1F525,U+1F528,U+1F534,U+1F5FC,U+1F6A9,U+1F6AB,U+1F6D2,U+1F6E1,U+1F7E0,U+1F7E2,U+1F91D,U+1F93A,U+1F947,U+1F9EA,U+1F9EC,U+1F9ED,U+1F9F0,U+1FA78,U+1FA99;
 }
 
 
@@ -359,7 +355,6 @@
 /* Íconos de pixel (x-icono-seccion) y los botones de la ciudad que los llevan */
 /* Íconos del juego (public/images/iconos y casino): dibujos pintados, se achican suaves */
 .icono-pixel { filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .7)); }
-.icono-pixel[src*="/diamante.png"] { image-rendering: pixelated; } /* la esmeralda es de pixel */
 .boton-nav {
     display: flex; flex-direction: column; align-items: center; min-width: 4.25rem; padding: 3px 6px 4px; border-radius: 8px;
     font-size: 10px; line-height: 1.3; font-weight: 800; text-transform: uppercase; background: linear-gradient(#475569, #1e293b 45%, #0b1019) padding-box;

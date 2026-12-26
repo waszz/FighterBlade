@@ -278,11 +278,11 @@
     {{-- Saldos --}}
     <div class="grid grid-cols-2 gap-2 mb-3 text-sm">
         <div class="flex items-center justify-center gap-1.5 py-1 rounded-lg metal-caja">
-            <img src="{{ asset('images/oro.png') }}" class="h-4" />
+            <img src="{{ asset('images/oro.png?v=3') }}" class="h-4" />
             <span class="text-yellow-400 font-bold" x-text="formatear(saldo.oro)"></span>
         </div>
         <div class="flex items-center justify-center gap-1.5 py-1 rounded-lg metal-caja">
-            <img src="{{ asset('images/diamante.png') }}" class="h-4" />
+            <img src="{{ asset('images/diamante.png?v=3') }}" class="h-4" />
             <span class="font-bold bg-gradient-to-r from-[#6ee7b7] via-[#34d399] to-[#10b981] bg-clip-text text-transparent [filter:drop-shadow(1px_1px_0_#000)]" x-text="formatear(saldo.diamante)"></span>
         </div>
     </div>
@@ -335,7 +335,7 @@
                     title="Comprar 1 vida {{ $tipo === 'normal' ? 'Normal' : $vidasTipos[$tipo]['nombre'] }} por {{ $costoTipo }} esmeraldas"
                     class="metal-boton flex items-center gap-0.5 h-5 pl-1 pr-1.5 rounded-full border-gray-400 bg-gradient-to-b from-gray-600 to-gray-900 disabled:opacity-50">
                     <span class="font-extrabold text-white">+</span>
-                    <img src="{{ asset('images/diamante.png') }}" alt="" class="h-3 w-3">
+                    <img src="{{ asset('images/diamante.png?v=3') }}" alt="" class="h-3 w-3">
                     <span class="font-bold bg-gradient-to-r from-[#6ee7b7] via-[#34d399] to-[#10b981] bg-clip-text text-transparent [filter:drop-shadow(1px_1px_0_#000)]">{{ $costoTipo }}</span>
                 </button>
             </div>
@@ -373,8 +373,8 @@
             }"
             >
             <span x-text="mensaje.replace(/\s*\{(oro|diamante)\}!?/g, '')"></span>
-            <img x-show="mensaje.includes('{oro}')" src="{{ asset('images/oro.png') }}" alt="Oro" class="ml-1 h-5 w-5 [filter:drop-shadow(1px_1px_0_#000)]">
-            <img x-show="mensaje.includes('{diamante}')" src="{{ asset('images/diamante.png') }}" alt="Esmeraldas" class="ml-1 h-5 w-5 [filter:drop-shadow(1px_1px_0_#000)]">
+            <img x-show="mensaje.includes('{oro}')" src="{{ asset('images/oro.png?v=3') }}" alt="Oro" class="ml-1 h-5 w-5 [filter:drop-shadow(1px_1px_0_#000)]">
+            <img x-show="mensaje.includes('{diamante}')" src="{{ asset('images/diamante.png?v=3') }}" alt="Esmeraldas" class="ml-1 h-5 w-5 [filter:drop-shadow(1px_1px_0_#000)]">
             <span x-show="/\{(oro|diamante)\}!/.test(mensaje)">!</span>
         </div>
 

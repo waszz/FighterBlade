@@ -13,7 +13,7 @@
     @endphp
     <div class="metal-panel p-3 rounded-xl border-emerald-500 text-center text-sm space-y-1">
         <h2 class="text-lg font-bold text-emerald-300 flex items-center justify-center gap-2">
-            <img src="{{ asset('images/diamante.png') }}" alt="" class="h-5 w-5"> Recarga diaria de esmeraldas
+            <img src="{{ asset('images/diamante.png?v=3') }}" alt="" class="h-5 w-5"> Recarga diaria de esmeraldas
         </h2>
         <p class="text-gray-300">Cada 24 horas, si tenés menos de {{ \App\Models\Personaje::ESMERALDAS_DIARIAS }}, al entrar al juego se te completan hasta {{ \App\Models\Personaje::ESMERALDAS_DIARIAS }}.</p>
         @if ($segundosRecarga > 0)
@@ -38,10 +38,10 @@
             @foreach ($costos as $cantidad => $costo)
             <div class="metal-caja p-3 rounded-lg border-yellow-600">
                 <p class="text-yellow-300 text-lg font-bold flex justify-center items-center gap-2">
-                    <img src="{{ asset('images/oro.png') }}" alt="Oro" class="h-5 w-5">
+                    <img src="{{ asset('images/oro.png?v=3') }}" alt="Oro" class="h-5 w-5">
                     {{ number_format($cantidad, 0, ',', '.') }} Oro
                 </p>
-                <p class="text-white text-sm">Costo: <img src="{{ asset('images/diamante.png') }}" alt="Esmeraldas" class="inline-block h-4 w-4 align-[-0.2em]"> <span class="font-bold bg-gradient-to-r from-[#6ee7b7] via-[#34d399] to-[#10b981] bg-clip-text text-transparent [filter:drop-shadow(1px_1px_0_#000)]">{{ number_format($costo, 0, ',', '.')
+                <p class="text-white text-sm">Costo: <img src="{{ asset('images/diamante.png?v=3') }}" alt="Esmeraldas" class="inline-block h-4 w-4 align-[-0.2em]"> <span class="font-bold bg-gradient-to-r from-[#6ee7b7] via-[#34d399] to-[#10b981] bg-clip-text text-transparent [filter:drop-shadow(1px_1px_0_#000)]">{{ number_format($costo, 0, ',', '.')
                         }}</span></p>
                 <button wire:click="comprarOro({{ $cantidad }})"
                     class="metal-boton mt-2 px-3 py-1 bg-gradient-to-b from-green-500 to-green-800 text-white font-bold rounded disabled:opacity-50">Comprar</button>
@@ -68,7 +68,7 @@
                     <button wire:click="comprarGemas('{{ $tipoGema }}', {{ $cantidadGemas }})" wire:loading.attr="disabled" @disabled($personaje->diamante < $costoGemas)
                         class="metal-boton w-full flex items-center justify-between px-3 py-1.5 rounded text-sm font-bold text-white bg-gradient-to-b from-green-500 to-green-800 disabled:opacity-50">
                         <span>×{{ $cantidadGemas }}</span>
-                        <span class="flex items-center gap-1"><img src="{{ asset('images/diamante.png') }}" alt="Esmeraldas" class="h-4 w-4">{{ number_format($costoGemas, 0, ',', '.') }}</span>
+                        <span class="flex items-center gap-1"><img src="{{ asset('images/diamante.png?v=3') }}" alt="Esmeraldas" class="h-4 w-4">{{ number_format($costoGemas, 0, ',', '.') }}</span>
                     </button>
                     @endforeach
                 </div>
@@ -173,7 +173,7 @@
                         </button>
                     @endif
                 @else
-                    <div class="font-bold text-sm"><img src="{{ asset('images/diamante.png') }}" alt="Esmeraldas" class="inline-block h-4 w-4 align-[-0.2em]"> <span class="font-bold bg-gradient-to-r from-[#6ee7b7] via-[#34d399] to-[#10b981] bg-clip-text text-transparent [filter:drop-shadow(1px_1px_0_#000)]">{{ number_format($cos['precio'], 0, ',', '.') }}</span></div>
+                    <div class="font-bold text-sm"><img src="{{ asset('images/diamante.png?v=3') }}" alt="Esmeraldas" class="inline-block h-4 w-4 align-[-0.2em]"> <span class="font-bold bg-gradient-to-r from-[#6ee7b7] via-[#34d399] to-[#10b981] bg-clip-text text-transparent [filter:drop-shadow(1px_1px_0_#000)]">{{ number_format($cos['precio'], 0, ',', '.') }}</span></div>
                     <button wire:click="comprarCosmetico('{{ $claveCos }}')" wire:loading.attr="disabled"
                         class="metal-boton w-full px-3 py-1 rounded text-white text-sm font-bold bg-gradient-to-b from-green-500 to-green-800 disabled:opacity-50">
                         Comprar
@@ -206,7 +206,7 @@
                     <p class="text-xs text-pink-400 mb-1">Usos: {{ $usosRestantes }}/{{ $usosTotales }}</p>
                     <p class="text-xs text-gray-300 italic mb-2">{{ $pocion->descripcion }}</p>
 
-                    <div class="font-bold text-sm mb-2"><img src="{{ asset('images/diamante.png') }}" alt="Esmeraldas" class="inline-block h-4 w-4 align-[-0.2em]"> <span class="font-bold bg-gradient-to-r from-[#6ee7b7] via-[#34d399] to-[#10b981] bg-clip-text text-transparent [filter:drop-shadow(1px_1px_0_#000)]">{{ number_format($pocion->precio) }}</span></div>
+                    <div class="font-bold text-sm mb-2"><img src="{{ asset('images/diamante.png?v=3') }}" alt="Esmeraldas" class="inline-block h-4 w-4 align-[-0.2em]"> <span class="font-bold bg-gradient-to-r from-[#6ee7b7] via-[#34d399] to-[#10b981] bg-clip-text text-transparent [filter:drop-shadow(1px_1px_0_#000)]">{{ number_format($pocion->precio) }}</span></div>
 
                     <button wire:click="comprarSuperPocion({{ $pocion->id }})"
                         class="metal-boton mt-1 px-3 py-1 bg-gradient-to-b from-green-500 to-green-800 text-white font-bold rounded w-full text-sm disabled:opacity-50">
@@ -270,7 +270,7 @@
         $tiposBuff = [
             'xp'   => ['nombre' => 'Experiencia', 'icono' => 'fa-brain', 'imagen' => 'images/buff-exp.png', 'ajuste' => 'translate-y-1', 'color' => 'text-green-400',  'borde' => 'border-green-400 shadow-[0_0_10px_rgba(74,222,128,0.6)]'],
             'drop' => ['nombre' => 'Drops',       'icono' => 'fa-dice', 'imagen' => 'images/buff-drop.png', 'color' => 'text-orange-500', 'borde' => 'border-orange-400 shadow-[0_0_10px_rgba(251,146,60,0.6)]'],
-            'oro'  => ['nombre' => 'Oro',         'icono' => 'fa-coins', 'imagen' => 'images/oro.png', 'color' => 'text-yellow-400', 'borde' => 'border-yellow-400 shadow-[0_0_10px_rgba(250,204,21,0.6)]'],
+            'oro'  => ['nombre' => 'Oro',         'icono' => 'fa-coins', 'imagen' => 'images/oro.png?v=3', 'color' => 'text-yellow-400', 'borde' => 'border-yellow-400 shadow-[0_0_10px_rgba(250,204,21,0.6)]'],
         ];
     @endphp
     <div class="mt-6 grid gap-6 md:grid-cols-2 max-w-4xl mx-auto">
@@ -296,7 +296,7 @@
                         <i class="fa-solid {{ $info['icono'] }} text-3xl {{ $info['color'] }} [filter:drop-shadow(1px_2px_0_#000)]"></i>
                     @endif
                     <span class="text-xs font-bold {{ $info['color'] }} [text-shadow:1px_1px_0_#000]">{{ $info['nombre'] }}</span>
-                    <span class="text-[9px] text-gray-400"><img src="{{ asset('images/diamante.png') }}" alt="Esmeraldas" class="inline-block h-2.5 w-2.5 align-[-0.1em]"><span class="font-bold bg-gradient-to-r from-[#6ee7b7] via-[#34d399] to-[#10b981] bg-clip-text text-transparent [filter:drop-shadow(1px_1px_0_#000)]">{{ \App\Livewire\Extra::COSTO_BUFF_POR_5[$tipo] }}</span> / 5%</span>
+                    <span class="text-[9px] text-gray-400"><img src="{{ asset('images/diamante.png?v=3') }}" alt="Esmeraldas" class="inline-block h-2.5 w-2.5 align-[-0.1em]"><span class="font-bold bg-gradient-to-r from-[#6ee7b7] via-[#34d399] to-[#10b981] bg-clip-text text-transparent [filter:drop-shadow(1px_1px_0_#000)]">{{ \App\Livewire\Extra::COSTO_BUFF_POR_5[$tipo] }}</span> / 5%</span>
                 </button>
             @endforeach
         </div>
@@ -321,7 +321,7 @@
                 class="metal-boton flex items-center gap-2 pl-3 pr-1 py-1 rounded-full border-gray-400 bg-gradient-to-b from-gray-600 to-gray-900 disabled:opacity-50">
                 <span class="text-xl">🛒</span>
                 <span class="flex items-center gap-1 pl-1 pr-2.5 py-0.5 rounded-full bg-black/60 border border-gray-500">
-                    <img src="{{ asset('images/diamante.png') }}" alt="" class="h-4 w-4">
+                    <img src="{{ asset('images/diamante.png?v=3') }}" alt="" class="h-4 w-4">
                     <span class="text-sm font-bold bg-gradient-to-r from-[#6ee7b7] via-[#34d399] to-[#10b981] bg-clip-text text-transparent [filter:drop-shadow(1px_1px_0_#000)]">{{ number_format($costoBuff, 0, ',', '.') }}</span>
                 </span>
             </button>
@@ -358,7 +358,7 @@
                         :class="dias === {{ $dias }} ? 'border-blue-400 shadow-[0_0_10px_rgba(96,165,250,0.6)] bg-black/40' : 'border-transparent'">
                         <span class="text-3xl font-extrabold leading-none text-blue-300 [text-shadow:1px_2px_0_#000]">{{ $dias }}</span>
                         <span class="text-xs font-bold text-blue-300 [text-shadow:1px_1px_0_#000]">días</span>
-                        <span class="text-[9px] text-gray-400"><img src="{{ asset('images/diamante.png') }}" alt="Esmeraldas" class="inline-block h-2.5 w-2.5 align-[-0.1em]"><span class="font-bold bg-gradient-to-r from-[#6ee7b7] via-[#34d399] to-[#10b981] bg-clip-text text-transparent [filter:drop-shadow(1px_1px_0_#000)]">{{ $costo }}</span></span>
+                        <span class="text-[9px] text-gray-400"><img src="{{ asset('images/diamante.png?v=3') }}" alt="Esmeraldas" class="inline-block h-2.5 w-2.5 align-[-0.1em]"><span class="font-bold bg-gradient-to-r from-[#6ee7b7] via-[#34d399] to-[#10b981] bg-clip-text text-transparent [filter:drop-shadow(1px_1px_0_#000)]">{{ $costo }}</span></span>
                     </button>
                 @endforeach
             </div>
@@ -374,7 +374,7 @@
                     class="metal-boton flex items-center gap-2 pl-3 pr-1 py-1 rounded-full border-gray-400 bg-gradient-to-b from-gray-600 to-gray-900 disabled:opacity-50">
                     <span class="text-xl">🛒</span>
                     <span class="flex items-center gap-1 pl-1 pr-2.5 py-0.5 rounded-full bg-black/60 border border-gray-500">
-                        <img src="{{ asset('images/diamante.png') }}" alt="" class="h-4 w-4">
+                        <img src="{{ asset('images/diamante.png?v=3') }}" alt="" class="h-4 w-4">
                         <span class="text-sm font-bold bg-gradient-to-r from-[#6ee7b7] via-[#34d399] to-[#10b981] bg-clip-text text-transparent [filter:drop-shadow(1px_1px_0_#000)]" x-text="costos[dias]"></span>
                     </span>
                 </button>

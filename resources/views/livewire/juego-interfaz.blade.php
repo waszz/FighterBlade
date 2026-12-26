@@ -111,11 +111,11 @@
             {{-- Oro y Diamante --}}
             <div class="w-full grid grid-cols-2 gap-1 font-mono text-sm select-none">
                 <div wire:click="abrirModalGuardarOro" class="metal-etiqueta flex items-center justify-center gap-1.5 px-1 py-1 rounded-md bg-[#07090d] cursor-pointer hover:brightness-125">
-                    <img src="{{ asset('images/oro.png') }}" class="h-3.5" />
+                    <img src="{{ asset('images/oro.png?v=3') }}" class="h-3.5" />
                     <span class="text-yellow-400 font-semibold truncate">{{ number_format($personaje->oro, 0, ',', '.') }}</span>
                 </div>
                 <div class="metal-etiqueta flex items-center justify-center gap-1.5 px-1 py-1 rounded-md bg-[#07090d]">
-                    <img src="{{ asset('images/diamante.png') }}" class="h-4" />
+                    <img src="{{ asset('images/diamante.png?v=3') }}" class="h-4" />
                     <span class="font-bold truncate bg-gradient-to-r from-[#6ee7b7] via-[#34d399] to-[#10b981] bg-clip-text text-transparent [filter:drop-shadow(1px_1px_0_#000)]">{{ number_format($personaje->diamante, 0, ',', '.') }}</span>
                 </div>
             </div>
@@ -214,7 +214,7 @@
                             @disabled($personaje->oro < $costoRecuperacion)
                             class="metal-boton mt-1 w-full flex items-center justify-center gap-1 py-1 rounded text-xs font-bold text-black bg-gradient-to-b from-yellow-300 to-yellow-600 disabled:opacity-50">
                         Recuperar ya ·
-                        <img src="{{ asset('images/oro.png') }}" alt="" class="h-3.5 w-3.5">
+                        <img src="{{ asset('images/oro.png?v=3') }}" alt="" class="h-3.5 w-3.5">
                         {{ number_format($costoRecuperacion, 0, ',', '.') }}
                     </button>
                 </div>
@@ -311,8 +311,8 @@
                 <div class="flex-1 min-w-0 text-center font-mono leading-tight">
                     <p class="truncate text-sm font-bold"><span class="{{ $personaje->claseNombre() }}">{{ $personaje->nombre }}</span> <span class="{{ $personaje->claseNivel() ?: 'text-sky-300' }}">Nv. {{ $personaje->nivel ?? 1 }}</span></p>
                     <p class="flex items-center justify-center gap-3 text-xs font-bold">
-                        <span class="flex items-center gap-1 text-yellow-400"><img src="{{ asset('images/oro.png') }}" alt="Oro" class="h-3.5">{{ number_format($personaje->oro, 0, ',', '.') }}</span>
-                        <span class="flex items-center gap-1"><img src="{{ asset('images/diamante.png') }}" alt="Esmeraldas" class="h-3.5"><span class="num-esmeralda">{{ number_format($personaje->diamante, 0, ',', '.') }}</span></span>
+                        <span class="flex items-center gap-1 text-yellow-400"><img src="{{ asset('images/oro.png?v=3') }}" alt="Oro" class="h-3.5">{{ number_format($personaje->oro, 0, ',', '.') }}</span>
+                        <span class="flex items-center gap-1"><img src="{{ asset('images/diamante.png?v=3') }}" alt="Esmeraldas" class="h-3.5"><span class="num-esmeralda">{{ number_format($personaje->diamante, 0, ',', '.') }}</span></span>
                     </p>
                 </div>
                 {{-- Notificaciones del juego y transacciones --}}
@@ -452,7 +452,7 @@
                 class="metal-boton absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-md text-white font-bold bg-gradient-to-b from-red-500 to-red-800">&times;</button>
 
             <h2 class="flex items-center justify-center gap-2 text-xl font-bold text-yellow-300 [text-shadow:0_2px_0_#000]">
-                <img src="{{ asset('images/oro.png') }}" alt="" class="h-5 w-5"> Banco de Oro
+                <img src="{{ asset('images/oro.png?v=3') }}" alt="" class="h-5 w-5"> Banco de Oro
             </h2>
 
             {{-- Oro encima y guardado --}}
@@ -461,7 +461,7 @@
                     <div class="metal-caja py-1.5 rounded-lg">
                         <p class="text-[10px] uppercase tracking-wide text-gray-400">{{ $etiquetaOro }}</p>
                         <p class="flex items-center justify-center gap-1 text-yellow-300">
-                            <img src="{{ asset('images/oro.png') }}" alt="" class="h-4 w-4">{{ number_format($cantidadOro ?? 0, 0, ',', '.') }}
+                            <img src="{{ asset('images/oro.png?v=3') }}" alt="" class="h-4 w-4">{{ number_format($cantidadOro ?? 0, 0, ',', '.') }}
                         </p>
                     </div>
                 @endforeach

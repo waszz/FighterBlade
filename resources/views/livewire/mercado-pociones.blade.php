@@ -52,11 +52,11 @@
 
           <div class="flex items-center justify-center gap-1 mb-2 font-semibold text-sm">
               @if($moneda === 'diamante')
-                  <span class="text-lg text-center"><img src="{{ asset('images/diamante.png') }}" alt="Esmeraldas" class="inline-block h-4 w-4 align-[-0.2em]"></span>
+                  <span class="text-lg text-center"><img src="{{ asset('images/diamante.png?v=3') }}" alt="Esmeraldas" class="inline-block h-4 w-4 align-[-0.2em]"></span>
                   <span class="num-esmeralda text-center">{{ number_format($pocion->precio) }}</span>
               @else
                   <span class="text-xs text-yellow-400 mb-2 mt-2 flex items-center gap-1 justify-center">
-                      <img src="{{ asset('images/oro.png') }}" alt="Oro" class="w-4 h-4 inline-block" />
+                      <img src="{{ asset('images/oro.png?v=3') }}" alt="Oro" class="w-4 h-4 inline-block" />
                   </span>
                   <span class="text-yellow-400">{{ number_format($pocion->precio) }}</span>
               @endif

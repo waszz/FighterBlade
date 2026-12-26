@@ -27,8 +27,8 @@ class Casino extends Component
         // Los dos salen con la misma chance que las pociones de drop (mismo pesoTriple)
         'cofre'    => ['imagen' => 'images/torre/cofre1.png', 'peso' => 5, 'pesoTriple' => 5, 'pago' => 0],
         'anillo'   => ['imagen' => 'images/torre/joya3.png', 'peso' => 5, 'pesoTriple' => 5, 'pago' => 0],
-        'oro'      => ['imagen' => 'images/oro.png', 'peso' => 18, 'pago' => 30],
-        'diamante' => ['imagen' => 'images/diamante.png', 'peso' => 9,  'pago' => 80],
+        'oro'      => ['imagen' => 'images/oro.png?v=3', 'peso' => 18, 'pago' => 30],
+        'diamante' => ['imagen' => 'images/diamante.png?v=3', 'peso' => 9,  'pago' => 80],
         // 3 regalos = set aleatorio (no paga oro/diamantes). pesoTriple 7: el triple sale un poco menos que con su peso (8)
         'set'      => ['imagen' => 'images/casino/set.png', 'peso' => 8, 'pesoTriple' => 7, 'pago' => 0],
         // 3 rayos = buff aleatorio de exp, oro o drop (no paga oro/diamantes)
@@ -704,7 +704,7 @@ class Casino extends Component
         return [
             ['nombre' => 'Algún premio', 'imagen' => 'images/casino/premio.png',  'valor' => ($triplesDinero + array_sum($esp) + $par) * 100],
             ['nombre' => 'Par (x2)', 'imagen' => 'images/casino/par.png', 'valor' => $par * 100],
-            ['nombre' => '3 iguales', 'imagen' => 'images/oro.png', 'valor' => $triplesDinero * 100],
+            ['nombre' => '3 iguales', 'imagen' => 'images/oro.png?v=3', 'valor' => $triplesDinero * 100],
             ['nombre' => 'Buff', 'clave' => 'buff',             'valor' => $esp['buff'] * 100],
             ['nombre' => 'Exped. rápida', 'clave' => 'rapida', 'valor' => $esp['rapida'] * 100],
             ['nombre' => 'Set', 'clave' => 'set',               'valor' => $esp['set'] * 100],

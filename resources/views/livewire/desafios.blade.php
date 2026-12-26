@@ -144,8 +144,8 @@
 
                             {{-- Oro y esmeraldas --}}
                             <div class="mt-1 grid grid-cols-2 gap-1 font-mono text-xs font-bold">
-                                <span class="flex items-center justify-center gap-1 py-0.5 rounded bg-black/50 text-yellow-400"><img src="{{ asset('images/oro.png') }}" alt="" class="h-3.5">{{ number_format($lado['oferta']['oro'] ?? 0, 0, ',', '.') }}</span>
-                                <span class="flex items-center justify-center gap-1 py-0.5 rounded bg-black/50 text-emerald-300"><img src="{{ asset('images/diamante.png') }}" alt="" class="h-3.5"><span class="num-esmeralda">{{ number_format($lado['oferta']['diamante'] ?? 0, 0, ',', '.') }}</span></span>
+                                <span class="flex items-center justify-center gap-1 py-0.5 rounded bg-black/50 text-yellow-400"><img src="{{ asset('images/oro.png?v=3') }}" alt="" class="h-3.5">{{ number_format($lado['oferta']['oro'] ?? 0, 0, ',', '.') }}</span>
+                                <span class="flex items-center justify-center gap-1 py-0.5 rounded bg-black/50 text-emerald-300"><img src="{{ asset('images/diamante.png?v=3') }}" alt="" class="h-3.5"><span class="num-esmeralda">{{ number_format($lado['oferta']['diamante'] ?? 0, 0, ',', '.') }}</span></span>
                             </div>
 
                             <p class="mt-1 text-center text-[11px] font-bold {{ $lado['listo'] ? 'text-emerald-300' : 'text-gray-400' }}">
@@ -159,12 +159,12 @@
                 <div class="mt-3 p-2 {{ $caja3d }}">
                     <div class="flex flex-wrap items-center justify-center gap-2 text-sm">
                         <label class="flex items-center gap-1">
-                            <img src="{{ asset('images/oro.png') }}" alt="Oro" class="h-4">
+                            <img src="{{ asset('images/oro.png?v=3') }}" alt="Oro" class="h-4">
                             <input type="number" min="0" max="{{ $di['yo']->oro }}" wire:model="oroOferta"
                                    class="w-28 px-2 py-1 rounded border border-black bg-black/50 text-white text-sm">
                         </label>
                         <label class="flex items-center gap-1">
-                            <img src="{{ asset('images/diamante.png') }}" alt="Esmeraldas" class="h-4">
+                            <img src="{{ asset('images/diamante.png?v=3') }}" alt="Esmeraldas" class="h-4">
                             <input type="number" min="0" max="{{ $di['yo']->diamante }}" wire:model="diamanteOferta"
                                    class="w-24 px-2 py-1 rounded border border-black bg-black/50 text-white text-sm">
                         </label>

@@ -65,7 +65,7 @@
 
         {{-- Centro --}}
         <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-14 h-14 rounded-full border-4 border-yellow-500 bg-gradient-to-b from-red-600 to-red-900 shadow-[0_3px_0_#000] flex items-center justify-center">
-            <img src="{{ asset('images/oro.png') }}" alt="" class="icono-pixel w-8 h-8">
+            <img src="{{ asset('images/oro.png?v=3') }}" alt="" class="icono-pixel w-8 h-8">
         </div>
     </div>
 
@@ -84,7 +84,7 @@
     {{-- Girar --}}
     <button type="button" @click="girar()" :disabled="girando"
             class="metal-boton mt-3 w-full py-2.5 rounded-lg border-yellow-200 bg-gradient-to-b from-yellow-300 to-orange-600 text-black text-lg font-extrabold tracking-widest disabled:opacity-60 flex items-center justify-center gap-2">
-        GIRAR · <img src="{{ asset('images/oro.png') }}" alt="Oro" class="h-5 w-5"> {{ number_format($costo, 0, ',', '.') }}
+        GIRAR · <img src="{{ asset('images/oro.png?v=3') }}" alt="Oro" class="h-5 w-5"> {{ number_format($costo, 0, ',', '.') }}
     </button>
 
     {{-- Premios y chances --}}

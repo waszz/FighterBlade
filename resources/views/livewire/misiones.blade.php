@@ -91,7 +91,7 @@
                         </p>
                         <p class="mt-0.5 text-xs flex items-center gap-2">
                             <span class="flex items-center gap-1 text-yellow-300 font-bold">
-                                <img src="{{ asset('images/oro.png') }}" alt="" class="h-3.5 w-3.5">{{ number_format($mision->recompensa_oro * (1 + \App\Support\PoderRival::premio($datosRivales[$mision->id]['forja'] ?? null) / 100), 0, ',', '.') }}
+                                <img src="{{ asset('images/oro.png?v=3') }}" alt="" class="h-3.5 w-3.5">{{ number_format($mision->recompensa_oro * (1 + \App\Support\PoderRival::premio($datosRivales[$mision->id]['forja'] ?? null) / 100), 0, ',', '.') }}
                             </span>
                             <span class="text-gray-400">+ exp</span>
                             @if (isset(\App\Support\RecompensasTorre::misionesConPremio()[$mision->id]) && ! $hecha)

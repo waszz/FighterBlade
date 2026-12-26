@@ -38,7 +38,7 @@
                 <button type="button" @if ($listo) wire:click="reclamarMiniPase" @else disabled @endif wire:loading.attr="disabled" title="{{ $texto }}" aria-label="{{ $texto }}"
                     class="pase-premio {{ $premio['grande'] ? 'pase-premium' : 'pase-normal' }} {{ $listo ? 'pase-listo' : '' }} {{ $cobrado ? 'pase-cobrado' : '' }}">
                     <span class="flex flex-col items-center gap-1 text-[11px] font-bold leading-none">
-                        <span class="flex items-center gap-1 text-yellow-300"><img src="{{ asset('images/oro.png') }}" alt="" class="h-5 w-5">{{ $oro }}</span>
+                        <span class="flex items-center gap-1 text-yellow-300"><img src="{{ asset('images/oro.png?v=3') }}" alt="" class="h-5 w-5">{{ $oro }}</span>
                         <span class="flex items-center gap-1">
                             @foreach ($premio['grande'] ? array_keys(Gemas::TIPOS) : ['equipo'] as $tipo)
                                 <x-gema :tipo="$tipo" title="" class="!w-5 !h-5" />

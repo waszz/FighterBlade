@@ -164,7 +164,7 @@ document.addEventListener('DOMContentLoaded', function () {
         <button wire:click="entrenarPoder" wire:loading.attr="disabled" @disabled($personaje->oro < $costo)
                 class="metal-boton mt-2 w-full flex items-center justify-center gap-1 py-1 rounded text-xs font-bold text-black bg-gradient-to-b from-yellow-300 to-yellow-600 disabled:opacity-50">
             Entrenar +1 ·
-            <img src="{{ asset('images/oro.png') }}" alt="oro" class="h-3.5 w-3.5">
+            <img src="{{ asset('images/oro.png?v=3') }}" alt="oro" class="h-3.5 w-3.5">
             {{ number_format($costo, 0, ',', '.') }}
         </button>
     @endif

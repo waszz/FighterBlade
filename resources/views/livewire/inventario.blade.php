@@ -257,7 +257,7 @@
      <p wire:click="abrirModalGuardarOro"
    class="flex items-center justify-center gap-1 font-semibold text-yellow-400 mb-3 cursor-pointer hover:underline select-none"
    title="Click para guardar tu oro actual en el oro guardado">
-   <img src="{{ asset('images/oro.png') }}" alt="Oro" class="w-5 h-5 inline-block" />
+   <img src="{{ asset('images/oro.png?v=3') }}" alt="Oro" class="w-5 h-5 inline-block" />
    Oro en el Banco:
    <strong>{{ number_format($oroGuardado, 0, ',', '.') }}</strong>
 </p>
@@ -265,8 +265,8 @@
       {{-- Lo que lleva encima: oro, esmeraldas y las gemas de la Herrería --}}
       <div class="max-w-xs mx-auto mb-3 space-y-1">
         <div class="grid grid-cols-2 gap-1 font-mono text-sm">
-          <div class="metal-etiqueta flex items-center justify-center gap-1.5 px-1 py-1 rounded-md bg-[#07090d]"><img src="{{ asset('images/oro.png') }}" alt="Oro" class="h-3.5"><span class="text-yellow-400 font-semibold">{{ number_format($personaje->oro, 0, ',', '.') }}</span></div>
-          <div class="metal-etiqueta flex items-center justify-center gap-1.5 px-1 py-1 rounded-md bg-[#07090d]"><img src="{{ asset('images/diamante.png') }}" alt="Esmeraldas" class="h-4"><span class="num-esmeralda">{{ number_format($personaje->diamante, 0, ',', '.') }}</span></div>
+          <div class="metal-etiqueta flex items-center justify-center gap-1.5 px-1 py-1 rounded-md bg-[#07090d]"><img src="{{ asset('images/oro.png?v=3') }}" alt="Oro" class="h-3.5"><span class="text-yellow-400 font-semibold">{{ number_format($personaje->oro, 0, ',', '.') }}</span></div>
+          <div class="metal-etiqueta flex items-center justify-center gap-1.5 px-1 py-1 rounded-md bg-[#07090d]"><img src="{{ asset('images/diamante.png?v=3') }}" alt="Esmeraldas" class="h-4"><span class="num-esmeralda">{{ number_format($personaje->diamante, 0, ',', '.') }}</span></div>
         </div>
         <x-gemas-personaje :personaje="$personaje" />
       </div>
@@ -300,7 +300,7 @@
           <button type="button" x-on:click="comprarLugares = true"
             class="boton-metal boton-oro">
             ➕ {{ $sumaSlots }} lugares ·
-            <img src="{{ asset('images/oro.png') }}" alt="" class="h-4">{{ number_format($precioSlots, 0, ',', '.') }}
+            <img src="{{ asset('images/oro.png?v=3') }}" alt="" class="h-4">{{ number_format($precioSlots, 0, ',', '.') }}
           </button>
         @else
           <span class="text-xs font-bold text-emerald-300">Máximo de lugares ({{ \App\Models\Personaje::SLOTS_MAX }})</span>

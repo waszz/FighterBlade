@@ -158,8 +158,8 @@ class PaseBatalla
         $n = $premio['cantidad'];
         $numero = fn (int $x) => number_format($x, 0, ',', '.');
         [$nombre, $corto, $imagen] = match ($premio['tipo']) {
-            'oro'        => [$numero($n * $personaje->nivel) . ' de oro', $numero($n * $personaje->nivel), 'images/oro.png'],
-            'esmeraldas' => ["$n esmeraldas", (string) $n, 'images/diamante.png'],
+            'oro'        => [$numero($n * $personaje->nivel) . ' de oro', $numero($n * $personaje->nivel), 'images/oro.png?v=3'],
+            'esmeraldas' => ["$n esmeraldas", (string) $n, 'images/diamante.png?v=3'],
             'gema'       => ["$n × " . Gemas::TIPOS[$premio['cual']]['nombre'], "×$n", 'images/iconos/' . Gemas::TIPOS[$premio['cual']]['imagen'] . '.png'],
             'pocion'     => [PocionPoder::RAREZAS[$premio['cual']]['nombre'], 'Poción ' . ['comun' => 'Común', 'rara' => 'Rara', 'legendaria' => 'Legendaria'][$premio['cual']], 'images/' . PocionPoder::RAREZAS[$premio['cual']]['imagen']],
             'cofre'      => [self::objeto($premio, $personaje)['nombre'], 'Cofre' . ($premio['cual'] ? " {$premio['cual']}" : ''), 'images/' . self::objeto($premio, $personaje)['imagen']],

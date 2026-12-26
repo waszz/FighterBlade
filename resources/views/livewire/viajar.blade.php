@@ -13,11 +13,11 @@
     {{-- Recursos del personaje --}}
     <div class="flex justify-center gap-3 mb-6 text-sm">
         <div class="{{ $card3d }} px-3 py-1 rounded-lg border border-yellow-600 flex items-center gap-2">
-            <img src="{{ asset('images/oro.png') }}" alt="Oro" class="h-5 w-5 [filter:drop-shadow(1px_2px_0_#000)]">
+            <img src="{{ asset('images/oro.png?v=3') }}" alt="Oro" class="h-5 w-5 [filter:drop-shadow(1px_2px_0_#000)]">
             <span class="font-bold text-yellow-300 [text-shadow:1px_1px_0_#000]">{{ number_format($personaje->oro, 0, ',', '.') }}</span>
         </div>
         <div class="{{ $card3d }} px-3 py-1 rounded-lg border border-cyan-600 flex items-center gap-2">
-            <img src="{{ asset('images/diamante.png') }}" alt="Esmeraldas" class="h-5 w-5 [filter:drop-shadow(1px_2px_0_#000)]">
+            <img src="{{ asset('images/diamante.png?v=3') }}" alt="Esmeraldas" class="h-5 w-5 [filter:drop-shadow(1px_2px_0_#000)]">
             <span class="{{ $numDiamante }}">{{ number_format($personaje->diamante, 0, ',', '.') }}</span>
         </div>
     </div>
@@ -110,7 +110,7 @@
                 <div class="mt-3 flex justify-center gap-4 text-sm">
                     <span class="text-gray-300">Nivel {{ $ciudadDestino->nivel }}</span>
                     <span class="flex items-center gap-1 text-yellow-300 font-bold">
-                        <img src="{{ asset('images/oro.png') }}" alt="Oro" class="h-4 w-4">
+                        <img src="{{ asset('images/oro.png?v=3') }}" alt="Oro" class="h-4 w-4">
                         {{ number_format($costosViaje[$ciudadDestino->id] ?? 0, 0, ',', '.') }}
                     </span>
                 </div>
@@ -124,7 +124,7 @@
                         class="{{ $boton3d }} px-3 py-2 bg-gradient-to-b from-purple-500 to-purple-800 text-white text-sm flex items-center justify-center gap-1">
                         Teleport
                         @if ($costoTeleport > 0)
-                        <img src="{{ asset('images/diamante.png') }}" alt="Esmeraldas" class="h-4 w-4">
+                        <img src="{{ asset('images/diamante.png?v=3') }}" alt="Esmeraldas" class="h-4 w-4">
                         <span class="{{ $numDiamante }}">{{ $costoTeleport }}</span>
                         @else
                         <span class="text-emerald-300">· Gratis</span>
@@ -180,7 +180,7 @@
                 @else
 
                 <div class="flex items-center justify-center gap-1 mb-3 text-sm">
-                    <img src="{{ asset('images/oro.png') }}" alt="Oro" class="h-5 w-5 [filter:drop-shadow(1px_2px_0_#000)]">
+                    <img src="{{ asset('images/oro.png?v=3') }}" alt="Oro" class="h-5 w-5 [filter:drop-shadow(1px_2px_0_#000)]">
                     <span class="font-bold {{ $personaje->oro >= $costo ? 'text-yellow-300' : 'text-red-400' }} [text-shadow:1px_1px_0_#000]">
                         {{ number_format($costo, 0, ',', '.') }}
                     </span>
@@ -201,7 +201,7 @@
                 >
                     Teleport
                     @if ($costoTeleport > 0)
-                    <img src="{{ asset('images/diamante.png') }}" alt="Esmeraldas" class="h-4 w-4">
+                    <img src="{{ asset('images/diamante.png?v=3') }}" alt="Esmeraldas" class="h-4 w-4">
                     <span class="{{ $numDiamante }}">{{ $costoTeleport }}</span>
                     @else
                     <span class="text-emerald-300">· Gratis</span>

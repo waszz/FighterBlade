@@ -178,8 +178,8 @@
                                 class="p-2 rounded-lg text-center text-xs hover:brightness-125 {{ $caja3d }} {{ $inversion === $clave ? 'ring-2 ring-yellow-400' : '' }}">
                             <span class="block font-bold text-yellow-300">{{ $cuenta['nombre'] }}</span>
                             <span class="block text-lg font-bold text-green-400">{{ $porciento($cuenta['exito']) }}</span>
-                            <span class="flex items-center justify-center gap-1"><img src="{{ asset('images/oro.png') }}" alt="oro" class="h-3.5 w-3.5">{{ $varios ? '≈ ' : '' }}{{ number_format($cuenta['oro'], 0, ',', '.') }}</span>
-                            <span class="flex items-center justify-center gap-1"><img src="{{ asset('images/diamante.png') }}" alt="esmeraldas" class="h-3.5 w-3.5"><span class="num-esmeralda">{{ $varios && $cuenta['esmeraldas'] ? '≈ ' : '' }}{{ number_format($cuenta['esmeraldas'], 0, ',', '.') }}</span></span>
+                            <span class="flex items-center justify-center gap-1"><img src="{{ asset('images/oro.png?v=3') }}" alt="oro" class="h-3.5 w-3.5">{{ $varios ? '≈ ' : '' }}{{ number_format($cuenta['oro'], 0, ',', '.') }}</span>
+                            <span class="flex items-center justify-center gap-1"><img src="{{ asset('images/diamante.png?v=3') }}" alt="esmeraldas" class="h-3.5 w-3.5"><span class="num-esmeralda">{{ $varios && $cuenta['esmeraldas'] ? '≈ ' : '' }}{{ number_format($cuenta['esmeraldas'], 0, ',', '.') }}</span></span>
                             @if (! $esFusion)
                                 <span class="flex items-center justify-center gap-1 {{ $datosGema['texto'] }}"><x-gema :tipo="$tipoGema" />{{ $varios ? '≈ ' : '' }}{{ number_format($cuenta['gemas'], 0, ',', '.') }}</span>
                             @endif

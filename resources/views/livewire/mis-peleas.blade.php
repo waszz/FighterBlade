@@ -140,9 +140,9 @@
       <p><b class="text-white">{{ $nombreEnRep }}</b> hizo <span class="text-red-400 font-bold">{{ number_format($datosRep['danio_enemigo'] ?? 0) }}</span> de daño</p>
       <div class="flex justify-center gap-4 pt-1 font-bold">
         <span class="text-green-400">EXP +{{ number_format($repeticion['pelea']->exp_ganada ?? 0) }}</span>
-        <span class="flex items-center gap-1 text-yellow-400"><img src="{{ asset('images/oro.png') }}" alt="" class="w-4 h-4">+{{ number_format($repeticion['pelea']->oro_ganado ?? 0) }}</span>
+        <span class="flex items-center gap-1 text-yellow-400"><img src="{{ asset('images/oro.png?v=3') }}" alt="" class="w-4 h-4">+{{ number_format($repeticion['pelea']->oro_ganado ?? 0) }}</span>
         @if (! empty($datosRep['diamante']))
-          <span class="flex items-center gap-1"><img src="{{ asset('images/diamante.png') }}" alt="" class="w-4 h-4"><span class="num-esmeralda">+{{ number_format($datosRep['diamante']) }}</span></span>
+          <span class="flex items-center gap-1"><img src="{{ asset('images/diamante.png?v=3') }}" alt="" class="w-4 h-4"><span class="num-esmeralda">+{{ number_format($datosRep['diamante']) }}</span></span>
         @endif
         @foreach ($datosRep['gemas'] ?? [] as $tipoGema => $cantidadGema)
           <span class="flex items-center gap-1"><x-gema :tipo="$tipoGema" />+{{ $cantidadGema }}</span>
@@ -215,7 +215,7 @@
               <p class="mt-1 text-gray-300 text-xs flex justify-center items-center gap-2">
                 <span>EXP <span class="text-green-400 font-semibold">+{{ number_format($pelea->exp_ganada) }}</span></span>
                 <span class="flex items-center gap-1 text-yellow-400 font-semibold">
-                  <img src="{{ asset('images/oro.png') }}" alt="Oro" class="w-4 h-4" />+{{ number_format($pelea->oro_ganado) }}
+                  <img src="{{ asset('images/oro.png?v=3') }}" alt="Oro" class="w-4 h-4" />+{{ number_format($pelea->oro_ganado) }}
                 </span>
               </p>
             @endif
@@ -366,7 +366,7 @@
 
     {{-- Oro --}}
     <p class="flex justify-center items-center gap-2 text-yellow-400 font-bold">
-        <img src="{{ asset('images/oro.png') }}" alt="Oro" class="w-5 h-5" />
+        <img src="{{ asset('images/oro.png?v=3') }}" alt="Oro" class="w-5 h-5" />
         <span>{{ number_format($peleaSeleccionada->oro_ganado ?? 0) }}</span>
         <span class="text-white">monedas de oro.</span>
     </p>
@@ -374,7 +374,7 @@
     {{-- Diamantes (solo si ganó y hay diamantes) --}}
     @if(($peleaSeleccionada->resultado ?? '') === 'victoria' && !empty($datosCombate['diamante']) && $datosCombate['diamante'] > 0)
     <p class="flex justify-center items-center gap-1 font-bold mt-1">
-        <img src="{{ asset('images/diamante.png') }}" alt="Esmeralda" class="w-6 h-6" />
+        <img src="{{ asset('images/diamante.png?v=3') }}" alt="Esmeralda" class="w-6 h-6" />
         <span class="num-esmeralda">{{ number_format($datosCombate['diamante']) }}</span>
         <span class="text-white">esmeraldas.</span>
     </p>

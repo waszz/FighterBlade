@@ -172,7 +172,7 @@
                                     @if (($adj['exp'] ?? 0) || ($adj['oro'] ?? 0))
                                         <p class="mt-1 flex justify-center items-center gap-2 text-[11px] font-bold">
                                             <span class="text-green-400">EXP +{{ number_format($adj['exp'] ?? 0, 0, ',', '.') }}</span>
-                                            <span class="flex items-center gap-0.5 text-yellow-400"><img src="{{ asset('images/oro.png') }}" alt="" class="w-3.5 h-3.5">+{{ number_format($adj['oro'] ?? 0, 0, ',', '.') }}</span>
+                                            <span class="flex items-center gap-0.5 text-yellow-400"><img src="{{ asset('images/oro.png?v=3') }}" alt="" class="w-3.5 h-3.5">+{{ number_format($adj['oro'] ?? 0, 0, ',', '.') }}</span>
                                         </p>
                                     @endif
                                 </button>

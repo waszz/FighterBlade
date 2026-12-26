@@ -164,7 +164,7 @@
                     class="metal-boton w-full bg-gradient-to-b from-blue-500 to-blue-800 text-white font-bold text-xs py-1.5 rounded disabled:opacity-50 disabled:cursor-not-allowed">
                     <span wire:loading.remove wire:target="comprarPersonaje({{ $post->id }})">
                       
-                        <span>Comprar por <img src="{{ asset('images/diamante.png') }}" alt="Esmeraldas" class="inline-block h-4 w-4 align-[-0.2em]"> <span class="num-esmeralda">{{ $costo }}</span> </span>
+                        <span>Comprar por <img src="{{ asset('images/diamante.png?v=3') }}" alt="Esmeraldas" class="inline-block h-4 w-4 align-[-0.2em]"> <span class="num-esmeralda">{{ $costo }}</span> </span>
                     </span>
                     <span wire:loading wire:target="comprarPersonaje({{ $post->id }})">
                         Comprando...
@@ -263,7 +263,7 @@
 
             {{-- Costo --}}
   <p class="text-xs text-yellow-400 mb-2 mt-2 flex items-center gap-1 justify-center">
-  <img src="{{ asset('images/oro.png') }}" alt="Oro" class="w-4 h-4 inline-block" />
+  <img src="{{ asset('images/oro.png?v=3') }}" alt="Oro" class="w-4 h-4 inline-block" />
   {{ number_format($costo, 0, ',', '.') }}
 </p>
             {{-- Botón Comprar --}}
@@ -393,7 +393,7 @@
             @endif
 
 <p class="text-xs text-yellow-400 mb-2 mt-2 flex items-center gap-1 justify-center">
-  <img src="{{ asset('images/oro.png') }}" alt="Oro" class="w-4 h-4 inline-block" />
+  <img src="{{ asset('images/oro.png?v=3') }}" alt="Oro" class="w-4 h-4 inline-block" />
   {{ number_format($objeto->precio_venta ?? 250, 0, ',', '.') }}
 </p>
             <p class="text-xs text-gray-500 mb-2 truncate">Vendedor: {{ $objeto->personaje->nombre ?? 'Desconocido' }}

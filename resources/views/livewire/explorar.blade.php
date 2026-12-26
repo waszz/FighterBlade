@@ -44,7 +44,7 @@
 @php
   $buffTipos = [
     'xp'   => ['activos' => $buffsExperienciaActivos ?? [], 'nombre' => 'EXP',  'icono' => asset('images/buff-exp.png'),  'color' => 'text-green-300',  'borde' => 'border-green-500'],
-    'oro'  => ['activos' => $buffsOroActivos ?? [],         'nombre' => 'ORO',  'icono' => asset('images/oro.png'),  'color' => 'text-yellow-300', 'borde' => 'border-yellow-500'],
+    'oro'  => ['activos' => $buffsOroActivos ?? [],         'nombre' => 'ORO',  'icono' => asset('images/oro.png?v=3'),  'color' => 'text-yellow-300', 'borde' => 'border-yellow-500'],
     'drop' => ['activos' => $buffsDropActivos ?? [],        'nombre' => 'DROP', 'icono' => asset('images/buff-drop.png'), 'color' => 'text-purple-300', 'borde' => 'border-purple-500'],
   ];
 

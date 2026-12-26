@@ -33,7 +33,7 @@
             @if ($pase->premium)
                 <span class="metal-etiqueta border-yellow-400 rounded px-3 py-1.5 text-sm font-extrabold text-yellow-300 bg-black/50">⭐ Pase Premium activo</span>
             @elseif ($falta)
-                <button type="button" disabled class="boton-metal boton-oro">Pase Premium · <img src="{{ asset('images/diamante.png') }}" alt="esmeraldas" class="h-4"> {{ PaseBatalla::PRECIO }}</button>
+                <button type="button" disabled class="boton-metal boton-oro">Pase Premium · <img src="{{ asset('images/diamante.png?v=3') }}" alt="esmeraldas" class="h-4"> {{ PaseBatalla::PRECIO }}</button>
                 <span class="text-xs text-gray-300">Te faltan {{ number_format($falta, 0, ',', '.') }} esmeraldas</span>
             @else
                 @php
@@ -41,7 +41,7 @@
                         . ($nivel ? "También recibís los premios premium de los {$nivel} niveles que ya alcanzaste." : 'Abre todos los premios de la fila Premium.');
                 @endphp
                 <x-confirmar titulo="¿Comprar el Pase Premium?" :texto="$textoCompra" accion="comprarPremium" boton="Comprar" color="from-yellow-500 to-amber-800">
-                    <button type="button" wire:loading.attr="disabled" class="boton-metal boton-oro">Pase Premium · <img src="{{ asset('images/diamante.png') }}" alt="esmeraldas" class="h-4"> {{ PaseBatalla::PRECIO }}</button>
+                    <button type="button" wire:loading.attr="disabled" class="boton-metal boton-oro">Pase Premium · <img src="{{ asset('images/diamante.png?v=3') }}" alt="esmeraldas" class="h-4"> {{ PaseBatalla::PRECIO }}</button>
                 </x-confirmar>
             @endif
             @if ($pendientes)
