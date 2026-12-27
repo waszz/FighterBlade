@@ -240,9 +240,9 @@ protected $casts = [
         if ($equipo && $entrenamiento && $accesorio && $equipo->origen_post_id
             && $equipo->origen_post_id === $entrenamiento->origen_post_id
             && $equipo->origen_post_id === $accesorio->origen_post_id) {
-            $completo = Post::find($equipo->origen_post_id);
+            $completo = $equipo->post;
             if ($completo) {
-                return $completo->setRelation('poderes', \App\Support\Herreria::poderesDelSet([$equipo, $entrenamiento, $accesorio]));
+                return (clone $completo)->setRelation('poderes', \App\Support\Herreria::poderesDelSet([$equipo, $entrenamiento, $accesorio]));
             }
         }
         // Sin set completo no hay poderes (una copia, para no cambiarle los poderes a la relación)
@@ -459,6 +459,34 @@ public function buffs()
     public function accesorio()
     {
         return $this->belongsTo(Objeto::class, 'accesorio_id');
+    }
+
+    // Lo que lleva puesto se trae todo junto la primera vez que se pide una parte: una consulta en vez de una por lugar
+    protected function getRelationshipFromMethod($method)
+    {
+        if (! in_array($method, self::LUGARES_EQUIPO, true)) {
+            return parent::getRelationshipFromMethod($method);
+        }
+
+        $faltan = array_filter(self::LUGARES_EQUIPO, fn ($lugar) => ! $this->relationLoaded($lugar));
+        $ids = array_filter(array_map(fn ($lugar) => $this->getAttribute("{$lugar}_id"), $faltan));
+        $objetos = $ids ? Objeto::whereIn('id', $ids)->get()->keyBy('id') : collect();
+        foreach ($faltan as $lugar) {
+            $this->setRelation($lugar, $objetos->get($this->getAttribute("{$lugar}_id")));
+        }
+
+        return $this->relations[$method];
+    }
+
+    // Si se cambió la parte (el id) después de traerla, se vuelve a buscar
+    public function getRelationValue($key)
+    {
+        if (in_array($key, self::LUGARES_EQUIPO, true) && $this->relationLoaded($key)
+            && (int) $this->relations[$key]?->id !== (int) $this->getAttribute("{$key}_id")) {
+            $this->unsetRelation($key);
+        }
+
+        return parent::getRelationValue($key);
     }
 
     // Botín de las expediciones (App\Support\Botin)

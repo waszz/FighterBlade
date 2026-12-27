@@ -9,7 +9,7 @@
 <span {{ $attributes->merge(['class' => 'mascota ' . \App\Support\Mascota::TODAS[$mascota]['clase'], 'style' => '--talla: ' . (\App\Support\Mascota::TODAS[$mascota]['talla'] ?? 1)]) }}>
     <picture>
         <source media="(prefers-reduced-motion: reduce)" srcset="{{ $url('-quieta') }}">
-        <img src="{{ $url('') }}" alt="{{ $objeto->nombre }}">
+        <img src="{{ $url('') }}" alt="{{ $objeto->nombre }}" loading="lazy" decoding="async">
     </picture>
 </span>
 @endif

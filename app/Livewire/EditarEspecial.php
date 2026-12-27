@@ -97,6 +97,7 @@ class EditarEspecial extends Component
             if ($archivo && method_exists($archivo, 'storeAs')) {
                 $nombre = time() . '_esp' . $post->id . '_' . $campo . '.' . strtolower($archivo->getClientOriginalExtension());
                 $archivo->storeAs('public/posts', $nombre);
+                \App\Support\Imagen::achicar(\Illuminate\Support\Facades\Storage::path('public/posts/' . $nombre));
                 $post->$columna = 'posts/' . $nombre;
             }
         }

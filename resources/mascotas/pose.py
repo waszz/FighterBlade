@@ -55,7 +55,7 @@ def hacer(k,m):
     F=[cuadro(f,{12:.5,13:1,14:1,15:.5}.get(f,0)) for f in range(N)]; pie=max(f.getchannel('A').point(lambda v:255*(v>100)).getbbox()[3] for f in F)
     def caja(f): q=Image.new('RGBA',(LADO,pie)); q.paste(f,((LADO-f.width)//2,0)); return q
     F=[caja(f) for f in F]; I=[f.transpose(Image.FLIP_LEFT_RIGHT) for f in F]   # x-mascota los da vuelta
-    I[0].save(J+f'mascotas/{k}.webp',save_all=True,append_images=I[1:],duration=100,loop=0,quality=80,method=4); I[0].save(J+f'mascotas/{k}-quieta.webp',quality=92); print(k,F[0].size,F[0].getbbox(),os.path.getsize(J+f'mascotas/{k}.webp'))
+    I[0].save(J+f'mascotas/{k}.webp',save_all=True,append_images=I[1:],duration=100,loop=0,quality=62,method=6); I[0].save(J+f'mascotas/{k}-quieta.webp',quality=92); print(k,F[0].size,F[0].getbbox(),os.path.getsize(J+f'mascotas/{k}.webp'))
     i=Image.fromarray(base.astype('uint8'),'RGBA'); i=i.crop(i.getbbox()); z=236/max(i.size); i=i.resize((round(i.width*z),round(i.height*z)),Image.LANCZOS); q=Image.new('RGBA',(256,256)); q.paste(i,((256-i.width)//2,(256-i.height)//2))
     h=q.getchannel('A').filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(6)).point(lambda v:int(v*.9)); s=Image.new('RGBA',(256,256),m['halo']+(0,)); s.putalpha(h); Image.alpha_composite(s,q).save(J+f'botin/mascota-{k}.webp',quality=93)
     return F

@@ -490,6 +490,7 @@ private function guardarArchivoSiHay(Post $post, string $campo)
             $nombreArchivo = $timestamp . '_' . $sufijo . '.' . $extension;
 
             $archivo->storeAs('public/posts', $nombreArchivo);
+            \App\Support\Imagen::achicar(\Illuminate\Support\Facades\Storage::path('public/posts/' . $nombreArchivo));
 
             $columna = [
                 'gifPersonaje' => 'gif',

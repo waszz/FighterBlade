@@ -586,6 +586,10 @@ if ($this->accesorio_imagen) {
 }
 
 
+        foreach (array_filter([$nombreImagen, ...array_values($imagenes), ...array_map(fn ($n) => $n ? "posts/{$n}" : null, [$nombreEquipo, $nombreEntrenamiento, $nombreAccesorio])]) as $foto) {
+            \App\Support\Imagen::achicar(\Illuminate\Support\Facades\Storage::disk('public')->path($foto));
+        }
+
         // Guardás solo el nombre en la base de datos
         $equipo_imagen = $this->equipo_imagen ? $nombreEquipo : null;
         $entrenamiento_imagen = $this->entrenamiento_imagen ? $nombreEntrenamiento : null;

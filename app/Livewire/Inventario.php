@@ -78,7 +78,7 @@ class Inventario extends Component
             $this->objetoEquipado = $this->procesarObjeto($this->objetoEquipado);
         }
         // Traer objetos **excluyendo pociones**
-        $this->objetos = Objeto::where('personaje_id', $this->personaje->id)
+        $this->objetos = Objeto::with('post')->where('personaje_id', $this->personaje->id)
             ->where('tipo', '!=', 'pocion')
             ->get()
             ->map(function ($objeto) {
@@ -855,7 +855,7 @@ class Inventario extends Component
     {
         $this->personaje = Personaje::with(['post', 'equipo', 'entrenamiento', 'accesorio'])->find($this->personaje->id);
 
-        $todos = Objeto::where('personaje_id', $this->personaje->id)->get()->map(function ($objeto) {
+        $todos = Objeto::with('post')->where('personaje_id', $this->personaje->id)->get()->map(function ($objeto) {
             return $this->procesarObjeto($objeto);
         });
 
@@ -1439,7 +1439,7 @@ class Inventario extends Component
 
     public function render()
     {
-        $objetosNormales = Objeto::where('personaje_id', $this->personaje->id)
+        $objetosNormales = Objeto::with('post')->where('personaje_id', $this->personaje->id)
             ->where('pocion', false)
             ->get();
 
