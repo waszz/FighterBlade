@@ -1,7 +1,7 @@
 {{-- La descripción de un objeto del inventario (guardado o puesto): ventana con su ícono y nombre arriba, sus datos en filas, para qué
      sirve (Objeto::explicacion) y, en el slot, los botones. cerrar: la acción de Livewire que la cierra; sin ella, la variable detalle
-     del panel (las pociones puestas). $aviso: en venta, errores al equipar --}}
-@props(['objeto', 'personaje', 'cerrar' => null, 'aviso' => null])
+     del panel (las pociones puestas, la ficha de otro jugador). $aviso: en venta, errores al equipar. :compartir="false": sin botones --}}
+@props(['objeto', 'personaje', 'cerrar' => null, 'aviso' => null, 'compartir' => true])
 @php
     $esPocion = $objeto->pocion || $objeto->tipo === 'pocion';
     $stats = \App\Models\Personaje::decodificarStats($objeto->stats);
@@ -65,9 +65,11 @@
         @endif
         @if ($aviso)<p class="mt-2 text-center text-xs font-semibold text-red-400">{{ $aviso }}</p>@endif
 
+        @if ($compartir)
         <div class="tarjeta-botones">
             {{ $slot }}
             <button type="button" wire:click="compartirEnChat({{ $objeto->id }})" wire:loading.attr="disabled" wire:target="compartirEnChat" class="boton-metal boton-azul"><i class="fa-solid fa-share-nodes"></i> Compartir</button>
         </div>
+        @endif
     </div>
 </div>

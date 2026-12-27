@@ -1,5 +1,5 @@
 {{-- Ficha de un jugador (Ciudad, Ranking y Conectados del chat): el personaje en su zona con lo que tiene equipado a los costados.
-     Tocando una parte se ve abajo su nombre, nivel, + y poder. El Poder de Batalla total lo ven todos; el oro y las esmeraldas, solo con $verDatos --}}
+     Tocando una parte se abre su descripción (x-tarjeta-objeto), como en el inventario. El Poder de Batalla total lo ven todos; el oro y las esmeraldas, solo con $verDatos --}}
 @props(['jugador', 'gif' => null, 'stats' => [], 'verDatos' => false])
 @php
     $combate = $jugador->postDeCombate();
@@ -17,7 +17,7 @@
     $bonusSet = $jugador->bonusSet();
     $setCompleto = count($origenes) === 3 && reset($origenes) && count(array_unique($origenes)) === 1;
 @endphp
-<div wire:key="ficha-{{ $jugador->id }}" x-data="{ parte: null }" {{ $attributes }}>
+<div wire:key="ficha-{{ $jugador->id }}" x-data="{ detalle: null }" x-on:keydown.escape.window="detalle = null" {{ $attributes }}>
     <h2 class="px-8 text-xl font-bold text-center truncate [text-shadow:0_2px_0_#000]"><span class="{{ $jugador->claseNombre() }}">{{ $jugador->nombre }}</span></h2>
     <p class="mt-1 mb-3 flex justify-center items-center gap-2 text-xs font-bold">
         <span class="metal-etiqueta px-2 py-0.5 rounded-full text-yellow-300 bg-gradient-to-b from-[#2f5470] to-[#0a1a26]"><span class="{{ $jugador->claseNivel() }}">Nivel {{ $jugador->nivel }}</span></span>
@@ -45,9 +45,9 @@
                             $objeto = $puestas[$lugar] ?? null;
                             $forja = (int) $objeto?->forja;
                         @endphp
-                        <button type="button" @if ($objeto) @click="parte = parte === '{{ $lugar }}' ? null : '{{ $lugar }}'" title="{{ $objeto->nombre }}" @else disabled title="Vacío" @endif
+                        <button type="button" @if ($objeto) @click="detalle = '{{ $lugar }}'" title="{{ $objeto->nombre }}" @else disabled title="Vacío" @endif
                                 class="flex min-w-0 flex-col items-center rounded-md p-1 text-[11px] font-bold leading-tight {{ $objeto ? 'hover:bg-white/10' : 'cursor-default' }}"
-                                :class="parte === '{{ $lugar }}' ? 'bg-white/15' : ''">
+                                :class="detalle === '{{ $lugar }}' ? 'bg-white/15' : ''">
                             @if ($objeto)
                                 <x-marco-parte marco :tipo="$lugar" :forja="$forja" :nivel="$objeto->nivel" class="w-14 h-14 mb-1.5">
                                     <img src="{{ asset('storage/posts/' . $objeto->imagen) }}" alt="{{ $objeto->nombre }}">
@@ -68,9 +68,9 @@
     <div class="mt-2 grid grid-cols-7 gap-1">
         @foreach (\App\Support\Botin::LUGARES as $lugar => $datosLugar)
             @php $objeto = $botin[$lugar] ?? null; @endphp
-            <button type="button" @if ($objeto) @click="parte = parte === '{{ $lugar }}' ? null : '{{ $lugar }}'" title="{{ $objeto->nombre }}" @else disabled title="Vacío" @endif
+            <button type="button" @if ($objeto) @click="detalle = '{{ $lugar }}'" title="{{ $objeto->nombre }}" @else disabled title="Vacío" @endif
                     class="flex min-w-0 flex-col items-center rounded-md p-1 text-[11px] font-bold leading-tight {{ $objeto ? 'hover:bg-white/10' : 'cursor-default' }}"
-                    :class="parte === '{{ $lugar }}' ? 'bg-white/15' : ''">
+                    :class="detalle === '{{ $lugar }}' ? 'bg-white/15' : ''">
                 <x-marco-parte marco :vacio="! $objeto" :tipo="$lugar" :forja="$objeto?->forja" :rareza="$objeto?->rareza" :nivel="$objeto?->nivel" class="w-9 h-9 sm:w-11 sm:h-11 mb-1.5">
                     <img src="{{ asset($objeto ? 'storage/posts/' . $objeto->imagen : "images/botin/ranura-{$lugar}.webp") }}" alt="">
                 </x-marco-parte>
@@ -83,23 +83,24 @@
     {{-- El Poder de Batalla con el que pelea --}}
     <x-poder-batalla :stats="$stats ?: $jugador->statsDeCombate()" class="metal-caja mt-3 rounded-lg p-2" />
 
-    {{-- Detalle de la parte tocada; sin elegir ninguna, el set con el que pelea --}}
+    {{-- El set con el que pelea --}}
     <div class="metal-caja mt-3 min-h-[4rem] flex flex-col justify-center rounded-lg px-3 py-2 text-center text-sm">
-        <div x-show="parte === null">
+        <div>
             <p class="font-bold text-yellow-300">{{ $setCompleto ? 'Set completo: ' . $combate?->titulo : ($puestas ? 'Sin set completo' : 'No tiene nada equipado') }}</p>
             @if ($bonusSet)<p class="text-xs font-bold text-emerald-300">+{{ $bonusSet['porcentaje'] }}% por set completo · {{ $combate?->poderes->isNotEmpty() ? $combate->poderes->pluck('nombre')->join(', ') : 'Sin poderes fusionados' }}</p>@endif
             @foreach (\App\Support\Equipamiento::puestos($jugador) as $equipamiento)
             <p class="text-xs font-bold {{ $equipamiento['texto'] }}">Equipamiento {{ $equipamiento['nombre'] }} {{ $equipamiento['piezas'] }}/6{{ $equipamiento['porcentaje'] ? " · +{$equipamiento['porcentaje']}%" : '' }}</p>
             @endforeach
-            @if ($puestas)<p class="text-xs text-gray-300">Tocá una parte para ver sus datos</p>@endif
+            @if ($puestas || $botin)<p class="text-xs text-gray-300">Tocá una parte para ver sus datos</p>@endif
         </div>
-        @foreach ($puestas + $botin as $lugar => $objeto)
-            <div x-show="parte === '{{ $lugar }}'" x-cloak>
-                <p class="font-bold text-white">{{ $objeto->nombre }} @if ($objeto->rareza)<span class="{{ \App\Support\Botin::RAREZAS[$objeto->rareza]['texto'] }}">{{ \App\Support\Botin::RAREZAS[$objeto->rareza]['nombre'] }}</span>@endif <span class="{{ $colorForja[$objeto->brillo()] }}">+{{ (int) $objeto->forja }}</span></p>
-                <p class="text-xs text-gray-300">Nivel {{ $objeto->nivel }} · <span class="font-bold text-yellow-300">⚔️ +{{ number_format(\App\Support\PoderBatalla::total($objeto->stats), 0, ',', '.') }} de poder</span></p>
-            </div>
-        @endforeach
     </div>
+
+    {{-- La descripción de cada parte. Va al final de la página para que no la corte la ventana donde está la ficha --}}
+    @foreach ($puestas + $botin as $lugar => $objeto)
+    <template x-teleport="body">
+        <x-tarjeta-objeto :objeto="$objeto" :personaje="$jugador" :compartir="false" x-show="detalle === '{{ $lugar }}'" x-cloak class="!z-[60]" />
+    </template>
+    @endforeach
 
     {{-- Tipo de daño, poderes y poción: solo iconos, al pasar el mouse o tocarlos dicen qué hacen --}}
     @if ($tipoDanio || $combate?->poderes->isNotEmpty() || $jugador->objeto_consumible)

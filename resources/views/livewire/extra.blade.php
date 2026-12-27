@@ -203,10 +203,19 @@
                 </div>
                 <h4 class="font-bold {{ \App\Support\Mascota::TODAS[$claveMascota]['texto'] }}">{{ $enVenta->nombre }}</h4>
                 <p class="text-xs {{ \App\Support\Botin::RAREZAS[$oferta['rareza']]['texto'] }}">{{ $enVenta->etiqueta() }} · Poder +{{ \App\Support\PoderBatalla::total($enVenta->stats) }}</p>
-                <button wire:click="comprarMascota('{{ $claveMascota }}')" wire:loading.attr="disabled" wire:confirm="¿Comprar {{ $enVenta->nombre }} por {{ number_format($oferta['precio'], 0, ',', '.') }} esmeraldas?" @disabled($personaje->diamante < $oferta['precio'])
-                    class="metal-boton mt-2 w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded text-sm font-bold text-white bg-gradient-to-b from-green-500 to-green-800 disabled:opacity-50">
-                    Comprar <span class="flex items-center gap-1"><img src="{{ asset('images/diamante.png?v=3') }}" alt="Esmeraldas" class="h-4 w-4">{{ number_format($oferta['precio'], 0, ',', '.') }}</span>
+                @php $alcanza = $personaje->diamante >= $oferta['precio']; $precioMascota = number_format($oferta['precio'], 0, ',', '.'); @endphp
+                @if ($alcanza)
+                <x-confirmar :titulo="'¿Comprar ' . $enVenta->nombre . '?'" :texto="'Cuesta <b>' . $precioMascota . ' esmeraldas</b> y va a tu inventario.'" accion="comprarMascota" :parametros="[$claveMascota]" boton="Comprar" color="from-green-500 to-green-800">
+                    <x-slot:arriba><img src="{{ asset("images/botin/mascota-{$claveMascota}.webp") }}" alt="" class="mx-auto my-2 h-24 w-24 object-contain"></x-slot:arriba>
+                    <button type="button" wire:loading.attr="disabled" class="metal-boton mt-2 w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded text-sm font-bold text-white bg-gradient-to-b from-green-500 to-green-800 disabled:opacity-50">
+                        Comprar <span class="flex items-center gap-1"><img src="{{ asset('images/diamante.png?v=3') }}" alt="Esmeraldas" class="h-4 w-4">{{ $precioMascota }}</span>
+                    </button>
+                </x-confirmar>
+                @else
+                <button type="button" disabled title="No tenés suficientes esmeraldas" class="metal-boton mt-2 w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded text-sm font-bold text-white bg-gradient-to-b from-green-500 to-green-800 disabled:opacity-50">
+                    Comprar <span class="flex items-center gap-1"><img src="{{ asset('images/diamante.png?v=3') }}" alt="Esmeraldas" class="h-4 w-4">{{ $precioMascota }}</span>
                 </button>
+                @endif
             </div>
             @endforeach
         </div>
@@ -248,7 +257,7 @@
     </div>
 
 @if (session('mensaje'))
-<div class="fixed top-4 right-4 z-[100] max-w-xs w-full"
+<div wire:key="aviso-{{ uniqid() }}" class="fixed top-4 right-4 z-[100] max-w-xs w-full"
     x-data="{ show: true }"
     x-init="setTimeout(() => show = false, 3000)"
     x-show="show"

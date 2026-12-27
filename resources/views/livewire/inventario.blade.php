@@ -218,7 +218,7 @@
 
 
 @if (session('mensaje'))
-<div class="fixed top-4 right-4 z-[100] max-w-xs w-full"
+<div wire:key="aviso-{{ uniqid() }}" class="fixed top-4 right-4 z-[100] max-w-xs w-full"
     x-data="{ show: true }"
     x-init="setTimeout(() => show = false, 3000)"
     x-show="show"
