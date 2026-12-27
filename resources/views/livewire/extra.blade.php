@@ -185,6 +185,33 @@
     </div>
     </div>
 
+    {{-- Mascotas por esmeraldas (App\Support\Mascota::EXTRAS) --}}
+    <div class="metal-panel p-4 mt-6 rounded-xl border-amber-500 space-y-4">
+        <div class="text-center">
+            <h2 class="text-xl font-bold text-amber-300 [text-shadow:0_2px_0_#000]">Mascotas</h2>
+            <p class="mt-1 text-sm text-gray-300">Te acompañan en la ciudad y suman Poder de Batalla. También caen: los osos, en las expediciones; los dragones, en el jefe de la semana.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-center">
+            @foreach (\App\Support\Mascota::EXTRAS as $claveMascota => $oferta)
+            @php $enVenta = new \App\Models\Objeto(\App\Support\Mascota::objeto($claveMascota, (int) $personaje->nivel, $oferta['rareza'])); @endphp
+            <div wire:key="mascota-{{ $claveMascota }}" class="metal-caja p-3 rounded-lg">
+                <div class="mascota-escena">
+                    @if ($personaje->ciudadActual?->gif)
+                    <img src="{{ asset('storage/posts/' . $personaje->ciudadActual->gif) }}" alt="" class="absolute inset-0 h-full w-full object-cover object-bottom">
+                    @endif
+                    <x-mascota :objeto="$enVenta" />
+                </div>
+                <h4 class="font-bold {{ \App\Support\Mascota::TODAS[$claveMascota]['texto'] }}">{{ $enVenta->nombre }}</h4>
+                <p class="text-xs {{ \App\Support\Botin::RAREZAS[$oferta['rareza']]['texto'] }}">{{ $enVenta->etiqueta() }} · Poder +{{ \App\Support\PoderBatalla::total($enVenta->stats) }}</p>
+                <button wire:click="comprarMascota('{{ $claveMascota }}')" wire:loading.attr="disabled" wire:confirm="¿Comprar {{ $enVenta->nombre }} por {{ number_format($oferta['precio'], 0, ',', '.') }} esmeraldas?" @disabled($personaje->diamante < $oferta['precio'])
+                    class="metal-boton mt-2 w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded text-sm font-bold text-white bg-gradient-to-b from-green-500 to-green-800 disabled:opacity-50">
+                    Comprar <span class="flex items-center gap-1"><img src="{{ asset('images/diamante.png?v=3') }}" alt="Esmeraldas" class="h-4 w-4">{{ number_format($oferta['precio'], 0, ',', '.') }}</span>
+                </button>
+            </div>
+            @endforeach
+        </div>
+    </div>
+
     {{-- Pociones de Poder por esmeraldas --}}
 
     <div class="metal-panel p-4 mt-6 rounded-xl border-red-500 space-y-4">

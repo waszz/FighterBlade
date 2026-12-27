@@ -142,6 +142,22 @@
 .cos-nombre-arcoiris { background-image: linear-gradient(90deg, #ff4d6d, #ffb000, #6ee07a, #3cc4f5, #a78bfa, #ff4d6d); animation: cosMover 3s linear infinite; filter: drop-shadow(0 1px 0 #000); }
 .cos-nombre-neon { color: #a5f3fc !important; -webkit-text-fill-color: #a5f3fc; animation: cosNeonTexto 1.5s ease-in-out infinite alternate; }
 
+/* --- Mascota (x-mascota): vuela en su tarjeta y en la zona, con su sombra en el piso --- */
+.mascota-escena { position: relative; overflow: hidden; height: 11rem; margin-bottom: 12px; border: 2px solid #000; border-radius: 8px; background: #07090d; box-shadow: 0 0 0 2px var(--m3); }
+.mascota-escena::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 40px 6px rgba(0, 0, 0, .75); }
+.mascota { position: absolute; bottom: 8px; left: 50%; width: 196px; padding-bottom: 20px; transform: translateX(-50%) scaleX(-1); pointer-events: none; }
+.mascota img { display: block; width: 100%; max-width: none; }
+.mascota::after { content: ''; position: absolute; bottom: 0; left: 22%; width: 48%; height: 14px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .8), rgba(0, 0, 0, .5) 50%, transparent); }
+
+/* En la zona, al lado del personaje y más alta (explorar) */
+.mascota-zona { left: 50%; width: 150px; padding-bottom: 46px; }
+@media (min-width: 640px) { .mascota-zona { left: 41%; width: 190px; } }
+/* Las que no vuelan (los osos): apoyadas en el piso */
+.mascota-suelo { width: 168px; padding-bottom: 3px; }
+.mascota-suelo::after { left: 4%; width: 90%; height: 16px; bottom: -3px; z-index: -1; }
+.mascota-zona.mascota-suelo { width: 125px; }
+@media (min-width: 640px) { .mascota-zona.mascota-suelo { width: 156px; } }
+
 /* --- Auras (x-con-aura): una capa detrás y otra delante del gif, con los pies sobre el sello del piso --- */
 .con-aura { position: relative; z-index: 10; isolation: isolate; width: max-content; margin-bottom: calc(var(--aura-alto) * .045); }
 .con-aura > :is(img, .gif-puesto) { position: relative; z-index: 1; }
@@ -150,10 +166,35 @@
 .gif-puesto { position: relative; isolation: isolate; }
 .gif-puesto > * { position: absolute; left: var(--x); top: var(--y); width: var(--ancho); height: var(--alto); max-width: none; }
 .gif-puesto > span { pointer-events: none; }
+/* Las 4 capas (guantes, armadura, casco, botas) son tiras de 4 cuadros que avanzan juntas, con los tiempos del gif original: 250, 160, 250 y 170 ms */
+.puesto-cuerpo { background-size: 400% 100%; background-repeat: no-repeat; animation: puestoCuadros .83s step-end infinite; }
+@keyframes puestoCuadros { 0% { background-position: 0 0; } 30.12% { background-position: 33.3333% 0; } 49.4% { background-position: 66.6667% 0; } 79.52% { background-position: 100% 0; } }
 .puesto-aura { filter: drop-shadow(0 0 1.5px var(--aura)) drop-shadow(0 0 5px var(--aura)); }
 .puesto-aura::before, .puesto-brillo { -webkit-mask: var(--silueta) 0 0 / 100% 100% no-repeat; mask: var(--silueta) 0 0 / 100% 100% no-repeat; }
 .puesto-aura::before { content: ''; position: absolute; inset: 0; background: var(--m2); }
 .puesto-brillo { opacity: .7; mix-blend-mode: screen; background: linear-gradient(115deg, transparent 47%, var(--reflejo) 50%, transparent 53%) 100% 0 / 300% 100% no-repeat; animation: puestoReflejo var(--ritmo) ease-in-out infinite; }
+/* Los demás personajes: su cuerpo en una tira de cuadros y encima las partes sueltas de cada pieza. Tamaño, lugar y animación de cada
+   una vienen del pose.css del personaje. Con forja, cada parte lleva atrás su resplandor y encima la luz */
+.gif-puesto.gif-partes > * { left: 0; top: 0; }
+.gif-partes :is(.parte, .tira) { transform-origin: 0 0; background-repeat: no-repeat; }
+/* Una pieza dibujada a medida para ese personaje: tira con sus cuadros, que tambien recorta el reflejo */
+.gif-partes .dibujo { position: absolute; background-image: var(--img); background-repeat: no-repeat; -webkit-mask-image: var(--img); -webkit-mask-repeat: no-repeat; }
+.dibujo[class*="brillo-"]::after {
+    content: ''; position: absolute; inset: 0; opacity: .7; mix-blend-mode: screen;
+    background: linear-gradient(115deg, transparent 47%, var(--reflejo) 50%, transparent 53%) 100% 0 / 300% 100% no-repeat; animation: puestoReflejo var(--ritmo) ease-in-out infinite;
+}
+/* Una zona del cuerpo (piernas, pecho o brazos): recorta las piezas con su forma y les pone sus sombras */
+.gif-partes .ropa { background-repeat: no-repeat; }
+.gif-partes > .zona { isolation: isolate; -webkit-mask-image: var(--zona); -webkit-mask-repeat: no-repeat; }
+.zona > * { position: absolute; left: 0; top: 0; max-width: none; }
+.zona > .sombra { background-image: var(--zona); mix-blend-mode: multiply; }
+.gif-partes .parte { background-image: var(--img); background-size: 100% 100%; }
+.gif-partes .parte-aura { filter: drop-shadow(0 0 1.5px var(--aura)) drop-shadow(0 0 5px var(--aura)); }
+.parte[class*="brillo-"]:not(.parte-aura)::after {
+    content: ''; position: absolute; inset: 0; opacity: .7; mix-blend-mode: screen; -webkit-mask: var(--img) 0 0 / 100% 100% no-repeat; mask: var(--img) 0 0 / 100% 100% no-repeat;
+    background: linear-gradient(115deg, transparent 47%, var(--reflejo) 50%, transparent 53%) 100% 0 / 300% 100% no-repeat; animation: puestoReflejo var(--ritmo) ease-in-out infinite;
+}
+.gif-partes > .puesto-chispas { width: 100%; height: 100%; }
 /* Destellos: estrellas de 4 puntas que se prenden y se apagan en dos tandas */
 .puesto-chispas::before, .puesto-chispas::after {
     --e: 8px 1px at; --v: 1px 8px at; --c: #fff 0, color-mix(in srgb, var(--aura) 60%, #fff) 35%, transparent 100%;
@@ -164,7 +205,7 @@
 .puesto-chispas::after  { --p1: 24% 26%; --p2: 50% 42%; --p3: 56% 76%; animation-delay: -1.2s; }
 @keyframes puestoReflejo { 0%, 25% { background-position: 100% 0; } 90%, 100% { background-position: 0 0; } }
 @keyframes puestoChispa { 0%, 45%, 100% { opacity: 0; } 20% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .puesto-brillo, .puesto-chispas::before, .puesto-chispas::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .puesto-brillo, .parte::after, .puesto-chispas::before, .puesto-chispas::after { animation: none; } }
 .aura-capa { position: absolute; z-index: 0; bottom: calc(var(--aura-alto) * -.12); left: calc(50% + var(--aura-x, 0px)); height: var(--aura-alto); width: var(--aura-alto); max-width: none; transform: translateX(-50%); pointer-events: none; }
 .aura-adelante { z-index: 2; }
 
@@ -245,6 +286,7 @@
 .marco-guantes       { --gema: #f97316; }
 .marco-botas         { --gema: #14b8a6; }
 .marco-reliquia      { --gema: #a855f7; }
+.marco-mascota       { --gema: #f43f5e; }
 .marco-pocion        { --gema: #14b8a6; }
 .marco-recurso       { --gema: #eab308; }
 .marco-neutro        { --gema: #334155; }
@@ -257,28 +299,49 @@
 .brillo-75  { --m1: #ffd9a8; --m2: #dd7a35; --m3: #94400f; --m4: #451a03; --aura: #ff6a00; --reflejo: rgba(255, 237, 160, .9); --ritmo: 2.4s; }
 .brillo-100 { --m1: #fff6c4; --m2: #f0c23a; --m3: #a87510; --m4: #523403; --aura: #ffd700; --reflejo: rgba(255, 255, 255, .95); --ritmo: 1.9s; }
 
-/* El bloque de metal: 4 caras biseladas (la de arriba recibe la luz), canto con espesor y sombra */
+/* El marco: acero (oro en +100) con relieve, espesor y sombra. El color de la forja o la rareza va en el borde de luz */
+.marco-parte { --f1: #f4f6f8; --f2: #a9b1bc; --f3: #6d7581; --f4: #333942; }
+.marco-parte.brillo-100 { --f1: #fff6c4; --f2: #f0c23a; --f3: #a87510; --f4: #523403; }
 .marco-cuerpo {
-    position: absolute; inset: 0; padding: 9cqw; border-radius: 9cqw; transform-style: preserve-3d;
-    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .18s ease-out;
-    background: conic-gradient(from -45deg, var(--m1) 0 25%, var(--m3) 0 50%, var(--m4) 0 75%, var(--m2) 0);
-    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .75), inset 0 0 0 max(2px, 2.5cqw) rgba(255, 255, 255, .16),
-        0 2.5cqw 0 var(--m4), 0 4cqw 0 #000, 0 7cqw 8cqw rgba(0, 0, 0, .65);
+    position: absolute; inset: 0; padding: 7.5cqw; border-radius: 13cqw; transform-style: preserve-3d;
+    transition: transform .18s ease-out;
+    background: linear-gradient(150deg, var(--f1), var(--f2) 28%, var(--f3) 55%, var(--f2) 78%, var(--f4));
+    box-shadow: inset 0 0 0 max(1px, 1cqw) rgba(0, 0, 0, .55), inset 0 0 0 max(2px, 2.4cqw) rgba(255, 255, 255, .28),
+        0 0 0 max(1px, 1.8cqw) var(--aura), 0 3cqw 0 max(1px, 1cqw) var(--f4), 0 7cqw 7cqw rgba(0, 0, 0, .65);
 }
+/* Quieto va sin transformar: así los dibujos se ven nítidos. Solo se inclina con el mouse encima */
+.marco-parte:hover .marco-cuerpo { transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+/* La escuadra de la esquina, detrás del nivel */
+.marco-cuerpo::before {
+    content: ''; position: absolute; left: -2.5cqw; top: -2.5cqw; width: 52cqw; height: 52cqw; border-radius: 13cqw 0 0 0; pointer-events: none;
+    background: linear-gradient(135deg, var(--f1), var(--f2) 45%, var(--f3)); filter: drop-shadow(0 0 max(.5px, .8cqw) #000);
+    clip-path: polygon(0 0, 100% 0, 92% 13%, 13% 13%, 13% 92%, 0 100%);
+}
+.marco-vacio .marco-cuerpo::before { display: none; }
 /* La foto, hundida en el marco */
-.marco-foto { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 4cqw; background: #0a0e14; }
+.marco-foto { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 7cqw; background: #0a0e14; }
 .marco-foto img { display: block; width: 100%; height: 100%; margin: 0; object-fit: cover; border: 0; border-radius: 0; box-shadow: none; }
 .marco-foto::after {
     content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
-    background: radial-gradient(circle at var(--lx) var(--ly), rgba(255, 255, 255, .38), transparent 55%);
-    box-shadow: inset 0 0 0 max(1px, 1.5cqw) rgba(0, 0, 0, .85), inset 0 5cqw 8cqw rgba(0, 0, 0, .6), inset 0 -4cqw 12cqw rgba(0, 0, 0, .55);
+    background: radial-gradient(circle at var(--lx) var(--ly), rgba(255, 255, 255, .34), transparent 55%);
+    box-shadow: inset 0 0 0 max(1px, 1.5cqw) rgba(0, 0, 0, .8), inset 0 4cqw 6cqw rgba(0, 0, 0, .55), inset 0 -3cqw 9cqw rgba(0, 0, 0, .4);
 }
-/* Joyas y pociones: el dibujo entero sobre un fondo de su color. Vacío: solo el hueco */
-.marco-entero .marco-foto { padding: 7cqw; background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--gema) 55%, #000), #07090d 78%); }
-.marco-entero .marco-foto img { object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .8)); }
-/* Botín: los dibujos ya traen aire alrededor, van más grandes y con más luz detrás */
-.marco-parte[class*="rareza-"] .marco-foto { padding: 0; background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--gema) 80%, #223), #0b0e15 85%); }
-.marco-parte[class*="rareza-"] .marco-foto img { filter: brightness(1.2) drop-shadow(0 2px 2px rgba(0, 0, 0, .8)); }
+/* Botín, joyas, pociones y mascotas: el dibujo se sale del marco, con canto y sombra, sobre un fondo de su color con rombos grabados */
+.marco-entero .marco-foto {
+    overflow: visible; transform-style: preserve-3d;
+    background: repeating-linear-gradient(45deg, rgba(255, 255, 255, .05) 0 9cqw, transparent 0 18cqw), repeating-linear-gradient(-45deg, rgba(0, 0, 0, .1) 0 9cqw, transparent 0 18cqw),
+        radial-gradient(circle at 60% 35%, color-mix(in srgb, var(--gema) 78%, #fff 6%), color-mix(in srgb, var(--gema) 52%, #10141c) 90%);
+}
+.marco-entero .marco-foto img {
+    /* Se agranda con medidas reales y no con scale(), que lo dejaba borroso */
+    --lado: calc(var(--sale, 1.38) * 100%); width: var(--lado); height: var(--lado); max-width: none; left: calc((1 - var(--sale, 1.38)) * 50%); top: calc((1 - var(--sale, 1.38)) * 50%);
+    position: absolute; z-index: 1; object-fit: contain;
+    filter: brightness(1.18) contrast(1.05) drop-shadow(0 max(.6px, 1cqw) 0 #0c0a0c) drop-shadow(2.5cqw 4.5cqw 2.5cqw rgba(0, 0, 0, .7));
+}
+/* Cada cosa a su altura solo mientras se inclina (--alto) */
+.marco-parte:hover, .marco-vitrina { --alto: 1; }
+.marco-entero .marco-foto img { transform: translateZ(calc(10px * var(--alto, 0))); }
+.marco-mascota { --sale: 1.08; } .marco-pocion, .marco-recurso, .marco-cofre { --sale: 1.22; }
 .marco-vacio .marco-cuerpo { filter: brightness(.55); }
 .marco-vacio .marco-foto { display: flex; align-items: center; justify-content: center; font: 700 34cqw/1 Arial, sans-serif; color: #6b7280; }
 /* Panel del mismo metal que los marcos: bordes biselados con la luz arriba, y una placa con el título sobre el borde */
@@ -298,49 +361,59 @@
     box-shadow: inset 0 2px 4px #000, 0 0 0 1px #000, 0 0 0 2px var(--m3);
 }
 
-/* Inventario: el personaje en el medio y lo equipado a los costados. Angosto (celular), la foto va arriba de los datos;
-   desde 640px de ancho del panel, al lado. El borde y el nombre toman el color de la forja */
-.equipamiento { container-type: inline-size; }
-.equipo-grilla { display: grid; grid-template-columns: 4.7rem minmax(0, 1fr) 4.7rem; gap: 5px; }
-.equipo-columna { display: grid; grid-auto-rows: 1fr; gap: 6px; min-width: 0; }
-.equipo-botin { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-top: 6px; }
+/* Inventario: el personaje en el medio y sus ranuras alrededor, solo con el ícono (x-casilla-equipada): 5 de cada lado y 3 abajo */
+.equipamiento { container-type: inline-size; --ranura: 3rem; max-width: 23rem; margin: 0 auto; }
+.equipo-grilla { display: grid; grid-template: "izquierda escena derecha" "abajo abajo abajo" / var(--ranura) minmax(0, 1fr) var(--ranura); gap: 9px 11px; }
+.equipo-izquierda { grid-area: izquierda; } .equipo-derecha { grid-area: derecha; }
+.equipo-columna { display: grid; grid-auto-rows: 1fr; gap: 9px; min-width: 0; }
+.equipo-abajo { grid-area: abajo; display: grid; grid-template-columns: repeat(3, var(--ranura)); justify-content: center; gap: 22px; }
 .equipo-escena {
-    --escala-gif: .75; position: relative; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; min-height: 19rem; padding-bottom: 6px;
+    grid-area: escena;
+    --escala-gif: .85; position: relative; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; padding-bottom: 10px;
     border: 2px solid #000; border-radius: 8px; background: #07090d; box-shadow: 0 0 0 2px var(--m3);
 }
 .equipo-escena::after { content: ''; position: absolute; inset: 0; z-index: 5; pointer-events: none; box-shadow: inset 0 0 40px 6px rgba(0, 0, 0, .75); }
 .equipo-cifra { display: flex; align-items: center; gap: 10px; padding: 4px 12px; border-radius: 6px; line-height: 1.2; background: #07090d; box-shadow: inset 0 2px 4px #000, 0 0 0 1px #000, 0 0 0 2px var(--m3); }
 .equipo-cifra b { font-size: 1.35rem; text-shadow: 0 1px 0 #000; }
-.casilla {
-    display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 7px 4px 5px; text-align: center; font-size: 11px; line-height: 1.25;
-    border: 2px solid color-mix(in srgb, var(--gema) 65%, var(--m3)); border-radius: 8px;
-    background: linear-gradient(100deg, color-mix(in srgb, var(--gema) 24%, #0a0e15), #090c12 70%); box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000; transition: filter .15s;
-}
-.casilla[class*="brillo-"] { border-color: var(--m2); box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000, 0 0 9px var(--aura); }
+.casilla { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-width: 0; transition: filter .15s; }
 .casilla:not(:disabled):hover { filter: brightness(1.25); }
 .casilla:disabled { cursor: default; }
-.casilla-foto { width: 3.4rem; height: 3.4rem; margin-bottom: 3px; }
-.casilla-datos { display: block; width: 100%; min-width: 0; }
-.casilla-datos > span { display: block; }
-.casilla-tipo, .casilla-extra { display: none !important; }
-.casilla:disabled .casilla-tipo { display: block !important; font-weight: 800; color: color-mix(in srgb, var(--gema) 55%, #fff); }
-.casilla-datos > .casilla-nombre { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-weight: 800; color: #fff; text-shadow: 0 1px 0 #000; }
-.casilla[class*="brillo-"] :is(.casilla-nombre, .casilla-forja) { color: var(--m1); }
-.casilla-forja { color: #d1d5db; }
-.casilla-poder { font-weight: 800; color: #fde047; }
-@container (min-width: 400px) { .equipo-grilla { grid-template-columns: 5.4rem minmax(0, 1fr) 5.4rem; gap: 6px; } .equipo-escena { --escala-gif: .95; } }
-@container (min-width: 640px) {
-    .equipo-grilla { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr); gap: 10px; }
-    .equipo-columna { gap: 10px; }
-    .equipo-botin { gap: 10px; margin-top: 10px; }
-    .equipo-escena { --escala-gif: 1.45; min-height: 26rem; padding-bottom: 14px; }
-    .casilla { flex-direction: row; gap: 12px; padding: 10px; text-align: left; font-size: 13px; }
-    .casilla-foto { width: 4.6rem; height: 4.6rem; }
-    .casilla-extra { display: block !important; }
-    .casilla-tipo { display: block !important; font-size: 10px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: color-mix(in srgb, var(--gema) 55%, #fff); }
-    .casilla-nombre { font-size: 14px; }
+.casilla-foto { width: var(--ranura); height: var(--ranura); }
+.casilla-nombre { max-width: calc(100% + 8px); overflow: hidden; font-size: 10px; font-weight: 700; line-height: 1.1; white-space: nowrap; color: #d1d5db; text-shadow: 0 1px 0 #000; }
+.casilla:disabled .casilla-nombre { color: #7b8494; }
+@container (min-width: 340px) { .equipamiento > * { --ranura: 3.25rem; } .equipo-escena { --escala-gif: 1; } .casilla-nombre { font-size: 11px; } }
+
+.bolsa-recursos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 8px 0 12px; font: 600 13px ui-monospace, Consolas, monospace; }
+@media (min-width: 1024px) { .bolsa-recursos { grid-template-columns: 1.5fr 1.2fr 1.1fr repeat(3, 1fr); } }
+/* Al arrastrar un objeto: dónde va (resources/js/app.js) */
+.casilla.soltar-aca .casilla-foto { border-radius: .6rem; outline: 3px solid #4ade80; outline-offset: 2px; box-shadow: 0 0 16px 4px #4ade80aa; animation: soltarAca .7s ease-in-out infinite alternate; }
+.panel-metal.soltar-aca { outline: 3px solid #4ade80; outline-offset: 2px; }
+@keyframes soltarAca { from { outline-color: #4ade80aa; } to { outline-color: #4ade80; } }
+/* La bolsa: solo íconos. Si entra al lado del personaje (inventario-dos), se desliza por dentro */
+.bolsa { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.6rem, 1fr)); gap: 12px; padding: 6px; }
+.bolsa-dato { position: absolute; right: 7px; bottom: 11px; z-index: 5; padding: 0 4px; border-radius: 4px; background: rgba(0, 0, 0, .8); font-size: 10px; font-weight: 800; line-height: 1.4; pointer-events: none; }
+@media (min-width: 640px) { .bolsa { grid-template-columns: repeat(auto-fill, 3.75rem); justify-content: center; } }
+@media (min-width: 1536px) {
+    .inventario-dos { display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); gap: 0 14px; align-items: start; max-width: 66rem; margin: 0 auto; }
+    .inventario-dos > .panel-metal { grid-column: 1; width: 100%; max-width: none; margin-inline: 0; }
+    .inventario-dos > .inventario-bolsa { grid-column: 2; margin-top: 1.25rem; }
+    .inventario-bolsa .bolsa { max-height: 27rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #64748b #0a0e15; }
 }
-@container (min-width: 640px) and (max-width: 767px) { .equipo-botin .casilla { flex-direction: column; gap: 6px; text-align: center; } }
+
+/* Descripción de un objeto (x-tarjeta-objeto) */
+.tarjeta-objeto { width: 100%; max-width: 21.5rem; margin: auto; padding: 14px; color: #fff; }
+.tarjeta-cabeza { display: flex; align-items: center; gap: 14px; padding-bottom: 14px; }
+.tarjeta-datos { overflow: hidden; border-radius: 6px; background: rgba(0, 0, 0, .45); box-shadow: inset 0 2px 4px #000, 0 0 0 1px #000; }
+.tarjeta-datos:empty { display: none; }
+.tarjeta-datos > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 12px; font-size: 13px; }
+.tarjeta-datos > div + div { border-top: 1px solid rgba(255, 255, 255, .08); }
+.tarjeta-datos dt { color: #9ca3af; }
+.tarjeta-datos dd { font-weight: 800; }
+.tarjeta-texto { margin-top: 10px; font-size: 12.5px; line-height: 1.45; color: #d1d5db; }
+.tarjeta-botones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.tarjeta-principal, .tarjeta-precio, .tarjeta-botones > :nth-child(5) { grid-column: 1 / -1; }
+.tarjeta-precio { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tarjeta-precio input { min-width: 0; width: 100%; }
 
 /* Botones y campos del mismo metal. Color del botón con --boton */
 .boton-metal {
@@ -481,22 +554,22 @@ nav.metal-panel { background: #0a0e14 center / cover; }
     border: 4px solid; border-color: #4b525d #2b3038 #171a1f #3a4049; background: #080a0e; box-shadow: 0 0 0 1px #000, inset 0 4px 8px #000;
 }
 
-/* Nivel, puntos de calidad y gema: van por delante del marco, por eso se despegan al inclinarlo */
-.marco-nivel, .marco-calidad, .marco-gema { position: absolute; z-index: 2; pointer-events: none; }
+/* Nivel, estrella, + y rombos: van por delante del marco, por eso se despegan al inclinarlo */
+.marco-nivel, .marco-estrella, .marco-mas, .marco-calidad { position: absolute; z-index: 2; pointer-events: none; }
 .marco-nivel {
-    top: -3cqw; left: -3cqw; min-width: 29cqw; padding: 0 3cqw; transform: translateZ(14px); border-radius: 5cqw; text-align: center;
-    font: 900 max(9px, 15cqw)/1.45 'Arial Black', Arial, sans-serif; letter-spacing: -.04em; color: #fff; text-shadow: 0 1px 0 #000, 0 0 3px #000;
-    background: linear-gradient(160deg, var(--m2), var(--m4) 70%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 0 0 1px #000, 0 1.5cqw 2cqw rgba(0, 0, 0, .7);
+    top: -1cqw; left: -1cqw; display: grid; place-items: center; width: 33cqw; height: 33cqw; transform: translateZ(calc(12px * var(--alto, 0))); border-radius: 50%;
+    font: 900 max(9px, 13.5cqw)/1 'Arial Black', Arial, sans-serif; letter-spacing: -.06em; color: #fff; text-shadow: 0 1px 0 #000, 0 0 3px #000;
+    /* El color de su ranura o de su rareza */
+    background: radial-gradient(circle at 40% 30%, color-mix(in srgb, var(--gema) 85%, #fff 10%), color-mix(in srgb, var(--gema) 48%, #000) 85%);
+    box-shadow: inset 0 0 0 max(1px, 1cqw) rgba(0, 0, 0, .5), 0 0 0 max(1px, 2.2cqw) var(--f2), 0 0 0 max(2px, 3.4cqw) #14171c, 0 2cqw 3cqw 2cqw rgba(0, 0, 0, .5);
 }
-.marco-calidad { left: 7cqw; bottom: 3cqw; display: flex; gap: 2.5cqw; transform: translateZ(10px); }
-.marco-calidad i { width: 6cqw; height: 6cqw; rotate: 45deg; background: #12151a; box-shadow: 0 0 0 max(1px, 1cqw) #000, inset 0 1px 0 rgba(255, 255, 255, .15); }
-.marco-calidad i.lleno { background: linear-gradient(135deg, #fff, var(--aura)); box-shadow: 0 0 0 max(1px, 1cqw) #000, 0 0 5cqw var(--aura); }
-.marco-gema {
-    right: -2cqw; bottom: -2cqw; width: 23cqw; height: 23cqw; border-radius: 50%; transform: translateZ(14px);
-    background: radial-gradient(circle at 35% 28%, #fff 0 9%, var(--gema) 38%, color-mix(in srgb, var(--gema) 35%, #000) 85%);
-    box-shadow: inset 0 0 0 max(1px, 1cqw) rgba(0, 0, 0, .6), 0 0 0 max(1px, 3cqw) var(--m2), 0 0 0 max(2px, 4.5cqw) #000;
-}
+/* La estrella de la forja (public/images/forja): bronce en +25, plata en +50, oro en +75 y con rayos en +100 */
+.marco-estrella { top: -10cqw; right: -10cqw; width: 42cqw; height: 42cqw; max-width: none; transform: translateZ(calc(18px * var(--alto, 0))); filter: drop-shadow(0 1.5cqw 1.5cqw rgba(0, 0, 0, .75)); }
+.estrella-100 { top: -13cqw; right: -13cqw; width: 49cqw; height: 49cqw; animation: marcoEstrella 1.6s ease-in-out infinite alternate; }
+.marco-mas { right: -1cqw; bottom: 3cqw; padding: .06em .4em; transform: translateZ(calc(18px * var(--alto, 0))); border-radius: 99px; font: 800 max(8.5px, 14cqw)/1.35 Arial, sans-serif; color: #fff; text-shadow: 0 1px 1px #000; background: #22262d; box-shadow: 0 0 0 max(1px, 1.4cqw) var(--aura), 0 0 0 max(2px, 2.6cqw) #0b0d10; }
+.marco-calidad { left: 9cqw; bottom: -1cqw; display: flex; gap: 3cqw; transform: translateZ(calc(12px * var(--alto, 0))); }
+.marco-calidad i { width: 7cqw; height: 7cqw; rotate: 45deg; background: #23272e; box-shadow: 0 0 0 max(.6px, 1cqw) #0b0d10; }
+.marco-calidad i.lleno { background: linear-gradient(135deg, #fff, var(--aura) 60%); }
 
 /* Desde +25: aura por fuera y un reflejo que cruza la foto */
 [class*="brillo-"].marco-parte::before {
@@ -504,9 +577,8 @@ nav.metal-panel { background: #0a0e14 center / cover; }
     background: var(--aura); filter: blur(5px); opacity: .75;
 }
 [class*="brillo-"] .marco-foto::before {
-    content: ''; position: absolute; inset: -20%; z-index: 1; pointer-events: none;
-    background: linear-gradient(115deg, transparent 38%, var(--reflejo) 50%, transparent 62%);
-    transform: translateX(-120%); animation: forjaReflejo var(--ritmo) ease-in-out infinite;
+    content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit; transform: translateZ(calc(11px * var(--alto, 0)));
+    background: linear-gradient(115deg, transparent 42%, var(--reflejo) 50%, transparent 58%) 130% 0 / 300% 100% no-repeat; animation: forjaReflejo var(--ritmo) ease-in-out infinite;
 }
 /* +75 fuego y +100 oro con arcoíris: el aura es más grande, despareja y late */
 .brillo-75.marco-parte::before, .brillo-100.marco-parte::before { inset: -9%; filter: blur(7px); opacity: 1; animation: marcoAura 1.6s ease-in-out infinite alternate; }
@@ -516,10 +588,11 @@ nav.metal-panel { background: #0a0e14 center / cover; }
 .marco-vitrina .marco-cuerpo { animation: marcoVitrina 6s ease-in-out infinite; }
 .marco-vitrina:hover .marco-cuerpo { animation: none; }
 
-@keyframes forjaReflejo { 0%, 35% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+@keyframes forjaReflejo { 0%, 35% { background-position: 130% 0; } 85%, 100% { background-position: -30% 0; } }
+@keyframes marcoEstrella { from { filter: drop-shadow(0 1.5cqw 1.5cqw rgba(0, 0, 0, .75)); } to { filter: drop-shadow(0 0 5cqw #ffd84d); } }
 @keyframes marcoAura { from { transform: scale(.95); opacity: .7; } to { transform: scale(1.05); opacity: 1; } }
 @keyframes marcoVitrina { 0%, 100% { transform: rotateX(8deg) rotateY(-20deg); } 50% { transform: rotateX(-4deg) rotateY(20deg); } }
-@media (prefers-reduced-motion: reduce) { .marco-parte::before, .marco-foto::before, .marco-cuerpo { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .marco-parte::before, .marco-foto::before, .marco-cuerpo, .marco-estrella { animation: none !important; } }
 
 /* Lo elegido (ring-2 ring-…): el relieve del metal usa box-shadow y taparía el anillo, así que va con outline */
 .metal-caja.ring-2, .metal-panel.ring-2, .metal-boton.ring-2 { outline: 3px solid var(--tw-ring-color); outline-offset: 1px; }

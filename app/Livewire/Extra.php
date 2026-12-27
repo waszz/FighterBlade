@@ -85,6 +85,34 @@ public function comprarGemas($tipo, $cantidad)
     $this->dispatch('statsActualizados');
 }
 
+// Mascotas por esmeraldas (App\Support\Mascota::EXTRAS), del nivel que puede usar
+public function comprarMascota($clave)
+{
+    $oferta = \App\Support\Mascota::EXTRAS[$clave] ?? null;
+    $personaje = Personaje::where('user_id', auth()->id())->find($this->personaje->id);
+    if (! $oferta || ! $personaje) {
+        return;
+    }
+
+    $mascota = \App\Support\Mascota::objeto($clave, (int) $personaje->nivel, $oferta['rareza']);
+    $mascota['nivel'] = min($mascota['nivel'], (int) $personaje->nivel);
+    $error = \Illuminate\Support\Facades\DB::transaction(function () use ($personaje, $oferta, $mascota) {
+        if (! $personaje->tieneLugar()) {
+            return Personaje::MENSAJE_INVENTARIO_LLENO;
+        }
+        if (! Personaje::whereKey($personaje->id)->where('diamante', '>=', $oferta['precio'])->decrement('diamante', $oferta['precio'])) {
+            return 'No tenés suficientes esmeraldas.';
+        }
+        \App\Support\Botin::dar($personaje, $mascota);
+        return null;
+    });
+    $this->personaje->refresh();
+
+    session()->flash('mensaje', $error ?? "¡Compraste {$mascota['nombre']}! Está en tu inventario.");
+    session()->flash('error', (bool) $error);
+    $this->dispatch('statsActualizados');
+}
+
 public function cargarSuperPociones()
 {
     $this->superPociones = MercadoPocion::whereIn('nombre', \App\Support\PocionPoder::nombres())->orderBy('precio')->get();

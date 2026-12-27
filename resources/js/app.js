@@ -41,3 +41,54 @@ document.addEventListener('pointermove', (e) => {
     marco.style.setProperty('--lx', `${x * 100}%`);
     marco.style.setProperty('--ly', `${y * 100}%`);
 }, { passive: true });
+
+// Inventario: con click derecho, o arrastrando entre la bolsa y el personaje, se equipa y se desequipa.
+// data-guardado: un objeto de la bolsa (data-va-en: su ranura); data-ranura: una ranura; data-soltar: el panel donde se suelta
+let arrastrado = null;
+let moviendoObjeto = false;
+const objetoDe = (el) => {
+    const nodo = el.closest?.('[data-guardado], [data-ranura][draggable]');
+    return nodo && { nodo, accion: nodo.dataset.guardado ? 'equipar' : 'desequipar', valor: nodo.dataset.guardado ?? nodo.dataset.ranura };
+};
+const moverObjeto = async ({ nodo, accion, valor }) => {
+    const componente = window.Livewire?.find(nodo.closest('[wire\\:id]')?.getAttribute('wire:id'));
+    if (!componente || moviendoObjeto) return;
+    moviendoObjeto = true;
+    try {
+        await (accion === 'equipar' ? componente.call('equiparRapido', Number(valor)) : componente.call('desequiparRapido', valor));
+    } finally {
+        moviendoObjeto = false;
+    }
+};
+const terminarArrastre = () => {
+    arrastrado = null;
+    document.querySelectorAll('.soltar-aca').forEach((el) => el.classList.remove('soltar-aca'));
+};
+document.addEventListener('contextmenu', (e) => {
+    const objeto = objetoDe(e.target);
+    if (!objeto) return;
+    e.preventDefault();
+    // En el celular, mantener apretado también llega acá: ahí no se equipa solo
+    if (!e.pointerType || e.pointerType === 'mouse') moverObjeto(objeto);
+});
+document.addEventListener('dragstart', (e) => {
+    const objeto = objetoDe(e.target);
+    if (!objeto) return;
+    arrastrado = objeto;
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', '');
+    const marco = objeto.nodo.querySelector('.marco-parte');
+    if (marco) e.dataTransfer.setDragImage(marco, marco.offsetWidth / 2, marco.offsetHeight / 2);
+    // Se marca dónde va
+    document.querySelector(objeto.accion === 'equipar' ? `[data-ranura="${objeto.nodo.dataset.vaEn}"]` : '[data-soltar="desequipar"]')?.classList.add('soltar-aca');
+});
+document.addEventListener('dragover', (e) => {
+    if (arrastrado && e.target.closest?.(`[data-soltar="${arrastrado.accion}"]`)) e.preventDefault();
+});
+document.addEventListener('drop', (e) => {
+    if (!arrastrado || !e.target.closest?.(`[data-soltar="${arrastrado.accion}"]`)) return;
+    e.preventDefault();
+    moverObjeto(arrastrado);
+    terminarArrastre();
+});
+document.addEventListener('dragend', terminarArrastre);

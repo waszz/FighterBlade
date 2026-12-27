@@ -256,19 +256,29 @@ class Inventario extends Component
         $this->dispatch('success', ['message' => (count($tipos) === 3 ? 'Set completo' : ucfirst($tipos[0])) . " de {$set->titulo} agregado al inventario."]);
     }
 
-    // El ojo: mostrar u ocultar, para todos, el equipamiento puesto sobre el personaje. El poder no cambia
-    public function alternarEquipamientoVisible()
+    // Los ojos: mostrar u ocultar, para todos, una pieza puesta sobre el personaje (sin $lugar, todas). El poder no cambia
+    public function alternarEquipamientoVisible(?string $lugar = null)
     {
         $pj = Personaje::where('user_id', auth()->id())->find($this->personaje->id);
-        if (! $pj) {
+        $todas = \App\Support\Equipamiento::VISIBLES;
+        if (! \App\Support\Equipamiento::$seVen || ! $pj || ($lugar !== null && ! in_array($lugar, $todas, true))) {
             return;
         }
-        $ocultar = ! $pj->ocultar_equipamiento;
-        Personaje::whereKey($pj->id)->update(['ocultar_equipamiento' => $ocultar]);
+        $ocultas = \App\Support\Equipamiento::ocultas($pj);
+        if ($lugar === null) {
+            // Si se ve alguna de las que lleva, las oculta todas; si no, las muestra todas
+            $ocultar = (bool) array_diff(\App\Support\Equipamiento::visiblesPuestas($pj), $ocultas);
+            $ocultas = $ocultar ? $todas : [];
+        } else {
+            $ocultar = ! in_array($lugar, $ocultas, true);
+            $ocultas = $ocultar ? [...$ocultas, $lugar] : array_diff($ocultas, [$lugar]);
+        }
+        Personaje::whereKey($pj->id)->update(['piezas_ocultas' => implode(',', $ocultas) ?: null]);
 
         $this->personaje = $pj->fresh(['equipo', 'entrenamiento', 'accesorio']);
         $this->dispatch('statsActualizados'); // el personaje del panel lateral
-        $this->dispatch('success', ['message' => $ocultar ? 'Equipamiento oculto: nadie lo ve, pero sigue sumando poder.' : 'Equipamiento visible para todos.']);
+        $que = $lugar === null ? 'Equipamiento' : \App\Support\Botin::LUGARES[$lugar]['nombre'];
+        $this->dispatch('success', ['message' => $que . ($ocultar ? ': ya no se ve en tu personaje, pero sigue sumando poder.' : ': ahora se ve en tu personaje.')]);
     }
 
     // Admin: las 6 piezas de un equipamiento (App\Support\Equipamiento), para probarlo
@@ -290,6 +300,23 @@ class Inventario extends Component
         $this->modalAgregarParteAbierto = false;
         $this->actualizarObjetos();
         $this->dispatch('success', ['message' => "Equipamiento {$equipamiento['nombre']} agregado al inventario."]);
+    }
+
+    // Admin: una mascota (App\Support\Mascota), para probarla
+    public function agregarMascotaAdmin($clave)
+    {
+        abort_unless(auth()->user()?->isAdmin(), 403);
+        if (! isset(\App\Support\Mascota::TODAS[$clave])) {
+            return;
+        }
+
+        $mascota = \App\Support\Mascota::objeto($clave, (int) $this->personaje->nivel, 'epico');
+        $mascota['nivel'] = min($mascota['nivel'], (int) $this->personaje->nivel);
+        \App\Support\Botin::dar($this->personaje, $mascota);
+
+        $this->modalAgregarParteAbierto = false;
+        $this->actualizarObjetos();
+        $this->dispatch('success', ['message' => "{$mascota['nombre']} agregado al inventario."]);
     }
 
     public function cargarObjetos()
@@ -993,9 +1020,7 @@ class Inventario extends Component
 
         $this->objetoEquipado     = $objeto;
         $this->objetoSeleccionado = null;
-
-       
-
+        $this->dispatch('statsActualizados'); // el personaje y el poder del panel lateral
     }
 
     public function abrirModalTirarObjeto($objetoId)
@@ -1169,6 +1194,50 @@ class Inventario extends Component
         $this->modalDesequiparAbierto = true;
     }
 
+    // Click derecho o arrastrar hasta el personaje (resources/js/app.js): equipa sin abrir la tarjeta, con las mismas reglas
+    public function equiparRapido($objetoId)
+    {
+        $objeto = $this->miObjeto($objetoId);
+        if (! $objeto) {
+            return;
+        }
+        if ($objeto->tipo === 'cofre') {
+            $this->mostrarOpciones($objetoId); // no se equipa: se abre desde su tarjeta
+            return;
+        }
+
+        if ($objeto->pocion || $objeto->tipo === 'pocion') {
+            $this->mensajeErrorEquiparPocion = null;
+            $this->pocionSeleccionada = $this->procesarObjeto($objeto);
+            $this->equiparPocion();
+            $error = $this->mensajeErrorEquiparPocion;
+            $this->mensajeErrorEquiparPocion = $this->pocionSeleccionada = null;
+        } else {
+            $this->equiparObjeto($objetoId);
+            $error = $this->mensajeErrorEquipar;
+            $this->mensajeErrorEquipar = null;
+        }
+        if ($error) {
+            $this->dispatch('error', ['message' => trim(str_replace('❌', '', $error))]);
+            return;
+        }
+        $this->dispatch('statsActualizados');
+    }
+
+    // Lo mismo al revés: click derecho en una ranura o arrastrar lo puesto hasta la bolsa
+    public function desequiparRapido($lugar)
+    {
+        if ($lugar === 'pocion') {
+            $this->desequiparPocion();
+            $this->dispatch('statsActualizados');
+        } elseif ($lugar === 'recurso') {
+            $this->desequiparPocionRecurso();
+        } elseif (in_array($lugar, Personaje::LUGARES_EQUIPO, true) && $this->personaje->$lugar) {
+            $this->tipoDesequipar = $lugar;
+            $this->confirmarDesequipar();
+        }
+    }
+
     public function cerrarModalDesequipar()
     {
         $this->modalDesequiparAbierto = false;
@@ -1259,7 +1328,7 @@ class Inventario extends Component
 
         $this->cerrarModalDesequipar();
         $this->reloadInventario++;
-
+        $this->dispatch('statsActualizados'); // el personaje y el poder del panel lateral
     }
 
     public function abrirModalGuardarOro()

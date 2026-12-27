@@ -237,6 +237,18 @@
             class="block max-w-none {{ $personaje->orientacion_gif === 'derecha' ? 'scale-x-[-1]' : '' }} {{ $claseEstadoEscena['personaje'] }}" /></x-con-aura>
         </div>
 
+        {{-- La mascota puesta, a su lado, con un ojo para verla o no. Con un rival enfrente no está --}}
+        @if (! $enemigo && \App\Support\Mascota::de($personaje->mascota))
+        @unless ($personaje->mascota_oculta)
+        <x-mascota :objeto="$personaje->mascota" class="mascota-zona" />
+        @endunless
+        @php $textoOjo = ($personaje->mascota_oculta ? 'Mostrar ' : 'Ocultar ') . $personaje->mascota->nombre; @endphp
+        <button type="button" wire:click="alternarMascota" wire:loading.attr="disabled" wire:target="alternarMascota" title="{{ $textoOjo }}" aria-label="{{ $textoOjo }}"
+                class="metal-boton absolute top-2 left-3 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-b text-sm {{ $personaje->mascota_oculta ? 'from-gray-600 to-gray-800 text-gray-300' : 'from-sky-500 to-sky-800 text-white' }}">
+          <i class="fa-solid {{ $personaje->mascota_oculta ? 'fa-eye-slash' : 'fa-eye' }}"></i>
+        </button>
+        @endif
+
         {{-- Enemigo --}}
         @if($enemigo)
         {{-- Su + y su poder, antes de pelear (tocándolo se ve el detalle) --}}

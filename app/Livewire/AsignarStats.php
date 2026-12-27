@@ -109,6 +109,8 @@ public function quitarEstado($nombreEstado)
         $forjaJoya = (int) $pj->joya?->forja;
         $forjaBotin = (int) collect(array_keys(\App\Support\Botin::LUGARES))->sum(fn ($lugar) => (int) $pj->$lugar?->forja);
         $botin  = $pj->poderBotin();
+        $mascota = $deObjeto($pj->mascota);
+        $forjaMascota = (int) $pj->mascota?->forja;
         $bonusSet = $pj->bonusSet()['poder'] ?? 0;
         $bonusEquipamiento = $pj->bonusEquipamiento();
         $forja  = $partes->sum('forja') + $forjaJoya + $forjaBotin;
@@ -132,12 +134,13 @@ public function quitarEstado($nombreEstado)
         return [
             'Nivel'            => $nivel,
             'Entrenado'        => (int) $pj->poder_entrenado,
-            'Equipo'           => $equipo - $partes->sum('forja'),
+            'Partes del set'   => $equipo - $partes->sum('forja'),
             'Forja'            => $forja,
             'Set completo'     => $bonusSet,
             'Joya'             => $joya - $forjaJoya,
-            'Botín'            => $botin - $forjaBotin,
-            'Equipamiento'     => $bonusEquipamiento,
+            'Arma y armadura'  => $botin - $forjaBotin - ($mascota - $forjaMascota),
+            'Mascota'          => $mascota - $forjaMascota,
+            'Bonus de equipamiento' => $bonusEquipamiento,
             'Poderes y poción' => $conTodo - $pj->poderBase() - $equipo - $bonusSet - $joya - $botin - $bonusEquipamiento,
             'Estados'          => PoderBatalla::total($stats) - $conTodo,
         ];

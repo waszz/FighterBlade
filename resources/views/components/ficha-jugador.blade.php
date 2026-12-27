@@ -65,13 +65,13 @@
     </div>
 
     {{-- Botín (App\Support\Botin) --}}
-    <div class="mt-2 grid grid-cols-6 gap-1">
+    <div class="mt-2 grid grid-cols-7 gap-1">
         @foreach (\App\Support\Botin::LUGARES as $lugar => $datosLugar)
             @php $objeto = $botin[$lugar] ?? null; @endphp
             <button type="button" @if ($objeto) @click="parte = parte === '{{ $lugar }}' ? null : '{{ $lugar }}'" title="{{ $objeto->nombre }}" @else disabled title="Vacío" @endif
                     class="flex min-w-0 flex-col items-center rounded-md p-1 text-[11px] font-bold leading-tight {{ $objeto ? 'hover:bg-white/10' : 'cursor-default' }}"
                     :class="parte === '{{ $lugar }}' ? 'bg-white/15' : ''">
-                <x-marco-parte marco :vacio="! $objeto" :tipo="$lugar" :forja="$objeto?->forja" :rareza="$objeto?->rareza" :nivel="$objeto?->nivel" class="w-10 h-10 sm:w-12 sm:h-12 mb-1.5">
+                <x-marco-parte marco :vacio="! $objeto" :tipo="$lugar" :forja="$objeto?->forja" :rareza="$objeto?->rareza" :nivel="$objeto?->nivel" class="w-9 h-9 sm:w-11 sm:h-11 mb-1.5">
                     <img src="{{ asset($objeto ? 'storage/posts/' . $objeto->imagen : "images/botin/ranura-{$lugar}.webp") }}" alt="">
                 </x-marco-parte>
                 <span class="{{ $objeto ? \App\Support\Botin::RAREZAS[$objeto->rareza]['texto'] : 'text-gray-500' }}">{{ $datosLugar['nombre'] }}</span>
@@ -89,7 +89,7 @@
             <p class="font-bold text-yellow-300">{{ $setCompleto ? 'Set completo: ' . $combate?->titulo : ($puestas ? 'Sin set completo' : 'No tiene nada equipado') }}</p>
             @if ($bonusSet)<p class="text-xs font-bold text-emerald-300">+{{ $bonusSet['porcentaje'] }}% por set completo · {{ $combate?->poderes->isNotEmpty() ? $combate->poderes->pluck('nombre')->join(', ') : 'Sin poderes fusionados' }}</p>@endif
             @foreach (\App\Support\Equipamiento::puestos($jugador) as $equipamiento)
-            <p class="text-xs font-bold text-red-400">Equipamiento {{ $equipamiento['nombre'] }} {{ $equipamiento['piezas'] }}/6{{ $equipamiento['porcentaje'] ? " · +{$equipamiento['porcentaje']}%" : '' }}</p>
+            <p class="text-xs font-bold {{ $equipamiento['texto'] }}">Equipamiento {{ $equipamiento['nombre'] }} {{ $equipamiento['piezas'] }}/6{{ $equipamiento['porcentaje'] ? " · +{$equipamiento['porcentaje']}%" : '' }}</p>
             @endforeach
             @if ($puestas)<p class="text-xs text-gray-300">Tocá una parte para ver sus datos</p>@endif
         </div>

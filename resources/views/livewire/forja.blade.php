@@ -5,7 +5,7 @@
     $porciento = fn ($centesimas) => rtrim(rtrim(number_format($centesimas / 100, 2, ',', ''), '0'), ',') . '%';
     $esFusion = $pestana === 'fusion';
     $coloresParte = ['equipo' => ['border-indigo-500', 'text-indigo-300'], 'entrenamiento' => ['border-yellow-400', 'text-yellow-300'], 'accesorio' => ['border-pink-500', 'text-pink-300'], 'joya' => ['border-orange-500', 'text-orange-300'],
-        'arma' => ['border-transparent', 'text-red-300'], 'casco' => ['border-transparent', 'text-sky-300'], 'armadura' => ['border-transparent', 'text-green-300'], 'guantes' => ['border-transparent', 'text-orange-300'], 'botas' => ['border-transparent', 'text-teal-300'], 'reliquia' => ['border-transparent', 'text-purple-300']];
+        'arma' => ['border-transparent', 'text-red-300'], 'casco' => ['border-transparent', 'text-sky-300'], 'armadura' => ['border-transparent', 'text-green-300'], 'guantes' => ['border-transparent', 'text-orange-300'], 'botas' => ['border-transparent', 'text-teal-300'], 'reliquia' => ['border-transparent', 'text-purple-300'], 'mascota' => ['border-transparent', 'text-rose-300']];
     $puestas = $personaje->idsEquipados();
     $forjaActual = (int) $parte?->forja;
     $tipoGema = $parte ? \App\Support\Gemas::tipoDe($parte->tipo) : null; // la que gasta la parte elegida
@@ -32,9 +32,9 @@
                 Destruí lo que no uses y recibí oro según su nivel, su rareza y su forja. También tiene chance de darte gemas del tipo que gasta para forjarse: más chance cuanto más raro y más forjado.
                 Lo destruido <b class="text-red-400">se pierde para siempre</b>. Lo que llevás puesto y lo que está en venta no aparece.
             @else
-                Subí cada parte, anillo, arma, casco, armadura, guantes, botas y reliquia hasta +{{ \App\Support\Herreria::FORJA_MAX }}: cada + le suma 1 de poder. En +25, +50, +75 y +100 gana reflejos nuevos.
+                Subí cada parte, anillo, arma, casco, armadura, guantes, botas, reliquia y mascota hasta +{{ \App\Support\Herreria::FORJA_MAX }}: cada + le suma 1 de poder. En +25, +50, +75 y +100 gana una estrella y reflejos nuevos.
                 Hasta +{{ \App\Support\Herreria::FORJA_SEGURA }} es seguro; después <b class="text-red-400">se puede romper y lo perdés</b>.
-                Cada intento gasta gemas: del tipo de la parte; de Equipo para cascos, armaduras, guantes y botas, de Entrenamiento para armas y de Accesorio para anillos y reliquias. Cuanto más alto el +, más gemas.
+                Cada intento gasta gemas: del tipo de la parte; de Equipo para cascos, armaduras, guantes y botas, de Entrenamiento para armas y de Accesorio para anillos, reliquias y mascotas. Cuanto más alto el +, más gemas.
             @endif
         </p>
         <x-gemas-personaje :personaje="$personaje" class="mt-3 max-w-xs mx-auto" />
@@ -146,7 +146,7 @@
             <p class="text-center text-sm text-gray-300">Suma <b class="text-yellow-300">{{ $parte->stats['poder'] }}</b> de Poder de Batalla</p>
             @php $proximoBrillo = collect(\App\Support\Herreria::BRILLOS)->sort()->first(fn ($b) => $b > $forjaActual); @endphp
             @if ($proximoBrillo)
-                <p class="text-center text-xs text-sky-300">✨ Próximos reflejos en +{{ $proximoBrillo }}</p>
+                <p class="text-center text-xs text-sky-300">✨ Próxima estrella en +{{ $proximoBrillo }}</p>
             @endif
             @endif
 

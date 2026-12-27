@@ -101,7 +101,7 @@ protected $casts = [
     }
 
     // Los lugares donde se equipa algo que suma poder: las partes del set, la joya y el botín. La columna es {lugar}_id
-    const LUGARES_EQUIPO = ['equipo', 'entrenamiento', 'accesorio', 'joya', 'arma', 'casco', 'armadura', 'guantes', 'botas', 'reliquia'];
+    const LUGARES_EQUIPO = ['equipo', 'entrenamiento', 'accesorio', 'joya', 'arma', 'casco', 'armadura', 'guantes', 'botas', 'reliquia', 'mascota'];
 
     // Ids de todo lo que lleva puesto, con las pociones: no ocupa lugar ni se puede vender, cambiar o tirar en grupo
     public function idsEquipados(): array
@@ -490,6 +490,11 @@ public function buffs()
     public function reliquia()
     {
         return $this->belongsTo(Objeto::class, 'reliquia_id');
+    }
+
+    public function mascota()
+    {
+        return $this->belongsTo(Objeto::class, 'mascota_id');
     }
 
     // Joya (anillo de la Torre): suma sus 2 stats

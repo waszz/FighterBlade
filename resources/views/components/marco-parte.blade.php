@@ -1,4 +1,5 @@
-{{-- Marco 3D de una parte o de un anillo (joya): metal con relieve, nivel en la esquina, gema con el color de la ranura y 4 puntos de calidad.
+{{-- Marco 3D de una parte o de un anillo (joya): acero con relieve, nivel en un círculo con el color de la
+     ranura o la rareza y, si se forja, el +, 4 rombos y una estrella que cambia en +25, +50, +75 y +100. Los dibujos del botín se salen del marco.
      El metal, el aura y los reflejos mejoran con la forja en +25, +50, +75 y +100 (ver App\Support\Herreria::brillo y
      .marco-parte en app.css). Se inclina siguiendo al mouse (resources/js/app.js).
      El tamaño lo da la clase (w-16 h-16...): todo lo de adentro se ajusta solo.
@@ -20,8 +21,11 @@
     <div class="marco-cuerpo">
         <div class="marco-foto">{{ $slot }}</div>
         @if ($nivel)<span class="marco-nivel">{{ $nivel }}</span>@endif
-        @if ($forjable && ! $vacio)<span class="marco-calidad" aria-hidden="true">@for ($i = 1; $i <= 4; $i++)<i @class(['lleno' => $i <= $calidad])></i>@endfor</span>@endif
-        @unless ($vacio)<span class="marco-gema" aria-hidden="true"></span>@endunless
+        @if ($forjable && ! $vacio)
+        <span class="marco-calidad" aria-hidden="true">@for ($i = 1; $i <= 4; $i++)<i @class(['lleno' => $i <= $calidad])></i>@endfor</span>
+        @if ($calidad)<img src="{{ asset('images/forja/estrella-' . $calidad * 25 . '.svg') }}" alt="" class="marco-estrella estrella-{{ $calidad * 25 }}">@endif
+        @if ($forja > 0)<span class="marco-mas">+{{ $forja }}</span>@endif
+        @endif
     </div>
 </div>
 @else

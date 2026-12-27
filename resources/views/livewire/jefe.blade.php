@@ -16,6 +16,7 @@
             <li>Pelea a tu mismo nivel, pero es mucho más fuerte que un rival de la Torre.</li>
             <li>Tenés <b class="text-white">{{ \App\Models\JefeSemanal::INTENTOS }} intentos</b> por semana. Para pelearlo tenés que estar en su zona: el viaje es <b class="text-white">gratis</b>.</li>
             <li>Premio: <b class="num-esmeralda">{{ number_format(\App\Models\JefeSemanal::PREMIO_ESMERALDAS, 0, ',', '.') }} esmeraldas</b>, un <b class="text-white">cofre o un anillo</b>, un <b class="text-white">objeto de botín</b> de tu nivel y <b class="text-white">{{ \App\Support\Gemas::cantidadJefe((int) $personaje->nivel) }} gemas de cada tipo</b> para la Herrería (más cuanto más nivel tengas).</li>
+            <li>En lugar del botín puede tirar un <b class="text-red-400">dragón</b> de mascota ({{ \App\Support\Mascota::CHANCE_JEFE }}% de chance).</li>
             <li>En la zona del jefe atacar a otros jugadores <b class="text-white">no da exp</b>.</li>
         </ul>
     </div>

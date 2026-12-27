@@ -71,7 +71,7 @@ class Objeto extends Model
 
         return match ($this->attributes['tipo'] ?? null) {
             'equipo', 'entrenamiento', 'accesorio' => ['poder' => (int) ($this->attributes['nivel'] ?? 1) + (int) ($this->attributes['forja'] ?? 0)],
-            'joya', 'arma', 'casco', 'armadura', 'guantes', 'botas', 'reliquia' => ['poder' => \App\Support\PoderBatalla::total($stats) + (int) ($this->attributes['forja'] ?? 0)],
+            'joya', 'arma', 'casco', 'armadura', 'guantes', 'botas', 'reliquia', 'mascota' => ['poder' => \App\Support\PoderBatalla::total($stats) + (int) ($this->attributes['forja'] ?? 0)],
             default => $stats,
         };
     }
@@ -97,6 +97,23 @@ class Objeto extends Model
     {
         return (\App\Support\Botin::LUGARES[$this->tipo]['nombre'] ?? ucfirst((string) $this->tipo))
             . ($this->rareza ? ' · ' . \App\Support\Botin::RAREZAS[$this->rareza]['nombre'] : '');
+    }
+
+    // Para qué sirve y de dónde sale: la descripción de su tarjeta en el inventario
+    public function explicacion(): string
+    {
+        $porcentajes = fn (array $bonus) => collect($bonus)->sort()->map(fn ($p) => "+{$p}%")->join(', ', ' o ');
+
+        return match (true) {
+            (bool) $this->descripcion => str_ireplace(['diamantes', 'diamante'], ['esmeraldas', 'esmeralda'], $this->descripcion),
+            in_array($this->tipo, ['equipo', 'entrenamiento', 'accesorio'], true) => 'Parte del set' . ($this->post?->nombre ? " de {$this->post->nombre}" : '')
+                . '. Con las 3 partes del mismo set peleás como ese personaje y sumás más poder.',
+            $this->tipo === 'joya' => 'Anillo que suma Poder de Batalla. Se gana en la Torre y en las Misiones.',
+            $this->tipo === 'mascota' => 'Tu compañero de aventuras: te acompaña en la ciudad y suma Poder de Batalla. Los osos caen en las expediciones y los dragones, en el jefe de la semana; algunas se venden en Extras.',
+            (bool) $this->equipamiento => 'Pieza de un equipamiento: con 2, 4 o 6 del mismo, esas piezas suman ' . $porcentajes(\App\Support\Equipamiento::BONUS) . ' más.',
+            \App\Support\Botin::es($this->tipo) => 'Suma Poder de Batalla. Cae en expediciones, cofres, la Mazmorra y el jefe de la semana.',
+            default => '',
+        };
     }
 
     // El metal de su marco: por la forja y, si es del botín, por su rareza (.brillo-X en app.css)

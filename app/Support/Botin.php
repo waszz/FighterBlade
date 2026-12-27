@@ -21,6 +21,7 @@ class Botin
         'guantes'  => ['nombre' => 'Guantes'],
         'botas'    => ['nombre' => 'Botas'],
         'reliquia' => ['nombre' => 'Reliquia'],
+        'mascota'  => ['nombre' => 'Mascota'], // App\Support\Mascota
     ];
 
     // nivel de la zona => sus 4 objetos
@@ -134,11 +135,16 @@ class Botin
         ];
     }
 
-    // Lo que cae al ganar una expedición, o null: uno de los 4 objetos de la zona donde está
+    // Lo que cae al ganar una expedición, o null: uno de los 4 objetos de la zona donde está o, cada tanto, un oso (App\Support\Mascota)
     public static function deExpedicion(Personaje $personaje, int $minutos, bool $zonaInicial): ?array
     {
+        $nivel = (int) ($personaje->ciudadActual?->nivel ?? $personaje->nivel);
+        if (random_int(1, 100) <= Mascota::chanceExpedicion($minutos, $zonaInicial)) {
+            return Mascota::alAzar(false, $nivel, self::rarezaAlAzar());
+        }
+
         return random_int(1, 100) <= self::chance($minutos, $zonaInicial)
-            ? self::objeto((int) ($personaje->ciudadActual?->nivel ?? $personaje->nivel), personaje: $personaje)
+            ? self::objeto($nivel, personaje: $personaje)
             : null;
     }
 
@@ -155,7 +161,11 @@ class Botin
 
     public static function deJefeSemanal(Personaje $personaje): array
     {
-        return self::objeto((int) $personaje->nivel, self::rarezaAlAzar('jefe'), personaje: $personaje);
+        $rareza = self::rarezaAlAzar('jefe');
+
+        return random_int(1, 100) <= Mascota::CHANCE_JEFE
+            ? Mascota::alAzar(true, (int) $personaje->nivel, $rareza)
+            : self::objeto((int) $personaje->nivel, $rareza, personaje: $personaje);
     }
 
     public static function dar(Personaje $personaje, array $objeto): Objeto

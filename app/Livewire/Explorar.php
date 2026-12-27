@@ -4265,6 +4265,15 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
         $this->mostrarBotonesBatalla = true;
     }
 
+    // El ojo de la zona: ver o no a la mascota puesta al lado del personaje. El poder no cambia
+    public function alternarMascota()
+    {
+        if ($this->personaje->user_id !== auth()->id()) {
+            return;
+        }
+        $this->personaje->forceFill(['mascota_oculta' => ! $this->personaje->mascota_oculta])->save();
+    }
+
     public function render()
     {
        

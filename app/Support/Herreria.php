@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
 class Herreria
 {
     const PARTES = ['equipo', 'entrenamiento', 'accesorio'];
-    const FORJABLES = [...self::PARTES, 'joya', 'arma', 'casco', 'armadura', 'guantes', 'botas', 'reliquia']; // lo que se puede subir en la forja (la fusión es solo de las partes)
+    const FORJABLES = [...self::PARTES, 'joya', 'arma', 'casco', 'armadura', 'guantes', 'botas', 'reliquia', 'mascota']; // lo que se puede subir en la forja (la fusión es solo de las partes)
 
     const FORJA_MAX = 100;
     const FORJA_SEGURA = 10;         // hasta acá no se rompe
