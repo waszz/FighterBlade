@@ -1,10 +1,12 @@
-Mascotas (App\Support\Mascota): de un modelo 3D (.glb) a un dibujo animado pixelado y su ícono, en varios colores.
+Mascotas (App\Support\Mascota): dibujos animados de 88 px y sus íconos.
 
-- dragon: "Redspire" de Polyy, CC0 (https://polyyai.itch.io/3d-dragons-wyverns).
-- oso: "Cinderback" de Polyy, CC0 (Fantasy Bears).
-- Los modelos originales son los dos rojos; los demás colores se hacen acá (COLORES en armar.py). Los .glb no están en el repositorio (20 MB).
+- dragoncito: "Pets & Companions - Free Sampler" de GegX (https://gegx.itch.io/pets-companions). Uso comercial permitido; no se pueden
+  repartir los archivos originales, así que la hoja no va en el repositorio. dragoncito.py lo hace volar en vez de caminar (cómo usarlo, adentro).
+- gato: gato.png es la pose de una hoja hecha con IA para el juego; gato.py la anima por capas (respira, parpadea, cola y bufanda).
+  `python gato.py {carpeta del juego} [vista.png]`
+- tigrillo, bulldog, kitsune, encadenado, coloso, grifo, centella y halcon: poses recortadas de hojas hechas con IA para el juego (al bulldog se le cambiaron los colores); sapo, lobo y brasas:
+  diseños propios generados con Canva. Todas se animan con
+  `python pose.py {carpeta del juego} [vista.png]`
 
-Para rehacerlos: en una carpeta aparte con estos 3 archivos, `npm i three@0.170`, el modelo como `dragon.glb` u `oso.glb`, y
-`python correr.py "animar.html?m=oso" tira.png` y después `python armar.py oso {carpeta del juego}`.
-Los íconos además van a storage/app/public/posts/botin (los copia la migración 2026_12_26_000019).
-Los movimientos (alas, cola, respiración) están en `mover` de animar.html, a medida de cada modelo.
+Los íconos además van a storage/app/public/posts/botin (los copia la migración 2026_12_26_000020).
+Los dragones y osos 3D que había antes están en el historial de git (7b1aba5).

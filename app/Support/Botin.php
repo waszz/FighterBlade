@@ -135,12 +135,12 @@ class Botin
         ];
     }
 
-    // Lo que cae al ganar una expedición, o null: uno de los 4 objetos de la zona donde está o, cada tanto, un oso (App\Support\Mascota)
+    // Lo que cae al ganar una expedición, o null: uno de los 4 objetos de la zona donde está o, cada tanto, una mascota (App\Support\Mascota)
     public static function deExpedicion(Personaje $personaje, int $minutos, bool $zonaInicial): ?array
     {
         $nivel = (int) ($personaje->ciudadActual?->nivel ?? $personaje->nivel);
         if (random_int(1, 100) <= Mascota::chanceExpedicion($minutos, $zonaInicial)) {
-            return Mascota::alAzar(false, $nivel, self::rarezaAlAzar());
+            return Mascota::alAzar('expedicion', $nivel, self::rarezaAlAzar());
         }
 
         return random_int(1, 100) <= self::chance($minutos, $zonaInicial)
@@ -164,7 +164,7 @@ class Botin
         $rareza = self::rarezaAlAzar('jefe');
 
         return random_int(1, 100) <= Mascota::CHANCE_JEFE
-            ? Mascota::alAzar(true, (int) $personaje->nivel, $rareza)
+            ? Mascota::alAzar('jefe', (int) $personaje->nivel, $rareza)
             : self::objeto((int) $personaje->nivel, $rareza, personaje: $personaje);
     }
 

@@ -142,21 +142,25 @@
 .cos-nombre-arcoiris { background-image: linear-gradient(90deg, #ff4d6d, #ffb000, #6ee07a, #3cc4f5, #a78bfa, #ff4d6d); animation: cosMover 3s linear infinite; filter: drop-shadow(0 1px 0 #000); }
 .cos-nombre-neon { color: #a5f3fc !important; -webkit-text-fill-color: #a5f3fc; animation: cosNeonTexto 1.5s ease-in-out infinite alternate; }
 
-/* --- Mascota (x-mascota): vuela en su tarjeta y en la zona, con su sombra en el piso --- */
+/* --- Mascota (x-mascota): en su tarjeta y en la zona, con su sombra. Son dibujos de 88 px: se agrandan justo al doble o a 1,5 para que los cuadraditos queden parejos --- */
 .mascota-escena { position: relative; overflow: hidden; height: 11rem; margin-bottom: 12px; border: 2px solid #000; border-radius: 8px; background: #07090d; box-shadow: 0 0 0 2px var(--m3); }
 .mascota-escena::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 40px 6px rgba(0, 0, 0, .75); }
-.mascota { position: absolute; bottom: 8px; left: 50%; width: 196px; padding-bottom: 20px; transform: translateX(-50%) scaleX(-1); pointer-events: none; }
-.mascota img { display: block; width: 100%; max-width: none; }
-.mascota::after { content: ''; position: absolute; bottom: 0; left: 22%; width: 48%; height: 14px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .8), rgba(0, 0, 0, .5) 50%, transparent); }
-
-/* En la zona, al lado del personaje y más alta (explorar) */
-.mascota-zona { left: 50%; width: 150px; padding-bottom: 46px; }
-@media (min-width: 640px) { .mascota-zona { left: 41%; width: 190px; } }
-/* Las que no vuelan (los osos): apoyadas en el piso */
-.mascota-suelo { width: 168px; padding-bottom: 3px; }
-.mascota-suelo::after { left: 4%; width: 90%; height: 16px; bottom: -3px; z-index: -1; }
-.mascota-zona.mascota-suelo { width: 125px; }
-@media (min-width: 640px) { .mascota-zona.mascota-suelo { width: 156px; } }
+.mascota { position: absolute; bottom: 8px; left: 50%; width: calc(176px * min(var(--talla, 1), 1.5)); padding-bottom: 3px; transform: translateX(-50%) scaleX(-1); pointer-events: none; }
+.mascota img { display: block; width: 100%; max-width: none; image-rendering: pixelated; }
+.mascota-suave img { image-rendering: auto; }
+.mascota::after { content: ''; position: absolute; bottom: -2px; left: 18%; z-index: -1; width: 64%; height: 12px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .8), rgba(0, 0, 0, .5) 50%, transparent); }
+.mascota-suave::after { left: 28%; width: 45%; }
+.mascota-ancha::after { left: 19%; width: 62%; }
+/* En el aire, con la sombra más chica en el piso */
+.mascota-vuela { padding-bottom: 22px; }
+.mascota-vuela:not(.mascota-zona) { width: 176px; }
+.mascota-suave.mascota-vuela:not(.mascota-zona) { width: 216px; }
+.mascota-vuela::after { left: 30%; width: 42%; height: 10px; }
+/* En la zona, al lado del personaje (explorar) */
+/* Las más grandes se corren para no tapar al personaje */
+.mascota-zona { width: calc(132px * var(--talla, 1)); margin-left: calc((var(--talla, 1) - 1) * 55px); }
+.mascota-zona.mascota-vuela { padding-bottom: 40px; }
+@media (min-width: 640px) { .mascota-zona { left: 41%; } }
 
 /* --- Auras (x-con-aura): una capa detrás y otra delante del gif, con los pies sobre el sello del piso --- */
 .con-aura { position: relative; z-index: 10; isolation: isolate; width: max-content; margin-bottom: calc(var(--aura-alto) * .045); }

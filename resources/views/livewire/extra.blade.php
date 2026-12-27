@@ -189,9 +189,9 @@
     <div class="metal-panel p-4 mt-6 rounded-xl border-amber-500 space-y-4">
         <div class="text-center">
             <h2 class="text-xl font-bold text-amber-300 [text-shadow:0_2px_0_#000]">Mascotas</h2>
-            <p class="mt-1 text-sm text-gray-300">Te acompañan en la ciudad y suman Poder de Batalla. También caen: los osos, en las expediciones; los dragones, en el jefe de la semana.</p>
+            <p class="mt-1 text-sm text-gray-300">Te acompañan en la ciudad y suman Poder de Batalla. También salen peleando. En las expediciones: {{ \App\Support\Mascota::nombres('expedicion') }}. En el jefe de la semana: {{ \App\Support\Mascota::nombres('jefe') }}.</p>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-center">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-center">
             @foreach (\App\Support\Mascota::EXTRAS as $claveMascota => $oferta)
             @php $enVenta = new \App\Models\Objeto(\App\Support\Mascota::objeto($claveMascota, (int) $personaje->nivel, $oferta['rareza'])); @endphp
             <div wire:key="mascota-{{ $claveMascota }}" class="metal-caja p-3 rounded-lg">

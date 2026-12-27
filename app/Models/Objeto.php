@@ -109,7 +109,7 @@ class Objeto extends Model
             in_array($this->tipo, ['equipo', 'entrenamiento', 'accesorio'], true) => 'Parte del set' . ($this->post?->nombre ? " de {$this->post->nombre}" : '')
                 . '. Con las 3 partes del mismo set peleás como ese personaje y sumás más poder.',
             $this->tipo === 'joya' => 'Anillo que suma Poder de Batalla. Se gana en la Torre y en las Misiones.',
-            $this->tipo === 'mascota' => 'Tu compañero de aventuras: te acompaña en la ciudad y suma Poder de Batalla. Los osos caen en las expediciones y los dragones, en el jefe de la semana; algunas se venden en Extras.',
+            $this->tipo === 'mascota' => 'Tu compañero de aventuras: te acompaña en la ciudad y suma Poder de Batalla. Las mascotas salen en las expediciones, en el jefe de la semana y en Extras.',
             (bool) $this->equipamiento => 'Pieza de un equipamiento: con 2, 4 o 6 del mismo, esas piezas suman ' . $porcentajes(\App\Support\Equipamiento::BONUS) . ' más.',
             \App\Support\Botin::es($this->tipo) => 'Suma Poder de Batalla. Cae en expediciones, cofres, la Mazmorra y el jefe de la semana.',
             default => '',
