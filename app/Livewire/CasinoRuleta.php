@@ -15,7 +15,7 @@ class CasinoRuleta extends Component
 {
     public $personajeId;
 
-    const COSTO = 1000;              // oro por giro
+    const COSTO = 300;               // oro por giro
     const MULTIPLICADOR_ORO = 20;    // premio de oro: COSTO × esto
     const POCIONES_ESMERALDA = 3;
     const GEMAS = 2;                 // de un tipo al azar

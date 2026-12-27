@@ -12,7 +12,7 @@ class PoderBatalla
 {
     const BASE = 30;
     const POR_NIVEL = 5;
-    const COSTO_ENTRENAR = 250; // el punto 1 cuesta 250, el 2 cuesta 500, el 3 cuesta 750...
+    const COSTO_ENTRENAR = 100; // el punto 1 cuesta 100, el 2 cuesta 200, el 3 cuesta 300...
 
     // Qué parte del poder va a cada atributo (%). Cada tipo suma 100
     const REPARTO = [

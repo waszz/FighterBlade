@@ -96,7 +96,7 @@ public function quitarEstado($nombreEstado)
 }
 
     // De dónde sale el poder: [concepto => puntos], en el orden en que se muestra. La suma es el total con el que pelea
-    // (la misma cuenta que Explorar::obtenerStatsCompletos)
+    // (la misma cuenta que Explorar::obtenerStatsCompletos). Cada cosa va con su forja sumada, igual que en su tarjeta
     public function desglosePoder(): array
     {
         $pj = $this->personaje;
@@ -106,14 +106,10 @@ public function quitarEstado($nombreEstado)
         $partes = collect([$pj->equipo, $pj->entrenamiento, $pj->accesorio])->filter();
         $equipo = $partes->sum($deObjeto);
         $joya   = $deObjeto($pj->joya);
-        $forjaJoya = (int) $pj->joya?->forja;
-        $forjaBotin = (int) collect(array_keys(\App\Support\Botin::LUGARES))->sum(fn ($lugar) => (int) $pj->$lugar?->forja);
         $botin  = $pj->poderBotin();
         $mascota = $deObjeto($pj->mascota);
-        $forjaMascota = (int) $pj->mascota?->forja;
         $bonusSet = $pj->bonusSet()['poder'] ?? 0;
         $bonusEquipamiento = $pj->bonusEquipamiento();
-        $forja  = $partes->sum('forja') + $forjaJoya + $forjaBotin;
 
         // Con la poción de stat y los poderes que suben stats
         $stats   = $pj->statsDeCombate();
@@ -134,12 +130,11 @@ public function quitarEstado($nombreEstado)
         return [
             'Nivel'            => $nivel,
             'Entrenado'        => (int) $pj->poder_entrenado,
-            'Partes del set'   => $equipo - $partes->sum('forja'),
-            'Forja'            => $forja,
+            'Partes del set'   => $equipo,
             'Set completo'     => $bonusSet,
-            'Joya'             => $joya - $forjaJoya,
-            'Arma y armadura'  => $botin - $forjaBotin - ($mascota - $forjaMascota),
-            'Mascota'          => $mascota - $forjaMascota,
+            'Joya'             => $joya,
+            'Arma y armadura'  => $botin - $mascota,
+            'Mascota'          => $mascota,
             'Bonus de equipamiento' => $bonusEquipamiento,
             'Poderes y poción' => $conTodo - $pj->poderBase() - $equipo - $bonusSet - $joya - $botin - $bonusEquipamiento,
             'Estados'          => PoderBatalla::total($stats) - $conTodo,
