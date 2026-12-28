@@ -19,6 +19,7 @@ class Forja extends Component
     public $pestana = 'forja'; // una de PESTANAS
     public $inversion = 'normal';
     public $niveles = 1; // cuántos + subir de una
+    public $piedra = false; // usar las piedras protectoras
     public $ultimo = null; // lo que pasó en el último intento: ['resultado', 'mensaje']
 
     public function mount($personaje)
@@ -82,12 +83,12 @@ class Forja extends Component
         $this->ultimo  = null;
     }
 
-    // $niveles viene del botón: es lo que se vio al confirmar
-    public function forjar($esperado, $niveles = 1)
+    // $niveles y $piedra vienen del botón: es lo que se vio al confirmar
+    public function forjar($esperado, $niveles = 1, $piedra = false)
     {
         $parte = Herreria::partes($this->personaje())->firstWhere('id', (int) $this->parteId);
         $antes = $parte ? $this->piezas([$parte]) : '';
-        $resultado = Herreria::forjar((int) $this->personajeId, (int) $this->parteId, $this->inversion, (int) $esperado, max(1, (int) $niveles));
+        $resultado = Herreria::forjar((int) $this->personajeId, (int) $this->parteId, $this->inversion, (int) $esperado, max(1, (int) $niveles), (bool) $piedra);
 
         // La animación muestra la pieza como estaba y, si no se rompió, como quedó
         if ($parte && $resultado['resultado'] !== 'error') {
@@ -95,6 +96,7 @@ class Forja extends Component
             $this->animar($resultado, $antes, $queda ? $this->piezas([$queda]) : '', match (true) {
                 $resultado['resultado'] === 'roto'     => '¡Se rompió!',
                 $resultado['resultado'] === 'exito'    => "¡+{$queda->forja}!",
+                ! empty($resultado['salvada'])         => '¡Se salvó!',
                 $queda->forja > (int) $esperado        => "Se frenó en +{$queda->forja}",
                 default                                => 'Falló',
             }, (int) $queda?->forja);

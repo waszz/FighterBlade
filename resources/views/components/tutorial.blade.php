@@ -48,6 +48,14 @@
             'Si le ganás, hay un 10% de chance de que te caiga esa parte (con el buff o la Poción de Búsqueda, más o seguro). A veces también caen pociones.',
             'Mientras estás de expedición podés cancelarla desde el panel.',
         ]],
+        ['Hallazgos', '🗺️', [
+            'Durante la expedición pueden pasar cosas: cruzarte con una criatura, encontrar un cofre, hierbas, minerales, una reliquia o un tesoro. Pasan solas, no hace falta que estés conectado, y no cambian cuánto dura.',
+            ['Cada ' . \App\Support\Exploracion::MINUTOS_POR_TRAMO . ' minutos elegidos hay una oportunidad de encontrar algo: 1 en la de 5, 2 en la de 10 y 3 en la de 15. Con Expedición rápida son las mismas.', 'Al terminar te aparece el enemigo de siempre. Lo que encontraste es tuyo ganes, pierdas o huyas.', 'Si cancelás la expedición, perdés los hallazgos.'],
+            'En Hallazgos, desde la Ciudad, ves lo que descubriste. Cada zona tiene 3 criaturas, un material especial, una reliquia y un tesoro. Si la completás ganás oro, gemas, una piedra protectora y +' . \App\Support\Exploracion::PODER_POR_ZONA . ' de Poder de Batalla para siempre.',
+            ['Hierbas: con ellas preparás pociones.', 'Minerales: son gemas para la Herrería.', 'Material especial: te da una piedra protectora. Usala en la Herrería y, si lo que forjás se iba a romper, se gasta la piedra y no lo perdés.', 'Cofres: traen oro y a veces una poción, un objeto u otro cofre.', 'Muy rara vez pasa algo extraordinario.'],
+            'Las misiones de explorador avanzan solas y dan premios. Descubriendo también ganás títulos y marcos para tu foto: se ponen en Extras, en Cosméticos.',
+            'Cada mascota sabe hacer algo: puesta, te da más chance de encontrar criaturas, cofres, minerales, hierbas o reliquias. Tocala en tu inventario para ver qué hace.',
+        ]],
         ['Pelear', '⚔️', [
             'Cuando aparece un enemigo elegís "Atacar" o "Huir". La pelea se juega sola, por rondas: el Poder de Batalla, el tipo de daño y los poderes de cada uno deciden quién gana.',
             'Si el golpe del rival no supera tu defensa, frenás la mitad. En los golpes críticos, si están parejos, se tiran dados.',
@@ -66,7 +74,7 @@
             'En la Herrería mejorás tus partes, tus anillos, tu botín y tus sets:',
             [
                 'Forja: sube una parte, un anillo, un arma, un casco, una armadura, unos guantes, unas botas, una reliquia o una mascota de a +1 hasta +' . \App\Support\Herreria::FORJA_MAX . '. Cada + suma 1 de Poder de Batalla. Podés subir varios de una: elegís hasta cuánto y te muestra la probabilidad de llegar y el gasto aproximado.',
-                'Hasta +' . \App\Support\Herreria::FORJA_SEGURA . ' no hay riesgo. Después, si falla, se puede romper y lo perdés.',
+                'Hasta +' . \App\Support\Herreria::FORJA_SEGURA . ' no hay riesgo. Después, si falla, se puede romper y lo perdés, salvo que uses una piedra protectora (se encuentran en las expediciones).',
                 'Cada intento gasta gemas del tipo de la parte: de Equipo, de Entrenamiento o de Accesorio (cascos, armaduras, guantes y botas usan las de Equipo; armas, las de Entrenamiento; anillos, reliquias y mascotas, las de Accesorio). Hasta +10 gasta 1, hasta +20 gasta 2, y así hasta 10.',
                 'Las gemas caen en las expediciones (5 minutos: Equipo, 10: Entrenamiento, 15: Accesorio; las más largas y las zonas más altas dan más), las da el jefe de la semana, salen en el Casino y se compran en Extras.',
                 'En +25, +50, +75 y +100 gana reflejos nuevos, y los ven los demás en el mercado, el clan y el chat.',
@@ -159,7 +167,7 @@
             'Podés fundar un clan o pedir entrar a uno desde el Ranking de clanes. Los miembros comparten un inventario del clan y suman prestigio juntos.',
         ]],
         ['Extras', '✨', [
-            ['Comprar oro con esmeraldas.', 'Gemas para la Herrería.', 'Mascotas.', 'Cosméticos: efectos para tu burbuja del chat, tu nombre, tu aura y tu fila en el ranking. Se compran una vez y los ponés o sacás cuando quieras.', 'Pociones de Poder: común, rara y legendaria.', 'Buffs de experiencia, oro y drop.', 'Expedición rápida: las expediciones y los rastreos de caza duran menos.'],
+            ['Comprar oro con esmeraldas.', 'Gemas para la Herrería.', 'Mascotas.', 'Cosméticos: efectos para tu burbuja del chat, tu nombre, tu aura y tu fila en el ranking. Se compran una vez y los ponés o sacás cuando quieras. Los títulos y los marcos no se compran: se ganan explorando.', 'Pociones de Poder: común, rara y legendaria.', 'Buffs de experiencia, oro y drop.', 'Expedición rápida: las expediciones y los rastreos de caza duran menos.'],
         ]],
         ['Ranking', '🏆', [
             'En el Ranking ves a los mejores por pestañas: Nivel, PvP, Expedición, Misiones, Torre, Clanes y los últimos Campeones (los que llegaron al nivel 100). Tocando a un jugador ves su personaje y las partes que tiene equipadas: tocá cada una para ver su nivel, su + y su poder.',

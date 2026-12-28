@@ -2,7 +2,7 @@
 
 namespace App\Support;
 
-// Catálogo de cosméticos que se compran en Extras con diamantes (compra permanente).
+// Catálogo de cosméticos. Se compran en Extras con diamantes (compra permanente), menos los títulos y los marcos, que se ganan explorando.
 // Cada tipo se guarda en una columna del personaje: chat → efecto_chat, nombre → efecto_nombre, aura → aura.
 // La clase CSS de cada uno está en resources/css/app.css (sección "Cosméticos").
 class Cosmeticos
@@ -12,6 +12,8 @@ class Cosmeticos
         'nombre' => ['columna' => 'efecto_nombre', 'titulo' => 'Efectos de nombre', 'icono' => '✨', 'descripcion' => 'Tu nombre brilla en el chat, el panel y la lista de la ciudad.'],
         'aura'   => ['columna' => 'aura',          'titulo' => 'Auras',             'icono' => '🔥', 'descripcion' => 'Una energía animada que envuelve a tu personaje: en tu panel, en la ciudad y en las peleas.'],
         'ranking' => ['columna' => 'efecto_ranking', 'titulo' => 'Ranking',         'icono' => '🏆', 'descripcion' => 'Tu fila se destaca en los rankings y en la lista de usuarios de la ciudad.'],
+        'titulo' => ['columna' => 'titulo_puesto', 'titulo' => 'Títulos',        'icono' => '🏅', 'descripcion' => 'Un título debajo de tu nombre: en el chat, en tu panel y en tu ficha.', 'gana' => true],
+        'marco'  => ['columna' => 'marco_foto',    'titulo' => 'Marcos',         'icono' => '🖼️', 'descripcion' => 'Un marco para tu foto: en el chat y en los rankings.', 'gana' => true],
     ];
 
     const CATALOGO = [
@@ -71,7 +73,36 @@ class Cosmeticos
         'ranking_ruby'       => ['tipo' => 'ranking', 'nombre' => 'Fila Ruby',   'precio' => 450, 'clase' => 'cos-ranking-ruby'],
         'ranking_esmeralda'  => ['tipo' => 'ranking', 'nombre' => 'Fila Esmeralda', 'precio' => 450, 'clase' => 'cos-ranking-esmeralda'],
         'ranking_diamante'   => ['tipo' => 'ranking', 'nombre' => 'Fila Diamante', 'precio' => 550, 'clase' => 'cos-ranking-diamante'],
+        // Títulos y marcos: no se venden. pide: cuánto hay que descubrir (App\Support\Exploracion::cuenta)
+        'titulo_explorador' => ['tipo' => 'titulo', 'nombre' => 'Explorador', 'pide' => ['zonas', 1]],
+        'titulo_rastreador' => ['tipo' => 'titulo', 'nombre' => 'Rastreador', 'pide' => ['criaturas', 15]],
+        'titulo_naturalista' => ['tipo' => 'titulo', 'nombre' => 'Naturalista', 'pide' => ['criaturas', 60]],
+        'titulo_bestias' => ['tipo' => 'titulo', 'nombre' => 'Señor de las Bestias', 'pide' => ['criaturas', 123]],
+        'titulo_arqueologo' => ['tipo' => 'titulo', 'nombre' => 'Arqueólogo', 'pide' => ['reliquias', 10]],
+        'titulo_cazatesoros' => ['tipo' => 'titulo', 'nombre' => 'Cazatesoros', 'pide' => ['tesoros', 10]],
+        'titulo_cartografo' => ['tipo' => 'titulo', 'nombre' => 'Cartógrafo', 'pide' => ['zonas', 10]],
+        'titulo_suerte' => ['tipo' => 'titulo', 'nombre' => 'Elegido por la Suerte', 'pide' => ['extraordinarios', 1]],
+        'titulo_leyenda' => ['tipo' => 'titulo', 'nombre' => 'Leyenda Viviente', 'pide' => ['zonas', 41]],
+        'marco_viajero' => ['tipo' => 'marco', 'nombre' => 'Marco del Viajero', 'pide' => ['zonas', 3], 'clase' => 'cos-marco-viajero'],
+        'marco_bosque' => ['tipo' => 'marco', 'nombre' => 'Marco del Bosque', 'pide' => ['zonas', 8], 'clase' => 'cos-marco-bosque'],
+        'marco_mares' => ['tipo' => 'marco', 'nombre' => 'Marco de los Mares', 'pide' => ['zonas', 15], 'clase' => 'cos-marco-mares'],
+        'marco_fenix' => ['tipo' => 'marco', 'nombre' => 'Marco del Fénix', 'pide' => ['zonas', 25], 'clase' => 'cos-marco-fenix'],
+        'marco_dragon' => ['tipo' => 'marco', 'nombre' => 'Marco del Dragón', 'pide' => ['zonas', 41], 'clase' => 'cos-marco-dragon'],
     ];
+
+    // Lo que hay que descubrir para ganar un título o un marco
+    const PIDE = [
+        'zonas' => ['Completá una zona', 'Completá %d zonas'], 'criaturas' => ['Descubrí una criatura', 'Descubrí %d criaturas'],
+        'reliquias' => ['Encontrá una reliquia', 'Encontrá %d reliquias distintas'], 'tesoros' => ['Encontrá un tesoro', 'Encontrá %d tesoros distintos'],
+        'extraordinarios' => ['Encontrá un hallazgo extraordinario', 'Encontrá %d hallazgos extraordinarios'],
+    ];
+
+    public static function comoSeGana(array $cosmetico): string
+    {
+        [$que, $cuantos] = $cosmetico['pide'];
+
+        return sprintf(self::PIDE[$que][$cuantos > 1], $cuantos) . ' en tus expediciones';
+    }
 
     public static function delTipo(string $tipo): array
     {

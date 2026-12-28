@@ -436,6 +436,13 @@
     </div>
   </div>
 
+  {{-- Lo que va encontrando en la expedición y, al terminar, los hallazgos (App\Support\Exploracion) --}}
+  <div wire:key="hallazgos" class="contents">
+    @if (! $resultadosRondas && ($expedicion = $personaje->expedicion))
+      @livewire('hallazgos', ['personajeId' => $personaje->id], key('hallazgos-' . $expedicion['inicio'] . ($expedicion['cobrada'] ? '-fin' : '')))
+    @endif
+  </div>
+
   {{-- Botón Explorar --}}
   <div class="{{ $resultadosRondas ? 'mt-4' : 'mt-3' }} text-center w-full">
     @php
@@ -456,6 +463,11 @@
         Expedición
       </button>
       @endif
+      <button type="button" x-on:click="Livewire.dispatch('cambiarSeccion', { nuevaSeccion: 'descubrimientos' })" class="{{ $botonCiudad }} relative" style="--c:#2dd4bf">
+        @if ($premiosListos = \App\Support\Exploracion::pendientes($personaje))<span class="aviso-numero" title="Premios para reclamar">{{ $premiosListos }}</span>@endif
+        <x-icono-seccion nombre="descubrimientos" />
+        Hallazgos
+      </button>
 
       {{-- Caza y Misiones abren su sección del juego (no se muestran durante una pelea;
            mientras te recuperás quedan apagados y se prenden solos al terminar la espera) --}}

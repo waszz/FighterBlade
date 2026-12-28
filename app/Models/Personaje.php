@@ -58,6 +58,7 @@ class Personaje extends Model
 protected $casts = [
     'foto_chat_post_id' => 'integer', // null = automática, 0 = imagen subida, >0 = set elegido
     'stats' => 'array',
+    'expedicion' => 'array', // lo que va a encontrar o encontró en la expedición (ver App\Support\Exploracion)
     'comerciante_oferta' => 'array', // lo que le está ofreciendo el comerciante (ver App\Support\Comerciante)
     'elegir_set' => 'boolean', // hubo un reset: tiene que elegir otra vez su set inicial (ver App\Livewire\ElegirPersonaje)
     'comerciante_reciente' => 'boolean', // el comerciante salió en la última exploración (no sale dos veces seguidas)
@@ -79,6 +80,9 @@ protected $casts = [
 ];
 
   
+
+    // Lo que todavía no pasó en la expedición no puede llegar al navegador
+    protected $hidden = ['expedicion'];
 
     // Relación vieja con los poderes del set base: la pelea la reemplaza por los que valen (ver Explorar::poderesDePelea)
     public function poderes()
@@ -253,10 +257,10 @@ protected $casts = [
     // Solo en memoria, no se guarda
     public ?array $statsFijos = null;
 
-    // Poder de Batalla propio, sin nada equipado: el de su nivel más el entrenado (ver App\Support\PoderBatalla)
+    // Poder de Batalla propio, sin nada equipado: el de su nivel, el entrenado y el que ganó completando zonas (ver App\Support\PoderBatalla y Exploracion)
     public function poderBase(): int
     {
-        return \App\Support\PoderBatalla::porNivel((int) $this->nivel) + (int) $this->poder_entrenado;
+        return \App\Support\PoderBatalla::porNivel((int) $this->nivel) + (int) $this->poder_entrenado + (int) $this->poder_explorador;
     }
 
     // Las 3 partes que lleva puestas, si son del mismo set; si no, null
@@ -668,6 +672,17 @@ public function claseRanking(): string
     return \App\Support\Cosmeticos::clase($this->efecto_ranking);
 }
 
+// Título y marco de la foto: se ganan explorando (App\Support\Exploracion::darLogros)
+public function tituloPuesto(): ?string
+{
+    return \App\Support\Cosmeticos::CATALOGO[$this->titulo_puesto]['nombre'] ?? null;
+}
+
+public function claseMarco(): string
+{
+    return \App\Support\Cosmeticos::clase($this->marco_foto);
+}
+
 // Su foto en los rankings: la del set completo que lleva puesto o la de su personaje
 public function fotoRanking(): ?string
 {
@@ -685,7 +700,7 @@ public function filaRanking($dato, bool $yo = false): array
 {
     return [
         'id' => $this->id, 'nombre' => $this->nombre, 'foto' => $this->fotoRanking(), 'tag' => $this->clan ? ($this->clan->tag ?: $this->clan->nombre) : null,
-        'clase' => $this->claseNombre(), 'marca' => $this->claseRanking(), 'dato' => $dato, 'yo' => $yo,
+        'clase' => $this->claseNombre(), 'marca' => $this->claseRanking(), 'marco' => $this->claseMarco(), 'dato' => $dato, 'yo' => $yo,
     ];
 }
 

@@ -249,7 +249,6 @@ class Explorar extends Component
 
     protected $listeners = [
         'timerTerminado'    => 'onTimerTerminado',
-        'generarEnemigo',
         'reloadExploracion' => '$refresh',
         'refreshComponent'  => '$refresh',
         'refrescarBuffs'    => '$refresh',
@@ -593,7 +592,8 @@ public function colorBarraPorStat($valor)
         return max(0, now()->diffInSeconds($this->personaje->fin_exploracion));
     }
 
-    public function generarYGuardarEnemigo()
+    // Privada, como las demás que hacen aparecer rivales o cierran una pelea: una función pública se puede llamar desde la consola del navegador
+    private function generarYGuardarEnemigo()
     {
         // Terminó de explorar pero lo atacaron en PvP y se sigue recuperando: la exploración se estira
         // hasta que termine la recuperación y recién ahí aparece el enemigo
@@ -606,6 +606,18 @@ public function colorBarraPorStat($valor)
             $this->mostrarOpciones   = false;
             $this->dispatch('statsActualizados');
             return;
+        }
+
+        // 🗺️ Los hallazgos de la expedición se cobran acá, antes de saber quién aparece: no dependen de la pelea. Si algo falla, el rival aparece igual
+        if ($this->personaje->exploracion_duracion > 0) {
+            try {
+                if (\App\Support\Exploracion::cobrar($this->personaje->id)) {
+                    $this->personaje->refresh();
+                    $this->dispatch('statsActualizados');
+                }
+            } catch (\Throwable $e) {
+                report($e);
+            }
         }
 
         // 💰 El Comerciante Khonshu: a veces aparece él en vez del enemigo (solo en exploraciones, no con el enemigo
@@ -668,7 +680,7 @@ public function colorBarraPorStat($valor)
         $this->dispatch('success', ['message' => 'Compartiste la pelea en el chat.']);
     }
 
-    public function limpiarCombate()
+    private function limpiarCombate()
     {
         $this->esDuelo         = false;
         $this->dueloId         = null;
@@ -738,6 +750,14 @@ public function colorBarraPorStat($valor)
         // Terminó de explorar pero se sigue recuperando de un PvP: la exploración se estira (no se limpia nada)
         if ($this->personaje->exploracion_duracion > 0 && $this->personaje->fin_recuperacion && now()->lt($this->personaje->fin_recuperacion)) {
             $this->generarYGuardarEnemigo();
+            return;
+        }
+
+        // El aviso viene del navegador: si todavía falta, la expedición sigue. Hasta 2 segundos se perdonan, por la diferencia de relojes
+        $falta = $this->personaje->fin_exploracion ? $this->personaje->fin_exploracion->timestamp - now()->timestamp : 0;
+        if ($falta > 2) {
+            $this->tiempoExploracion = $falta;
+            $this->mostrarOpciones   = false;
             return;
         }
 
@@ -930,6 +950,9 @@ public function colorBarraPorStat($valor)
         $this->personaje->exploracion_duracion = $minutos;
                                                                  // Guardar también el valor original para usarlo después si querés (opcional)
         $this->personaje->minutos_originales = $minutosOriginal; // crea esta columna si no existe
+        // 🗺️ Lo que va a encontrar en el camino. Para los admins, que terminan al instante, pasa todo ya
+        $this->personaje->expedicion = \App\Support\Exploracion::preparar($this->personaje, $this->ciudadActual, $minutosOriginal,
+            auth()->user()->isAdmin() ? 0 : $segundos, $this->esZonaInicial());
         $this->personaje->save();
 
         $this->cargarBuffs();
@@ -1011,24 +1034,7 @@ public function colorBarraPorStat($valor)
         $this->mostrarOpciones    = true;
     }
 
-    public function cancelarExploracion()
-    {
-        $this->personaje->fin_exploracion   = null;
-        $this->personaje->enemigo_actual_id = null; $this->personaje->enemigo_actual_personaje_id = null;
-        $this->personaje->save();
-
-        $this->tiempoExploracion = null;
-        $this->mostrarOpciones   = true;
-        $this->enemigo           = null;
-
-        session()->forget('enemigo');
-        session()->forget('combate_activo');
-
-        // Quitar el "Explorando" del panel lateral
-        $this->dispatch('statsActualizados');
-    }
-
-    public function generarEnemigo($inmediato = false)
+    private function generarEnemigo($inmediato = false)
     {
         $this->personaje->fin_exploracion = null;
         $this->personaje->save();
@@ -1205,7 +1211,7 @@ public function colorBarraPorStat($valor)
         return $estado;
     }
 
-    public function determinarGanador()
+    private function determinarGanador()
     {
         $minutosOriginales = (int) ($this->personaje->minutos_originales ?? $this->personaje->exploracion_duracion ?? 5);
 

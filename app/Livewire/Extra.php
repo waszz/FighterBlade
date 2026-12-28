@@ -358,7 +358,8 @@ public function updatedTipoBuff()
     public function comprarCosmetico(string $clave)
     {
         $item = \App\Support\Cosmeticos::CATALOGO[$clave] ?? null;
-        if (! $item) {
+        // Los títulos y los marcos no tienen precio: se ganan explorando
+        if (! isset($item['precio'])) {
             return;
         }
         $personaje = Personaje::find($this->personaje->id);

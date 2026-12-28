@@ -89,7 +89,7 @@
                 {{-- La foto va montada sobre la esquina superior izquierda de la tarjeta --}}
                 <div wire:key="msg-{{ $msg->id }}" class="relative pl-5 pt-0.5 w-fit max-w-[92%]">
                     <img src="{{ asset('storage/' . $foto($pj)) }}" alt=""
-                         class="absolute left-0 top-0 z-10 w-11 h-11 rounded-full object-cover bg-black/40 shadow-[0_2px_6px_rgba(0,0,0,0.7)]" loading="lazy" />
+                         class="absolute left-0 top-0 z-10 w-11 h-11 rounded-full object-cover bg-black/40 shadow-[0_2px_6px_rgba(0,0,0,0.7)] {{ $pj?->claseMarco() }}" loading="lazy" />
 
                     <div class="min-w-[10rem] min-h-[2.5rem] rounded-xl pl-8 pr-3 py-1 border border-white/5
                                 bg-gradient-to-b from-[#1b2230] to-[#121722] shadow-[0_2px_6px_rgba(0,0,0,0.5)]
@@ -108,6 +108,7 @@
                             @endif
                             <span class="ml-auto text-[11px] text-gray-400 shrink-0">{{ $horaChat }}</span>
                         </p>
+                        @if ($titulo = $pj?->tituloPuesto())<p class="titulo-puesto truncate text-[11px]">{{ $titulo }}</p>@endif
 
                         @switch($msg->tipo)
                             @case('gif')
@@ -240,7 +241,7 @@
                             <button type="button" wire:click="verPerfil({{ $pjOnline->id }})" x-on:click="$dispatch('cerrar-chat')" title="Ver perfil"
                                 class="min-w-0 flex-1 flex items-center gap-2 p-1.5 text-left">
                                 <span class="relative shrink-0">
-                                    <img src="{{ asset('storage/' . $foto($pjOnline)) }}" alt="" class="w-9 h-9 rounded-full object-cover">
+                                    <img src="{{ asset('storage/' . $foto($pjOnline)) }}" alt="" class="w-9 h-9 rounded-full object-cover {{ $pjOnline->claseMarco() }}">
                                     <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-black"></span>
                                 </span>
                                 <span class="min-w-0 flex-1">

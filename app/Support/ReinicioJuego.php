@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 // Reset del juego (Administración → Reset): todos los jugadores vuelven al nivel 1, eligen de nuevo su set inicial y solo conservan
-// sus esmeraldas y los cosméticos que compraron. Los campeones siguen en su ranking.
+// sus esmeraldas y los cosméticos que compraron o ganaron. Los campeones siguen en su ranking.
 // Las cuentas, los sets, las ciudades, las misiones y los anuncios no se tocan; los bots conservan su nivel y sus partes.
 // Antes de borrar guarda un respaldo en storage/app/respaldos, que se puede restaurar desde la misma pantalla
 class ReinicioJuego
@@ -24,7 +24,7 @@ class ReinicioJuego
         'peleas', 'torneo_peleas', 'torneo_participantes', 'torneos', 'casino_tiradas', 'cazas', 'desafios', 'estados_temporales',
         'exploracion_rapida', 'guerra_viajeros', 'guerras_clanes', 'inventario', 'objeto_personaje', 'clan_inventario', 'jefe_intentos', 'mazmorras',
         'mision_personaje', 'notificaciones_juego', 'pases', 'personaje_post_historial', 'transacciones', 'solicitud_clans',
-        'clans', 'buffs', 'mensajes',
+        'clans', 'buffs', 'mensajes', 'descubrimientos', 'exploradores',
     ];
 
     // No se borran, pero van en el respaldo: al restaurarlo vuelven a como estaban

@@ -203,6 +203,8 @@
 
                 @php
                     $elegida = $cuentas[$inversion];
+                    // Con piedra protectora: si se iba a romper se gasta una y no se pierde
+                    $conPiedra = ! $esFusion && $piedra && $personaje->piedras_protectoras > 0;
                     $puedePagar = fn ($cuenta) => $personaje->oro >= $cuenta['oro'] && $personaje->diamante >= $cuenta['esmeraldas'] && $gemasTengo >= ($cuenta['gemas'] ?? 0);
                     $alcanzaTodo = $puedePagar($elegida);
                     // Subiendo varios alcanza con poder pagar el primer intento: si se acaba, se frena ahí
@@ -223,21 +225,31 @@
                     @endif
                 </ul>
 
+                {{-- Piedras protectoras (se encuentran explorando): solo cuando se puede romper --}}
+                @if (! $esFusion && $elegida['rotura'] > 0)
+                <label wire:key="piedra-{{ $personaje->piedras_protectoras > 0 ? 'si' : 'no' }}" class="mt-3 flex items-center gap-3 rounded-lg p-2 text-sm {{ $caja3d }} {{ $personaje->piedras_protectoras > 0 ? 'cursor-pointer' : '' }}">
+                    <img src="{{ asset('images/hallazgos/piedra.webp') }}" alt="" class="h-9 w-9 shrink-0">
+                    <span class="min-w-0 flex-1 leading-tight"><b>Usar piedra protectora</b> (tenés {{ $personaje->piedras_protectoras }})<br>
+                        <span class="text-xs text-gray-300">{{ $personaje->piedras_protectoras > 0 ? 'Si se iba a romper, gastás una y no lo perdés.' : 'Evita que se rompa. Se encuentran en las expediciones.' }}</span></span>
+                    @if ($personaje->piedras_protectoras > 0)<input type="checkbox" wire:model.live="piedra" class="h-5 w-5 shrink-0 rounded border-gray-600 bg-black/50 text-yellow-500 focus:ring-yellow-500">@endif
+                </label>
+                @endif
+
                 {{-- Si se puede perder algo, primero pregunta (x-confirmar); si no, va directo --}}
                 @php
                     $pregunta = match (true) {
                         $esFusion && $set['poderes']->isNotEmpty() => 'Si sale, reemplaza a <b class="text-sky-300">' . e($set['poderes']->pluck('nombre')->join(' y ')) . '</b>.',
-                        ! $esFusion && $elegida['rotura'] > 0 => ($varios ? 'Llega: ' : 'Sube: ') . '<b class="text-green-400">' . $porciento($elegida['exito']) . '</b> · Se rompe: <b class="text-red-400">' . $porciento($elegida['rotura']) . '</b><br>Si se rompe, ' . ($parte?->tipo === 'joya' ? 'perdés el anillo.' : 'perdés la parte.')
+                        ! $esFusion && $elegida['rotura'] > 0 => ($varios ? 'Llega: ' : 'Sube: ') . '<b class="text-green-400">' . $porciento($elegida['exito']) . '</b> · Se rompe: <b class="text-red-400">' . $porciento($elegida['rotura']) . '</b><br>' . ($conPiedra ? 'Si se iba a romper, se gasta una piedra protectora y no lo perdés.' . ($varios ? ' Si se te acaban, se frena.' : '') : 'Si se rompe, ' . ($parte?->tipo === 'joya' ? 'perdés el anillo.' : 'perdés la parte.'))
                             . ($varios ? '<br>Gasto aproximado: <b class="text-yellow-300">' . number_format($elegida['oro'], 0, ',', '.') . ' de oro</b>' . ($elegida['esmeraldas'] ? ', <b class="text-emerald-300">' . number_format($elegida['esmeraldas'], 0, ',', '.') . ' esmeraldas</b>' : '') . ' y <b class="' . $datosGema['texto'] . '">' . number_format($elegida['gemas'], 0, ',', '.') . ' gemas</b>.' : ''),
                         default => null,
                     };
                     $accion = $esFusion ? 'fusionar' : 'forjar';
-                    $parametros = $esFusion ? [] : [$forjaActual, $subir];
+                    $parametros = $esFusion ? [] : [$forjaActual, $subir, $conPiedra];
                     $textoBoton = $esFusion ? 'Fusionar' : 'Forjar a +' . $hasta;
                     $colorBoton = $esFusion ? 'from-purple-500 to-purple-800' : 'from-red-500 to-red-800';
                     $claseBoton = "mt-3 w-full py-2 rounded font-bold uppercase text-white {$boton3d} {$colorBoton}";
                 @endphp
-                <div wire:key="trabajar-{{ $pestana }}-{{ $esFusion ? $setId . '-' . $set['poderes']->pluck('id')->join('-') : $parteId . '-' . $forjaActual . '-' . $subir }}-{{ $inversion }}">
+                <div wire:key="trabajar-{{ $pestana }}-{{ $esFusion ? $setId . '-' . $set['poderes']->pluck('id')->join('-') : $parteId . '-' . $forjaActual . '-' . $subir . '-' . (int) $conPiedra }}-{{ $inversion }}">
                 @if ($pregunta)
                     <x-confirmar :titulo="'¿' . $textoBoton . '?'" :texto="$pregunta" :accion="$accion" :parametros="$parametros" :boton="$esFusion ? 'Fusionar' : 'Forjar'" :color="$colorBoton">
                         @if (! $esFusion)
@@ -250,7 +262,7 @@
                         <button type="button" wire:loading.attr="disabled" @disabled(! $alcanza) class="{{ $claseBoton }}">{{ $textoBoton }}</button>
                     </x-confirmar>
                 @else
-                    <button type="button" wire:click="{{ $accion }}({{ implode(',', $parametros) }})" wire:loading.attr="disabled" @disabled(! $alcanza) class="{{ $claseBoton }}">{{ $textoBoton }}</button>
+                    <button type="button" wire:click="{{ $accion }}({{ implode(',', array_map('intval', $parametros)) }})" wire:loading.attr="disabled" @disabled(! $alcanza) class="{{ $claseBoton }}">{{ $textoBoton }}</button>
                 @endif
                 </div>
                 @if ($esFusion)

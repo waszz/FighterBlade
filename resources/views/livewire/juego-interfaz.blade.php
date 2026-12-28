@@ -45,6 +45,7 @@
             {{-- Nombre estilo retro --}}
             <div data-tope-gif class="metal-etiqueta relative z-20 w-full bg-gradient-to-b from-neutral-800 to-black rounded px-1 py-0.5 font-mono">
                 <h2 class="text-xs font-bold uppercase truncate w-full text-center text-red-500 tracking-wide"><span class="{{ $personaje->claseNombre() }}">{{ $personaje->nombre ?? 'Sin nombre' }}</span></h2>
+                <p class="titulo-puesto truncate text-center text-[10px] empty:hidden">{{ $personaje->tituloPuesto() }}</p>
             </div>
 
             {{-- Logout (y, para admins, el acceso a la administración: la barra de arriba no se muestra en el juego) --}}
@@ -389,6 +390,8 @@
                     @livewire('poderes', key('poderes-' . $reloadCounters['poderes']))
                 @elseif ($seccion === 'equipos')
                     @livewire('equipos', ['personaje' => $personaje], key('equipos'))
+                @elseif ($seccion === 'descubrimientos')
+                    @livewire('descubrimientos', ['personaje' => $personaje], key('descubrimientos'))
                     @elseif ($seccion === 'galeria')
                 @livewire('galeria-personajes', ['personajeId' => $personaje->id], key('galeria-'.$reloadCounters['galeria']))
                 @elseif ($seccion === 'casino')

@@ -120,7 +120,7 @@
             </button>
             @endforeach
         </div>
-        <p class="text-center text-sm text-gray-300">{{ $tipoCos['descripcion'] }} Se compran una vez y los podés poner o sacar cuando quieras.</p>
+        <p class="text-center text-sm text-gray-300">{{ $tipoCos['descripcion'] }} {{ isset($tipoCos['gana']) ? 'Se ganan explorando y los podés poner o sacar cuando quieras.' : 'Se compran una vez y los podés poner o sacar cuando quieras.' }}</p>
 
         <div wire:key="cosmeticos-{{ $tipoCosmetico }}" class="grid grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3">
             @foreach (\App\Support\Cosmeticos::delTipo($tipoCosmetico) as $claveCos => $cos)
@@ -149,6 +149,13 @@
                         </div>
                     @elseif ($cos['tipo'] === 'nombre')
                         <span class="text-2xl font-extrabold tracking-wide {{ $cos['clase'] }}">{{ $personaje->nombre }}</span>
+                    @elseif ($cos['tipo'] === 'titulo')
+                        <div>
+                            <p class="text-sm font-bold text-white">{{ $personaje->nombre }}</p>
+                            <p class="titulo-puesto text-sm">{{ $cos['nombre'] }}</p>
+                        </div>
+                    @elseif ($cos['tipo'] === 'marco')
+                        <img src="{{ asset('storage/' . $personaje->fotoChat()) }}" alt="" class="w-16 h-16 rounded-full object-cover {{ $cos['clase'] }}">
                     @else
                         @if ($gifPreview)
                         <div class="self-end pb-1">
@@ -166,12 +173,14 @@
                             Quitar
                         </button>
                     @else
-                        <span class="text-xs font-bold text-emerald-300">Comprado</span>
+                        <span class="text-xs font-bold text-emerald-300">{{ isset($cos['pide']) ? 'Ganado' : 'Comprado' }}</span>
                         <button wire:click="equiparCosmetico('{{ $claveCos }}')"
                             class="metal-boton w-full px-3 py-1 rounded text-white text-sm font-bold bg-gradient-to-b from-fuchsia-500 to-fuchsia-800">
                             Poner
                         </button>
                     @endif
+                @elseif (isset($cos['pide']))
+                    <p class="text-xs text-gray-300">{{ \App\Support\Cosmeticos::comoSeGana($cos) }}</p>
                 @else
                     <div class="font-bold text-sm"><img src="{{ asset('images/diamante.png?v=3') }}" alt="Esmeraldas" class="inline-block h-4 w-4 align-[-0.2em]"> <span class="font-bold bg-gradient-to-r from-[#6ee7b7] via-[#34d399] to-[#10b981] bg-clip-text text-transparent [filter:drop-shadow(1px_1px_0_#000)]">{{ number_format($cos['precio'], 0, ',', '.') }}</span></div>
                     <button wire:click="comprarCosmetico('{{ $claveCos }}')" wire:loading.attr="disabled"

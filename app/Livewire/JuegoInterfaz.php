@@ -155,6 +155,7 @@ public function calcularStatsTotales()
         if ($personaje->exploracion_duracion > 0 && $personaje->fin_exploracion && now()->lt($personaje->fin_exploracion)) {
             $personaje->fin_exploracion = null;
             $personaje->exploracion_duracion = 0;
+            $personaje->expedicion = null; // cancelar pierde los hallazgos
             $personaje->save();
             session()->forget(['enemigo', 'combate_activo']);
             $this->dispatch('success', ['message' => 'Cancelaste la expedición.']);

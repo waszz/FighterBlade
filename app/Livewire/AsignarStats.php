@@ -130,6 +130,7 @@ public function quitarEstado($nombreEstado)
         return [
             'Nivel'            => $nivel,
             'Entrenado'        => (int) $pj->poder_entrenado,
+            'Exploración'      => (int) $pj->poder_explorador,
             'Partes del set'   => $equipo,
             'Set completo'     => $bonusSet,
             'Joya'             => $joya,

@@ -22,6 +22,7 @@
 @endphp
 <div wire:key="ficha-{{ $jugador->id }}" x-data="{ detalle: null }" x-on:keydown.escape.window="detalle = null" {{ $attributes }}>
     <h2 class="px-8 text-xl font-bold text-center truncate [text-shadow:0_2px_0_#000]"><span class="{{ $jugador->claseNombre() }}">{{ $jugador->nombre }}</span></h2>
+    @if ($titulo = $jugador->tituloPuesto())<p class="titulo-puesto text-center text-sm">{{ $titulo }}</p>@endif
     <p class="mt-1 flex justify-center items-center gap-2 text-xs font-bold">
         <span class="metal-etiqueta px-2 py-0.5 rounded-full text-yellow-300 bg-gradient-to-b from-[#2f5470] to-[#0a1a26]"><span class="{{ $jugador->claseNivel() }}">Nivel {{ $jugador->nivel }}</span></span>
         @if ($jugador->clan)

@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 //    desde el +11, romperse: se pierde esa parte. En +25, +50, +75 y +100 la parte cambia de reflejos
 //  - Fusión: trabaja sobre un set completo (las 3 partes del mismo personaje) y le pone un poder al azar (los sets no traen). Desde el nivel 50 puede salir con 2. Si falla solo se pierde
 //    lo invertido; si sale, reemplaza los poderes que tenía
+//    Con una piedra protectora (se encuentran explorando, App\Support\Exploracion) no se rompe: se gasta la piedra
 //  - Pasar el +: dos objetos del mismo lugar (casco con casco) cambian su + entre ellos. Cuesta oro y no puede fallar
 //  - Destruir: cambia objetos del inventario por oro y, a veces, gemas (cuánto da cada uno: App\Support\Desguace)
 // La forja gasta además gemas del tipo de la parte (ver App\Support\Gemas): las mismas con cualquier inversión.
@@ -264,11 +265,12 @@ class Herreria
         return $ids ? Poder::whereIn('id', $ids)->get() : new \Illuminate\Database\Eloquent\Collection();
     }
 
+    // $piedra: usar las piedras protectoras. Si se iba a romper se gasta una y la parte queda como estaba; con las últimas gastadas, no sigue.
     // Intenta subir una parte $niveles + (con más de uno repite hasta llegar, romperse o quedarse sin plata). $esperado: el + que se veía en la pantalla (si cambió, no se cobra).
     // Devuelve ['resultado' => exito|fallo|roto|error, 'mensaje' => ...] y, si llegó a reflejos nuevos, 'brillo' => true
-    public static function forjar(int $personajeId, int $objetoId, string $inversion, int $esperado, int $niveles = 1): array
+    public static function forjar(int $personajeId, int $objetoId, string $inversion, int $esperado, int $niveles = 1, bool $piedra = false): array
     {
-        return self::trabajar($personajeId, function ($personaje) use ($objetoId, $inversion, $esperado, $niveles) {
+        return self::trabajar($personajeId, function ($personaje) use ($objetoId, $inversion, $esperado, $niveles, $piedra) {
             $parte = self::partes($personaje, true)->firstWhere('id', $objetoId);
             if (! $parte) {
                 return self::error('Ya no tenés ese objeto.');
@@ -280,8 +282,11 @@ class Herreria
             if ($actual >= self::FORJA_MAX) {
                 return self::error('Ya está en +' . self::FORJA_MAX . '.');
             }
+            if ($piedra && $personaje->piedras_protectoras < 1) {
+                return self::error('Ya no tenés piedras protectoras.');
+            }
             if ($niveles > 1) {
-                return self::forjarVarios($personaje, $parte, $inversion, min($niveles, self::FORJA_MAX - $actual));
+                return self::forjarVarios($personaje, $parte, $inversion, min($niveles, self::FORJA_MAX - $actual), $piedra);
             }
             $cuenta = self::forja($actual, $inversion);
             if ($falta = self::cobrar($personaje, $cuenta, Gemas::tipoDe($parte->tipo))) {
@@ -298,6 +303,11 @@ class Herreria
                     'mensaje' => "¡Forja exitosa! {$parte->nombre} ahora es +{$parte->forja}." . ($brillo ? ' ✨ ¡Tiene reflejos nuevos!' : '')];
             }
             if ($tirada <= $cuenta['exito'] + $cuenta['rotura']) {
+                if ($piedra) {
+                    $personaje->decrement('piedras_protectoras');
+
+                    return ['resultado' => 'fallo', 'salvada' => true, 'mensaje' => "🧿 ¡Se iba a romper! La piedra protectora la salvó: {$parte->nombre} sigue en +{$actual}."];
+                }
                 self::romper($personaje, $parte);
 
                 return ['resultado' => 'roto', 'mensaje' => "💥 ¡Se rompió! Perdiste {$parte->nombre} +{$actual}."];
@@ -307,14 +317,16 @@ class Herreria
     }
 
     // Lo cobra y lo guarda todo junto al final: los intentos se hacen en memoria, con el personaje y la parte bloqueados
-    private static function forjarVarios(Personaje $personaje, Objeto $parte, string $inversion, int $niveles): array
+    private static function forjarVarios(Personaje $personaje, Objeto $parte, string $inversion, int $niveles, bool $piedra = false): array
     {
         $inicio = $forja = (int) $parte->forja;
         $meta   = $inicio + $niveles;
         $tipoGema = Gemas::tipoDe($parte->tipo);
         $intentos = $oro = $esmeraldas = $gemas = 0;
         $roto = false;
-        while ($forja < $meta && ! $roto) {
+        $piedras = $piedra ? (int) $personaje->piedras_protectoras : 0;
+        $usadas = 0;
+        while ($forja < $meta && ! $roto && ! ($piedra && $usadas >= $piedras)) {
             $cuenta = self::forja($forja, $inversion);
             if ($personaje->oro - $oro < $cuenta['oro'] || $personaje->diamante - $esmeraldas < $cuenta['esmeraldas']
                 || Gemas::tiene($personaje, $tipoGema) - $gemas < $cuenta['gemas']) {
@@ -328,15 +340,16 @@ class Herreria
             if ($tirada <= $cuenta['exito']) {
                 $forja++;
             } elseif ($tirada <= $cuenta['exito'] + $cuenta['rotura']) {
-                $roto = true;
+                $piedra ? $usadas++ : $roto = true;
             }
         }
         if (! $intentos) {
             return self::error('No te alcanza el oro, las esmeraldas o las gemas.');
         }
+        $personaje->piedras_protectoras -= $usadas;
         self::cobrar($personaje, ['oro' => $oro, 'esmeraldas' => $esmeraldas, 'gemas' => $gemas], $tipoGema);
 
-        $gasto = " ({$intentos} intentos: " . number_format($oro, 0, ',', '.') . ' de oro' . ($esmeraldas ? ', ' . number_format($esmeraldas, 0, ',', '.') . ' esmeraldas' : '') . ' y ' . number_format($gemas, 0, ',', '.') . ' gemas)';
+        $gasto = " ({$intentos} intentos: " . number_format($oro, 0, ',', '.') . ' de oro' . ($esmeraldas ? ', ' . number_format($esmeraldas, 0, ',', '.') . ' esmeraldas' : '') . ' y ' . number_format($gemas, 0, ',', '.') . ' gemas' . ($usadas ? ", {$usadas} " . ($usadas === 1 ? 'piedra protectora' : 'piedras protectoras') : '') . ')';
         if ($roto) {
             self::romper($personaje, $parte);
 
@@ -346,6 +359,10 @@ class Herreria
         $parte->save();
         $brillo = self::brillo($forja) !== self::brillo($inicio);
         if ($forja < $meta) {
+            if ($piedra && $usadas >= $piedras) {
+                return ['resultado' => 'fallo', 'salvada' => true, 'brillo' => $brillo, 'mensaje' => "🧿 Usaste tu última piedra protectora y frenaste: {$parte->nombre} quedó en +{$forja}.{$gasto}"];
+            }
+
             return ['resultado' => 'fallo', 'brillo' => $brillo, 'mensaje' => "Te quedaste sin oro, esmeraldas o gemas: {$parte->nombre} quedó en +{$forja}.{$gasto}"];
         }
 
