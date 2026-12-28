@@ -67,7 +67,7 @@ class BotsSeeder extends Seeder
                 'oro'         => $random->getInt(200, 900),
                 'diamante'    => 0,
             ]);
-            $personaje->forceFill(['puntos_stats' => 0])->save();
+            $personaje->forceFill(['puntos_stats' => 0, ...\App\Support\Muneco::alAzar()])->save();
 
             $this->command->line("  {$nombre}: {$set->titulo} ({$set->tipo}) " . json_encode($stats));
             $creados++;

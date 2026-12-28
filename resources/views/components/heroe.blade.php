@@ -1,0 +1,39 @@
+{{-- Quien representa al jugador: la skin que lleva o, si no, su muñeco con lo que tiene puesto. Si no hay dibujo no muestra nada.
+     sinSkin: su muñeco aunque lleve una skin. Con su aura puesta (los dibujos de x-con-aura), una capa detrás y otra delante.
+     Con sus alas puestas, detrás. alas: probarle otras (la vista previa de Extras), y va sin aura.
+     clave: para mostrar una skin de App\Support\Cosmeticos sin jugador. suelto: sin la tarjeta. El tamaño va en la clase --}}
+@props(['jugador' => null, 'clave' => null, 'suelto' => false, 'sinSkin' => false, 'alas' => null])
+@php
+    $skin = \App\Support\Cosmeticos::heroes()[$sinSkin ? '' : ($clave ?? $jugador?->skin() ?? '')] ?? null;
+    $fondo = fn ($rutas) => 'background-image:' . collect(array_reverse($rutas))->map(fn ($ruta) => "url('" . asset("storage/{$ruta}") . "')")->join(',');
+    $aura = $alas ? null : $jugador?->dibujoAura();
+    $alas ??= $jugador?->dibujoAlas();
+    $tramos = ! $skin && $jugador?->pelo && \App\Support\Muneco::hay() ? \App\Support\Muneco::tramos($jugador, $alas) : null;
+    $nombre = $skin['nombre'] ?? $jugador?->nombre;
+@endphp
+@if ($skin || $tramos)
+<span {{ $attributes->merge(['class' => ($suelto ? 'heroe-suelto' : 'heroe-tarjeta') . ($aura ? ' con-su-aura' : ''), 'title' => $nombre, 'style' => '--heroe: ' . ($skin['color'] ?? \App\Support\Muneco::ROPA[$jugador->ropa])]) }}>
+    @foreach ($aura ? ['atras', 'adelante'] : ['adelante'] as $capa)
+    @if ($capa === 'adelante')
+    @if ($skin)
+    {{-- Dos skins ya traen sus alas --}}
+    @if ($alas && empty($skin['alada']))<span class="muneco"><x-alas :dibujo="$alas" :mini="! $suelto" /></span>@endif
+    <img src="{{ asset("storage/heroes/{$skin['dibujo']}.webp") }}" alt="{{ $nombre }}" loading="lazy">
+    @else
+    <span class="muneco" role="img" aria-label="{{ $nombre }}">@if ($alas)<x-alas :dibujo="$alas" :mini="! $suelto" />@endif<span class="muneco-capas">
+        @foreach ($tramos as $tramo)
+        <span class="muneco-tramo" style="{{ $fondo($tramo['capas']) }}"></span>
+        @if ($tramo['brillo'])<span class="muneco-reflejo {{ $tramo['brillo'] }}" style="--silueta:url('{{ asset('storage/' . end($tramo['capas'])) }}')"></span>@endif
+        @endforeach
+    </span></span>
+    @endif
+    @endif
+    @if ($aura)
+    <picture class="contents">
+        <source media="(prefers-reduced-motion: reduce)" srcset="{{ asset("images/auras/{$aura}-{$capa}-quieta.webp") }}">
+        <img src="{{ asset("images/auras/{$aura}-{$capa}" . ($suelto ? '' : '-mini') . '.webp') }}" alt="" aria-hidden="true" loading="lazy" class="heroe-aura">
+    </picture>
+    @endif
+    @endforeach
+</span>
+@endif

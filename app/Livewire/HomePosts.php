@@ -39,7 +39,7 @@ class HomePosts extends Component
         $posts = Post::personajesBase()->with('poderes')->limit(5)->get();
 
         // Traer personajes del ranking con relaciones
-        $ranking = Personaje::with(['equipo', 'entrenamiento', 'accesorio', 'post', 'clan'])
+        $ranking = Personaje::with(['equipo', 'entrenamiento', 'accesorio', 'post', 'clan', 'casco', 'armadura'])
             ->sinAdmins()->sinBots()
             ->orderBy('nivel', 'desc')
             ->orderBy('experiencia', 'desc')

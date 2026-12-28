@@ -119,12 +119,50 @@ public function toggleChat()
 
         $this->ciudadActual = $this->personaje->ciudadActual ?? null;
 
+        // Skins que haya desbloqueado, y si todavía no eligió los colores de su muñeco, que los elija
+        \App\Support\Exploracion::darLogros($this->personaje);
+        if (! $this->personaje->pelo) {
+            $this->abrirAspecto();
+        }
+
         $this->darRecargaEsmeraldas();
         $this->cargarStatsDesdePersonaje();
         $this->oroGuardado = $this->personaje->oro_guardado ?? 0;
          $this->cargarBuffsExperiencia();
         
     }
+    // ===== El muñeco que lo representa (App\Support\Muneco) =====
+    use EligeAspecto;
+    public bool $eligiendoAspecto = false;
+
+    public function abrirAspecto()
+    {
+        $this->prepararAspecto($this->personaje);
+        $this->nuevoNombre = $this->personaje->nombre;
+        $this->eligiendoAspecto = \App\Support\Muneco::hay();
+    }
+
+    public function guardarAspecto()
+    {
+        $personaje = Personaje::find($this->personaje->id);
+        // La primera vez también puede cambiarse el nombre
+        $primera = ! $personaje->pelo;
+        if ($primera) {
+            $this->validarNombre($personaje);
+        }
+        if ($error = \App\Support\Muneco::guardar($personaje, $this->pelo, $this->ojos, $this->ropa)) {
+            $this->dispatch('error', ['message' => $error]);
+            return;
+        }
+        if ($primera) {
+            $personaje->update(['nombre' => $this->nuevoNombre]);
+        }
+        $this->personaje = $personaje;
+        $this->eligiendoAspecto = false;
+        $this->dispatch('actualizarInventario');
+        $this->dispatch('success', ['message' => '¡Listo! Así te ven los demás.']);
+    }
+
 public function cambiarSeccion(string $nuevaSeccion)
 {
     $this->seccion = $nuevaSeccion;

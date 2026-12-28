@@ -10,7 +10,7 @@
             <h2 class="mb-2 font-extrabold text-green-400">Se conserva</h2>
             <ul class="list-disc space-y-1 pl-5 text-sm text-gray-200">
                 <li><b>Las esmeraldas de cada jugador</b></li>
-                <li><b>Los cosméticos que compró</b>: auras, efectos de chat, de nombre y de ranking (también los puestos)</li>
+                <li><b>Los cosméticos que compró</b>: auras, alas y capas, efectos de chat, de nombre y de ranking (también los puestos)</li>
                 <li><b>Los campeones</b> del ranking (los que llegaron al nivel 100)</li>
                 <li>Su cuenta y el nombre de su personaje</li>
                 <li>Sets, ciudades, misiones, torre, anuncios y calendario</li>

@@ -3,6 +3,7 @@
 namespace App\Support;
 
 // Catálogo de cosméticos. Se compran en Extras con diamantes (compra permanente), menos los títulos y los marcos, que se ganan explorando.
+// Las skins (tipo heroe) son de las dos clases: se ganan jugando o se compran.
 // Cada tipo se guarda en una columna del personaje: chat → efecto_chat, nombre → efecto_nombre, aura → aura.
 // La clase CSS de cada uno está en resources/css/app.css (sección "Cosméticos").
 class Cosmeticos
@@ -10,9 +11,11 @@ class Cosmeticos
     const TIPOS = [
         'chat'   => ['columna' => 'efecto_chat',   'titulo' => 'Efectos de chat',   'icono' => '💬', 'descripcion' => 'Tus mensajes del chat salen en una burbuja especial.'],
         'nombre' => ['columna' => 'efecto_nombre', 'titulo' => 'Efectos de nombre', 'icono' => '✨', 'descripcion' => 'Tu nombre brilla en el chat, el panel y la lista de la ciudad.'],
-        'aura'   => ['columna' => 'aura',          'titulo' => 'Auras',             'icono' => '🔥', 'descripcion' => 'Una energía animada que envuelve a tu personaje: en tu panel, en la ciudad y en las peleas.'],
+        'aura'   => ['columna' => 'aura',          'titulo' => 'Auras',             'icono' => '🔥', 'descripcion' => 'Una energía animada que envuelve a tu luchador y a tu personaje: en tu panel, en la ciudad, en las peleas, en tu inventario y en tu ficha.'],
+        'alas'   => ['columna' => 'alas',          'titulo' => 'Alas y capas',      'icono' => '🕊️', 'descripcion' => 'Unas alas o una capa en la espalda de tu personaje, que se mueven: en tu inventario y en tu ficha. Se pueden usar junto con un aura. Las dos skins que ya tienen alas muestran las suyas.'],
         'ranking' => ['columna' => 'efecto_ranking', 'titulo' => 'Ranking',         'icono' => '🏆', 'descripcion' => 'Tu fila se destaca en los rankings y en la lista de usuarios de la ciudad.'],
         'titulo' => ['columna' => 'titulo_puesto', 'titulo' => 'Títulos',        'icono' => '🏅', 'descripcion' => 'Un título debajo de tu nombre: en el chat, en tu panel y en tu ficha.', 'gana' => true],
+        'heroe'  => ['columna' => 'heroe',         'titulo' => 'Skins',          'icono' => '🛡️', 'descripcion' => 'Otro personaje en lugar de tu muñeco: en tu inventario, en tu ficha, en el chat y en los rankings. No da poder ni pelea.', 'como' => 'Casi todas se ganan jugando y cuatro se compran. Las ponés o sacás cuando quieras; con una puesta no se ven tus equipamientos.'],
         'marco'  => ['columna' => 'marco_foto',    'titulo' => 'Marcos',         'icono' => '🖼️', 'descripcion' => 'Un marco para tu foto: en el chat y en los rankings.', 'gana' => true],
     ];
 
@@ -59,6 +62,14 @@ class Cosmeticos
         'aura_ruby'          => ['tipo' => 'aura', 'nombre' => 'Aura Ruby',      'precio' => 500, 'dibujo' => 'ruby'],
         'aura_esmeralda'     => ['tipo' => 'aura', 'nombre' => 'Aura Esmeralda', 'precio' => 500, 'dibujo' => 'esmeralda'],
         'aura_diamante'      => ['tipo' => 'aura', 'nombre' => 'Aura Diamante',  'precio' => 600, 'dibujo' => 'diamante'],
+        // Alas y capas. dibujo: storage/app/public/alas/{dibujo}.webp, -mini y -quieta (resources/alas/instalar.py)
+        'alas_cerezo'     => ['tipo' => 'alas', 'nombre' => 'Alas de Flor de Cerezo',      'precio' => 400, 'dibujo' => 'cerezo'],
+        'alas_murcielago' => ['tipo' => 'alas', 'nombre' => 'Alas de las Sombras',         'precio' => 500, 'dibujo' => 'murcielago'],
+        'alas_hada'       => ['tipo' => 'alas', 'nombre' => 'Alas de Hada de Cristal',     'precio' => 600, 'dibujo' => 'hada'],
+        'capa_norte'      => ['tipo' => 'alas', 'nombre' => 'Capa Azul del Norte',         'precio' => 300, 'dibujo' => 'capa-norte'],
+        'capa_marfil'     => ['tipo' => 'alas', 'nombre' => 'Capa de Marfil',              'precio' => 300, 'dibujo' => 'capa-marfil'],
+        'capa_tormenta'   => ['tipo' => 'alas', 'nombre' => 'Capa de la Tormenta',         'precio' => 350, 'dibujo' => 'capa-tormenta'],
+        'capa_serafin'    => ['tipo' => 'alas', 'nombre' => 'Capa del Serafín',            'precio' => 350, 'dibujo' => 'capa-serafin'],
         // Ranking
         'ranking_fuego'    => ['tipo' => 'ranking', 'nombre' => 'Fila de fuego',    'precio' => 250, 'clase' => 'cos-ranking-fuego'],
         'ranking_hielo'    => ['tipo' => 'ranking', 'nombre' => 'Fila de hielo',    'precio' => 250, 'clase' => 'cos-ranking-hielo'],
@@ -88,25 +99,68 @@ class Cosmeticos
         'marco_mares' => ['tipo' => 'marco', 'nombre' => 'Marco de los Mares', 'pide' => ['zonas', 15], 'clase' => 'cos-marco-mares'],
         'marco_fenix' => ['tipo' => 'marco', 'nombre' => 'Marco del Fénix', 'pide' => ['zonas', 25], 'clase' => 'cos-marco-fenix'],
         'marco_dragon' => ['tipo' => 'marco', 'nombre' => 'Marco del Dragón', 'pide' => ['zonas', 41], 'clase' => 'cos-marco-dragon'],
+        // Skins: reemplazan al muñeco del jugador (App\Support\Muneco). dibujo: storage/app/public/heroes/{dibujo}.webp y {dibujo}-cara.webp (resources/heroes/instalar.py)
+        'heroe_asesino'     => ['tipo' => 'heroe', 'nombre' => 'Asesino Negro',            'pide' => ['zonas', 1], 'dibujo' => 'asesino', 'color' => '#64748b'],
+        'heroe_elfa'        => ['tipo' => 'heroe', 'nombre' => 'Arquero del Bosque',       'pide' => ['nivel', 15], 'dibujo' => 'elfa', 'color' => '#22c55e'],
+        'heroe_valquiria'   => ['tipo' => 'heroe', 'nombre' => 'Dama de Plata',            'precio' => 250, 'dibujo' => 'valquiria', 'color' => '#eab308'],
+        'heroe_rompehielos' => ['tipo' => 'heroe', 'nombre' => 'Caballero Rompehielos',    'pide' => ['torre', 5], 'dibujo' => 'rompehielos', 'color' => '#3b82f6'],
+        'heroe_hachera'     => ['tipo' => 'heroe', 'nombre' => 'Doncella del Hacha',       'pide' => ['nivel', 40], 'dibujo' => 'hachera', 'color' => '#f97316'],
+        'heroe_callejera'   => ['tipo' => 'heroe', 'nombre' => 'Asesina Callejera',        'precio' => 250, 'dibujo' => 'callejera', 'color' => '#db2777'],
+        'heroe_carmesi'     => ['tipo' => 'heroe', 'nombre' => 'Capucha Carmesí',          'pide' => ['zonas', 2], 'dibujo' => 'carmesi', 'color' => '#ef4444'],
+        'heroe_guardiana'   => ['tipo' => 'heroe', 'nombre' => 'Guardiana del Santuario',  'pide' => ['zonas', 8], 'dibujo' => 'guardiana', 'color' => '#fbbf24'],
+        'heroe_escarcha'    => ['tipo' => 'heroe', 'nombre' => 'Cazadora de Escarcha',     'pide' => ['zonas', 20], 'dibujo' => 'escarcha', 'color' => '#38bdf8'],
+        'heroe_inquisidor'  => ['tipo' => 'heroe', 'nombre' => 'Inquisidor de Hierro',     'pide' => ['torre', 15], 'dibujo' => 'inquisidor', 'color' => '#b45309'],
+        'heroe_caudillo'    => ['tipo' => 'heroe', 'nombre' => 'Caudillo del Norte',       'pide' => ['torre', 40], 'dibujo' => 'caudillo', 'color' => '#94a3b8'],
+        'heroe_hierofante'  => ['tipo' => 'heroe', 'nombre' => 'Hierofante del Abismo',    'pide' => ['torre', 100], 'dibujo' => 'hierofante', 'color' => '#a855f7'],
+        'heroe_orco'        => ['tipo' => 'heroe', 'nombre' => 'Orco Señor de la Guerra',  'pide' => ['jefes', 1], 'dibujo' => 'orco', 'color' => '#dc2626'],
+        'heroe_bruto'       => ['tipo' => 'heroe', 'nombre' => 'Bruto de la Arena',        'pide' => ['nivel', 25], 'dibujo' => 'bruto', 'color' => '#fb923c'],
+        'heroe_tormenta'    => ['tipo' => 'heroe', 'nombre' => 'Defensor de la Tormenta',  'pide' => ['nivel', 60], 'dibujo' => 'tormenta', 'color' => '#60a5fa'],
+        'heroe_serafin'     => ['tipo' => 'heroe', 'nombre' => 'Serafín del Santuario',    'pide' => ['zonas', 41], 'dibujo' => 'serafin', 'alada' => true, 'color' => '#fde68a'],
+        'heroe_demonio'     => ['tipo' => 'heroe', 'nombre' => 'Serafín Demoníaco',        'pide' => ['nivel', 100], 'dibujo' => 'demonio', 'alada' => true, 'color' => '#e11d48'],
+        'heroe_magister'    => ['tipo' => 'heroe', 'nombre' => 'Magíster del Rayo',        'precio' => 400, 'dibujo' => 'magister', 'color' => '#facc15'],
+        'heroe_neon'        => ['tipo' => 'heroe', 'nombre' => 'Espadachina de Neón',      'precio' => 600, 'dibujo' => 'neon', 'color' => '#d946ef'],
     ];
 
-    // Lo que hay que descubrir para ganar un título o un marco
+    // Lo que hay que hacer para ganar un título, un marco o una skin
     const PIDE = [
         'zonas' => ['Completá una zona', 'Completá %d zonas'], 'criaturas' => ['Descubrí una criatura', 'Descubrí %d criaturas'],
         'reliquias' => ['Encontrá una reliquia', 'Encontrá %d reliquias distintas'], 'tesoros' => ['Encontrá un tesoro', 'Encontrá %d tesoros distintos'],
         'extraordinarios' => ['Encontrá un hallazgo extraordinario', 'Encontrá %d hallazgos extraordinarios'],
+        'nivel' => ['', 'Llegá al nivel %d'], 'torre' => ['', 'Superá %d pisos de la Torre'], 'jefes' => ['Vencé al jefe de la semana', 'Vencé %d veces al jefe de la semana'],
     ];
 
     public static function comoSeGana(array $cosmetico): string
     {
         [$que, $cuantos] = $cosmetico['pide'];
 
-        return sprintf(self::PIDE[$que][$cuantos > 1], $cuantos) . ' en tus expediciones';
+        return sprintf(self::PIDE[$que][$cuantos > 1], $cuantos) . (in_array($que, ['nivel', 'torre', 'jefes'], true) ? '' : ' en tus expediciones');
     }
 
     public static function delTipo(string $tipo): array
     {
         return array_filter(self::CATALOGO, fn ($c) => $c['tipo'] === $tipo);
+    }
+
+    // Los dibujos de las skins no están en el repo (ver resources/heroes/instalar.py): los que faltan no se muestran
+    public static function heroes(): array
+    {
+        static $heroes = null;
+
+        return $heroes ??= array_filter(self::delTipo('heroe'), fn ($h) => is_file(storage_path("app/public/heroes/{$h['dibujo']}.webp")) && is_file(storage_path("app/public/heroes/{$h['dibujo']}-cara.webp")));
+    }
+
+    // Tampoco están en el repo los de las alas
+    public static function alas(): array
+    {
+        static $alas = null;
+
+        return $alas ??= array_filter(self::delTipo('alas'), fn ($a) => is_file(storage_path("app/public/alas/{$a['dibujo']}.webp")));
+    }
+
+    // Su cara, para asset('storage/' . ...), o null si no lleva ninguna
+    public static function caraHeroe(?string $clave): ?string
+    {
+        return isset(self::heroes()[$clave ?? '']) ? 'heroes/' . self::CATALOGO[$clave]['dibujo'] . '-cara.webp' : null;
     }
 
     // Dibujo del aura equipada (public/images/auras/{dibujo}-atras.webp y -adelante.webp), o null si no tiene

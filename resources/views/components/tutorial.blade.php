@@ -29,6 +29,8 @@
         ['Tu panel', '👤', [
             'A la izquierda (en el celular, con el botón de perfil) está tu personaje:',
             ['Nivel, oro y esmeraldas. Tocando el oro abrís el Banco de Oro.', 'Si estás de expedición o recuperándote, la cuenta regresiva.', 'Tu Poder de Batalla y de dónde sale.', 'La barra de experiencia: pasando el mouse ves cuánto te falta para subir.', 'Tu tipo de daño, tus poderes y tu joya: tocalos para leer qué hacen.'],
+            'Al lado de tu nombre está la cara de tu personaje: quien te representa en tu inventario, en tu ficha, en el chat y en los rankings. No da poder ni pelea, pero se le ven puestos los equipamientos que lleves: desde +25, cada pieza brilla con el color de su forja. Tocándola le cambiás el color del pelo, de los ojos y de la ropa por ' . \App\Support\Muneco::ORO_CAMBIAR . ' de oro (la primera vez es gratis).',
+            'En Extras, en Cosméticos, hay ' . count(\App\Support\Cosmeticos::delTipo('heroe')) . ' skins para usar otro personaje: se desbloquean completando zonas, subiendo la Torre, venciendo al jefe de la semana, subiendo de nivel o con esmeraldas. Con una skin puesta no se ve tu armadura: el ojo de tu inventario la oculta para todos, y el de la ficha de otro jugador te deja mirar la suya. Los dibujos son de elie automata y tres pares de alas, de Orpheus Lab Studio.',
         ]],
         ['Poder de Batalla y niveles', '⏫', [
             'Tu fuerza en la pelea se resume en un solo número: el Poder de Batalla. Cuanto más alto, más pegás y más aguantás.',
@@ -107,7 +109,7 @@
         ['Inventario', '🎒', [
             'Tocando un objeto de tu inventario podés:',
             ['Equiparlo.', 'Ponerlo a la venta para otros jugadores, con el precio que quieras.', 'Tirarlo a cambio de oro.', 'Guardarlo en el inventario de tu clan.', 'Compartirlo en el chat con el ícono de la esquina.'],
-            'Desde el inventario también elegís la foto que usás en el chat.',
+            'Desde el inventario también elegís la foto que usás en el chat: la cara de tu personaje, la de tu luchador o una tuya.',
         ]],
         ['Pociones', '🧪', [
             'Las pociones se equipan y se gastan al pelear:',
@@ -121,7 +123,7 @@
         ['Botín', '⚔️', [
             'Además del set, tenés 6 ranuras: arma, casco, armadura, guantes, botas y reliquia. Lo que pongas ahí te suma Poder de Batalla.',
             ['Cada 5 niveles hay 4 objetos propios: arma, casco, armadura y reliquia (80 en total). Suman lo mismo que su nivel: uno de nivel 5 da +5 y uno de nivel 100 da +100.', 'Hay 4 rarezas: Raro da 15% más, Épico 30% más y Legendario 50% más.', 'En la Herrería los podés forjar hasta +' . \App\Support\Herreria::FORJA_MAX . ': cada + suma 1 de poder. En +25, +50, +75 y +100 gana una estrella en la esquina: de bronce, de plata, de oro y, la última, con rayos.', 'En las expediciones caen los 4 de la zona donde estás, desde las zonas de nivel ' . \App\Support\Botin::NIVEL_MINIMO_ZONA . '. Cuanto más larga, más chance: ' . \App\Support\Botin::CHANCE[0] . '% la de 5 minutos, ' . \App\Support\Botin::CHANCE[10] . '% la de 10 y ' . \App\Support\Botin::CHANCE[15] . '% la de 15. Con Exploración Rápida la chance es la misma.', 'También salen de los cofres (Misiones, Torre, Mazmorra y Casino), de la Mazmorra y del jefe de la semana, que siempre tira uno.', 'Lo que no uses lo podés vender en el Mercado, cambiar con otro jugador o tirar por oro.', 'En el Torneo no cuenta.'],
-            'Equipamientos: 6 piezas del mismo tema, una por ranura. ' . \App\Support\Equipamiento::CHANCE . '% del botín que cae es de un equipamiento, y te salen más seguido las piezas que te faltan del que tenés más avanzado. Hay ' . count(\App\Support\Equipamiento::TODOS) . ': ' . collect(\App\Support\Equipamiento::TODOS)->pluck('nombre')->join(', ', ' y ') . '.',
+            'Equipamientos: 6 piezas del mismo tema, una por ranura. ' . \App\Support\Equipamiento::CHANCE . '% del botín que cae es de un equipamiento, y te salen más seguido las piezas que te faltan del que tenés más avanzado. Hay ' . count(\App\Support\Equipamiento::disponibles()) . ': ' . collect(\App\Support\Equipamiento::disponibles())->pluck('nombre')->join(', ', ' y ') . '.',
             ['Las piezas salen con el nivel de la zona. Cuando pasás a una más alta, las que tenés de menos nivel te vuelven a caer más seguido: así renovás el equipamiento de a poco, y mientras tanto podés mezclar niveles.', 'Llevar varias piezas del mismo suma más: ' . collect(\App\Support\Equipamiento::BONUS)->sortKeys()->map(fn ($p, $n) => "con {$n}, +{$p}%")->join('; ') . ' de lo que dan esas piezas.', 'Los guantes y las botas solo salen de los equipamientos.', 'Para verlos todos, y qué piezas ya tenés, tocá Equipos en la Ciudad, abajo de todo.'],
             'Mascotas: ocupan su propia ranura, suman poder como el resto y te acompañan en la ciudad (con el ojo la mostrás o la ocultás).',
             ['En las expediciones puede salir: ' . \App\Support\Mascota::nombres('expedicion') . '. Chance: ' . \App\Support\Mascota::CHANCE_EXPEDICION[0] . '% la de 5 minutos, ' . \App\Support\Mascota::CHANCE_EXPEDICION[10] . '% la de 10 y ' . \App\Support\Mascota::CHANCE_EXPEDICION[15] . '% la de 15.', 'El jefe de la semana puede tirar: ' . \App\Support\Mascota::nombres('jefe') . '. Chance: ' . \App\Support\Mascota::CHANCE_JEFE . '% de chance.', 'En Extras se venden ' . collect(\App\Support\Mascota::EXTRAS)->keys()->map(fn ($c) => \App\Support\Mascota::TODAS[$c]['nombre'])->join(', ', ' y ') . '.'],
@@ -167,7 +169,7 @@
             'Podés fundar un clan o pedir entrar a uno desde el Ranking de clanes. Los miembros comparten un inventario del clan y suman prestigio juntos.',
         ]],
         ['Extras', '✨', [
-            ['Comprar oro con esmeraldas.', 'Gemas para la Herrería.', 'Mascotas.', 'Cosméticos: efectos para tu burbuja del chat, tu nombre, tu aura y tu fila en el ranking. Se compran una vez y los ponés o sacás cuando quieras. Los títulos y los marcos no se compran: se ganan explorando.', 'Pociones de Poder: común, rara y legendaria.', 'Buffs de experiencia, oro y drop.', 'Expedición rápida: las expediciones y los rastreos de caza duran menos.'],
+            ['Comprar oro con esmeraldas.', 'Gemas para la Herrería.', 'Mascotas.', 'Cosméticos: efectos para tu burbuja del chat, tu nombre, tu aura, unas alas o una capa para tu personaje y tu fila en el ranking. Se compran una vez y los ponés o sacás cuando quieras. Los títulos y los marcos no se compran: se ganan explorando.', 'Pociones de Poder: común, rara y legendaria.', 'Buffs de experiencia, oro y drop.', 'Expedición rápida: las expediciones y los rastreos de caza duran menos.'],
         ]],
         ['Ranking', '🏆', [
             'En el Ranking ves a los mejores por pestañas: Nivel, PvP, Expedición, Misiones, Torre, Clanes y los últimos Campeones (los que llegaron al nivel 100). Tocando a un jugador ves su personaje y las partes que tiene equipadas: tocá cada una para ver su nivel, su + y su poder.',

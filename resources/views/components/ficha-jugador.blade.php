@@ -20,8 +20,25 @@
     $bonusSet = $jugador->bonusSet();
     $setCompleto = count($origenes) === 3 && count(array_unique($origenes)) === 1;
 @endphp
-<div wire:key="ficha-{{ $jugador->id }}" x-data="{ detalle: null }" x-on:keydown.escape.window="detalle = null" {{ $attributes }}>
-    <h2 class="px-8 text-xl font-bold text-center truncate [text-shadow:0_2px_0_#000]"><span class="{{ $jugador->claseNombre() }}">{{ $jugador->nombre }}</span></h2>
+<div wire:key="ficha-{{ $jugador->id }}" x-data="{ detalle: null, sinSkin: false }" x-on:keydown.escape.window="detalle = null" {{ $attributes }}>
+    {{-- Con quien lo representa al lado del nombre: su muñeco o su skin --}}
+    @php $conHeroe = (bool) $jugador->cara(); @endphp
+    <div class="{{ $conHeroe ? 'flex items-center justify-center gap-3 pr-6' : '' }}">
+    {{-- Con skin, el ojo deja mirar la armadura: solo cambia lo que ve quien lo toca --}}
+    @if (isset(\App\Support\Cosmeticos::heroes()[$jugador->skin() ?? '']) && \App\Support\Muneco::tiene($jugador))
+    <div class="relative shrink-0">
+        <x-heroe :jugador="$jugador" class="h-28 w-24" x-show="! sinSkin" />
+        <x-heroe :jugador="$jugador" sin-skin class="h-28 w-24" x-show="sinSkin" x-cloak />
+        <button type="button" @click="sinSkin = ! sinSkin" :title="sinSkin ? 'Ver su skin' : 'Ver su armadura'" :aria-label="sinSkin ? 'Ver su skin' : 'Ver su armadura'"
+                class="metal-boton absolute top-1 right-1 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-b text-xs text-white" :class="sinSkin ? 'from-gray-600 to-gray-800' : 'from-sky-500 to-sky-800'">
+            <i class="fa-solid" :class="sinSkin ? 'fa-eye-slash' : 'fa-eye'"></i>
+        </button>
+    </div>
+    @else
+    <x-heroe :jugador="$jugador" class="h-28 w-24" />
+    @endif
+    <div class="min-w-0">
+    <h2 class="{{ $conHeroe ? '' : 'px-8' }} text-xl font-bold text-center truncate [text-shadow:0_2px_0_#000]"><span class="{{ $jugador->claseNombre() }}">{{ $jugador->nombre }}</span></h2>
     @if ($titulo = $jugador->tituloPuesto())<p class="titulo-puesto text-center text-sm">{{ $titulo }}</p>@endif
     <p class="mt-1 flex justify-center items-center gap-2 text-xs font-bold">
         <span class="metal-etiqueta px-2 py-0.5 rounded-full text-yellow-300 bg-gradient-to-b from-[#2f5470] to-[#0a1a26]"><span class="{{ $jugador->claseNivel() }}">Nivel {{ $jugador->nivel }}</span></span>
@@ -29,6 +46,8 @@
             <span class="text-sky-300" title="Clan {{ $jugador->clan->nombre }}">[{{ $jugador->clan->tag ?? $jugador->clan->nombre }}]</span>
         @endif
     </p>
+    </div>
+    </div>
 
     {{-- Con cuánto pelea, su tipo de daño y sus poderes: los iconos dicen qué hacen al pasar el mouse o tocarlos --}}
     <div class="my-3 flex flex-wrap items-center justify-center gap-2 text-xs text-gray-300">

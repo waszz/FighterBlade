@@ -366,7 +366,7 @@ class Explorar extends Component
 
         // 4️⃣ Cargar ranking
         // Todos los usuarios de la zona (sin límite)
-        $this->rankingCiudad = Personaje::with(['user', 'post', 'equipo', 'entrenamiento', 'accesorio', 'clan'])
+        $this->rankingCiudad = Personaje::with(['user', 'post', 'equipo', 'entrenamiento', 'accesorio', 'clan', 'casco', 'armadura'])
             ->where('ciudad_id', $this->ciudadActual->id)
             ->sinAdmins()
             ->orderByDesc('nivel')
@@ -1183,7 +1183,7 @@ public function colorBarraPorStat($valor)
             return;
         }
 
-        $this->rankingCiudad = Personaje::with(['user', 'post', 'equipo', 'entrenamiento', 'accesorio', 'clan'])
+        $this->rankingCiudad = Personaje::with(['user', 'post', 'equipo', 'entrenamiento', 'accesorio', 'clan', 'casco', 'armadura'])
             ->where('ciudad_id', $this->ciudadActual->id)
             ->sinAdmins()
             ->orderByDesc('nivel')
@@ -1597,6 +1597,11 @@ if ($tieneSiempreEnPie) {
         }
         $this->personaje->enemigo_actual_id    = null; $this->personaje->enemigo_actual_personaje_id = null;
         $this->personaje->save();
+
+        // Nivel, piso o jefe nuevo: puede desbloquear una skin
+        if ($this->resultadoFinal === 'Victoria') {
+            \App\Support\Exploracion::darLogros($this->personaje);
+        }
 
         session(['combate_activo' => false]);
         $this->combateActivo = false;

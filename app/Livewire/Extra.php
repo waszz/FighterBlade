@@ -362,6 +362,9 @@ public function updatedTipoBuff()
         if (! isset($item['precio'])) {
             return;
         }
+        if ($item['tipo'] === 'alas' && ! isset(\App\Support\Cosmeticos::alas()[$clave])) {
+            return; // falta el dibujo
+        }
         $personaje = Personaje::find($this->personaje->id);
         if (in_array($clave, $personaje->cosmeticosComprados(), true)) {
             session()->flash('mensaje', 'Ya tenés ese cosmético.');
@@ -377,8 +380,7 @@ public function updatedTipoBuff()
         \Illuminate\Support\Facades\DB::transaction(function () use ($personaje, $clave, $item) {
             $personaje->diamante -= $item['precio'];
             // Se equipa solo al comprarlo
-            $personaje->{\App\Support\Cosmeticos::TIPOS[$item['tipo']]['columna']} = $clave;
-            $personaje->save();
+            $this->ponerCosmetico($personaje, $clave);
             \Illuminate\Support\Facades\DB::table('personaje_cosmeticos')->insert([
                 'personaje_id' => $personaje->id, 'clave' => $clave, 'created_at' => now(), 'updated_at' => now(),
             ]);
@@ -396,10 +398,19 @@ public function updatedTipoBuff()
         if (! $item || ! in_array($clave, $personaje->cosmeticosComprados(), true)) {
             return;
         }
-        $personaje->{\App\Support\Cosmeticos::TIPOS[$item['tipo']]['columna']} = $clave;
-        $personaje->save();
+        $this->ponerCosmetico($personaje, $clave);
         $this->personaje = $personaje->fresh();
         $this->dispatch('statsActualizados');
+    }
+
+    private function ponerCosmetico(Personaje $personaje, string $clave): void
+    {
+        $tipo = \App\Support\Cosmeticos::CATALOGO[$clave]['tipo'];
+        $personaje->{\App\Support\Cosmeticos::TIPOS[$tipo]['columna']} = $clave;
+        if ($tipo === 'heroe') {
+            $personaje->skin_oculta = false; // si la acaba de poner, que se vea
+        }
+        $personaje->save();
     }
 
     public function quitarCosmetico(string $tipo)

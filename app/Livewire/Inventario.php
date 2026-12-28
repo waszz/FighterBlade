@@ -253,6 +253,20 @@ class Inventario extends Component
         $this->dispatch('success', ['message' => (count($tipos) === 3 ? 'Set completo' : ucfirst($tipos[0])) . " de {$set->titulo} agregado al inventario."]);
     }
 
+    // El ojo de la skin: oculta, todos ven su muñeco con la armadura que lleva puesta
+    public function alternarSkin()
+    {
+        $pj = Personaje::where('user_id', auth()->id())->find($this->personaje->id);
+        if (! $pj?->heroe || ! \App\Support\Muneco::tiene($pj)) {
+            return;
+        }
+        $pj->skin_oculta = ! $pj->skin_oculta;
+        $pj->save();
+        $this->personaje = $pj->fresh(['equipo', 'entrenamiento', 'accesorio']);
+        $this->dispatch('statsActualizados'); // su cara en el panel lateral
+        $this->dispatch('success', ['message' => $pj->skin_oculta ? 'Skin oculta: ahora todos ven tu armadura.' : 'Ahora todos ven tu skin.']);
+    }
+
     // Los ojos: mostrar u ocultar, para todos, una pieza puesta sobre el personaje (sin $lugar, todas). El poder no cambia
     public function alternarEquipamientoVisible(?string $lugar = null)
     {

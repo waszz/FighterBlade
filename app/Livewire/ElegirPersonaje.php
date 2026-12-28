@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Auth;
 
 class ElegirPersonaje extends Component
 {
+    use EligeAspecto;
+
     // Esmeraldas con las que arranca cada personaje nuevo
     const ESMERALDAS_INICIALES = 100;
 
@@ -17,7 +19,6 @@ class ElegirPersonaje extends Component
     public $personajeSeleccionado = null;
 
     public $mostrarFormularioNombre = false;
-    public $nuevoNombre = '';
     public $personajeBaseSeleccionado = null;
 
     public $mostrarModalPost = false;
@@ -69,7 +70,12 @@ public function mount()
     {
         $this->inicialModalId = null;
         $this->personajeBaseSeleccionado = $personajeBaseId;
-        $this->nuevoNombre = '';
+        $deRonda = $this->rondaPersonajeId ? $this->personajesUsuario->firstWhere('id', $this->rondaPersonajeId) : null;
+        if (! $this->pelo) {
+            $this->prepararAspecto($deRonda);
+        }
+        $this->resetErrorBag();
+        $this->nuevoNombre = $deRonda?->nombre ?? '';
         $this->mostrarFormularioNombre = true;
     }
 
@@ -80,7 +86,7 @@ public function mount()
         $this->personajeBaseSeleccionado = null;
     }
 
-    // Nueva ronda: el mismo personaje (nombre, esmeraldas y cofre de bienvenida) con el set inicial que eligió
+    // Nueva ronda: el mismo personaje (esmeraldas y cofre de bienvenida) con el set inicial que eligió; puede cambiarle el nombre y los colores
     public function confirmarSetInicial()
     {
         $personaje = Personaje::where('user_id', Auth::id())->where('elegir_set', true)->find($this->rondaPersonajeId);
@@ -88,7 +94,10 @@ public function mount()
         if (! $personaje || ! $set) {
             return redirect()->route('personajes.elegir');
         }
+        $this->validarNombre($personaje);
+        \App\Support\Muneco::guardar($personaje, $this->pelo, $this->ojos, $this->ropa, gratis: true);
         $personaje->forceFill([
+            'nombre'     => $this->nuevoNombre,
             'post_id'    => $set->id,
             'tipo'       => in_array($set->tipo, ['fisico', 'elemental', 'hibrido']) ? $set->tipo : 'fisico',
             'imagen'     => $set->imagen,
@@ -116,14 +125,7 @@ public function mount()
 
 
         // Validar nombre único
-        $this->validate(
-        [
-            'nuevoNombre' => 'required|string|max:255|unique:personajes,nombre',
-        ],
-        [
-            'nuevoNombre.unique' => 'Ese nombre ya está en uso. Elige otro.',
-        ]
-    );
+        $this->validarNombre();
 
         $personajeBase = Post::with('poderes')->findOrFail($this->personajeBaseSeleccionado);
 
@@ -193,6 +195,9 @@ public function mount()
             'stats' => json_encode($statsBase),
             'diamante' => self::ESMERALDAS_INICIALES,
         ]);
+
+        // Con colores que no existen no se guarda nada: los elige al entrar
+        \App\Support\Muneco::guardar($nuevoPersonaje, $this->pelo, $this->ojos, $this->ropa);
 
         if ($esPrimerPersonaje) {
             \App\Support\RecompensasTorre::darCofreBienvenida($nuevoPersonaje);

@@ -126,10 +126,10 @@ class PaseBatalla
         return $ano * 12 + $mes;
     }
 
-    // El equipamiento (clave de Equipamiento::TODOS) de esa temporada
+    // El equipamiento (clave de Equipamiento::TODOS) de esa temporada. Los que van aparte no entran: subir sus dibujos lo cambiaría a mitad de mes
     public static function equipamiento(string $temporada): string
     {
-        $todos = array_keys(array_filter(Equipamiento::TODOS, fn ($equipamiento) => ($equipamiento['desde'] ?? '') <= $temporada));
+        $todos = array_keys(array_filter(Equipamiento::TODOS, fn ($equipamiento) => empty($equipamiento['aparte']) && ($equipamiento['desde'] ?? '') <= $temporada));
 
         return $todos[self::numero($temporada) % count($todos)];
     }

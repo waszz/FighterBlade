@@ -30,12 +30,12 @@ class ReinicioJuego
     // No se borran, pero van en el respaldo: al restaurarlo vuelven a como estaban
     const TABLAS_CONSERVADAS = ['campeones', 'personaje_cosmeticos'];
 
-    // Lo que queda del personaje: quién es, sus esmeraldas (con la hora de la recarga diaria, para que no la cobre dos veces)
+    // Lo que queda del personaje: quién es, los colores de su muñeco, sus esmeraldas (con la hora de la recarga diaria, para que no la cobre dos veces)
     // y los cosméticos que tiene puestos (las columnas de Cosmeticos::TIPOS).
     // Todo lo demás, también las columnas que se agreguen después, vuelve a su valor inicial
     const CONSERVAR = [
         'id', 'user_id', 'nombre', 'post_id', 'tipo', 'imagen', 'gif', 'frase', 'direccion', 'orientacion_gif', 'foto_chat_propia', 'created_at',
-        'diamante', 'recarga_esmeraldas_en',
+        'diamante', 'recarga_esmeraldas_en', 'pelo', 'ojos', 'ropa',
     ];
 
     const STATS_INICIALES = ['fuerza' => 5, 'ataque' => 5, 'velocidad' => 5, 'resistencia' => 5, 'defensa' => 5, 'energia' => 5];
@@ -67,7 +67,7 @@ class ReinicioJuego
                 'elegir_set' => true,
                 // 0 = usa la foto que subió; si había elegido la de un set, vuelve a la automática
                 'foto_chat_post_id' => DB::raw('CASE WHEN foto_chat_post_id = 0 THEN 0 ELSE NULL END')];
-            $conservar = [...self::CONSERVAR, ...array_column(Cosmeticos::TIPOS, 'columna')];
+            $conservar = [...self::CONSERVAR, 'skin_oculta', ...array_column(Cosmeticos::TIPOS, 'columna')];
             foreach (Schema::getColumnListing('personajes') as $columna) {
                 if (! in_array($columna, $conservar, true) && ! isset($inicial[$columna])) {
                     $inicial[$columna] = DB::raw('DEFAULT');

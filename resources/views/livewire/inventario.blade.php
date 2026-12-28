@@ -46,7 +46,7 @@
     @endphp
     {{-- Como en los MMO: el personaje con sus ranuras y, al lado si entra, la bolsa. Tocar un objeto abre su descripción (x-tarjeta-objeto) --}}
     <div class="inventario-dos">
-    <div x-data="{ detalle: null }" data-soltar="equipar" class="panel-metal {{ \App\Support\Herreria::brillo((int) $forjaSet) }} mt-5 mb-4 mx-1 xl:mx-auto max-w-6xl p-2 sm:p-4 text-white">
+    <div x-data="{ detalle: null, ver: $persist('luchador').as('inventario-ver') }" data-soltar="equipar" class="panel-metal {{ \App\Support\Herreria::brillo((int) $forjaSet) }} mt-5 mb-4 mx-1 xl:mx-auto max-w-6xl p-2 sm:p-4 text-white">
       <h2 class="panel-placa !-mt-6 sm:!-mt-8 !text-lg !px-6">Inventario</h2>
 
       {{-- Quién es y con cuánto pelea --}}
@@ -91,9 +91,29 @@
             @if ($personaje->ciudadActual?->gif)
             <img src="{{ asset('storage/posts/' . $personaje->ciudadActual->gif) }}" alt="" class="absolute inset-0 h-full w-full object-cover object-bottom">
             @endif
+            {{-- Se elige a quién ver, y queda recordado en este navegador --}}
+            @if ($caraPropia = $personaje->cara())
+            <div class="absolute inset-x-0 top-2 z-20 flex justify-center gap-1">
+              @foreach (['luchador' => 'Luchador', 'heroe' => 'Mi personaje'] as $quien => $texto)
+              <button type="button" @click="ver = '{{ $quien }}'" :class="ver === '{{ $quien }}' ? 'from-yellow-300 to-yellow-600 text-black' : 'from-gray-600 to-gray-800 text-white'"
+                      class="metal-boton rounded bg-gradient-to-b px-2 py-1 text-xs font-bold">{{ $texto }}</button>
+              @endforeach
+            </div>
+            <x-heroe suelto :jugador="$personaje" x-show="ver === 'heroe'" x-cloak />
+            {{-- El ojo de la skin: con ella no se ve la armadura --}}
+            @if (isset(\App\Support\Cosmeticos::heroes()[$personaje->heroe ?? '']) && \App\Support\Muneco::tiene($personaje))
+            @php $sinSkin = $personaje->skin() === null; $textoOjo = $sinSkin ? 'Mostrar la skin' : 'Ocultar la skin y ver la armadura'; @endphp
+            <button type="button" wire:click="alternarSkin" wire:loading.attr="disabled" wire:target="alternarSkin" x-show="ver === 'heroe'" x-cloak title="{{ $textoOjo }}" aria-label="{{ $textoOjo }}"
+                    class="metal-boton absolute top-12 right-2 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-b {{ $sinSkin ? 'from-gray-600 to-gray-800 text-gray-300' : 'from-sky-500 to-sky-800 text-white' }}">
+              <i class="fa-solid {{ $sinSkin ? 'fa-eye-slash' : 'fa-eye' }}"></i>
+            </button>
+            @endif
+            @endif
             @if ($gifPersonaje)
+            <div class="contents" @if ($caraPropia) x-show="ver !== 'heroe'" @endif>
             <x-con-aura :aura="$personaje->dibujoAura()" :gif="$gifPersonaje"><x-gif-personaje :jugador="$personaje" :gif="$gifPersonaje" :alt="$personaje->nombre"
                  class="relative z-10 block max-w-none {{ $personaje->orientacion_gif === 'derecha' ? 'scale-x-[-1]' : '' }}" /></x-con-aura>
+            </div>
             @endif
           </div>
           @foreach (\App\Support\Equipamiento::RANURAS as $lado => $lugares)
@@ -170,7 +190,8 @@
       </div>
 
       @if ($modalFotoChatAbierto)
-      @php $usaImagenSubida = $personaje->foto_chat_post_id === 0 && $personaje->foto_chat_propia; @endphp
+      @php $usaImagenSubida = $personaje->foto_chat_post_id === 0 && $personaje->foto_chat_propia;
+        $caraHeroe = $personaje->cara(); $usaFotoSet = $caraHeroe && $personaje->foto_chat_post_id > 0; @endphp
       <div class="fixed inset-0 bg-black/80 flex items-center justify-center z-50 px-2" wire:click="cerrarModalFotoChat">
         <div class="panel-metal w-full max-w-xs p-5 text-white" wire:click.stop>
           <button wire:click="cerrarModalFotoChat"
@@ -180,14 +201,24 @@
           <p class="text-xs text-center text-gray-400 mb-4">La que ven los demás en tus mensajes.</p>
           @error('fotoChatSubida') <p class="mb-3 text-center text-sm text-red-400">{{ $message }}</p> @enderror
 
-          <div class="grid grid-cols-2 gap-3">
-            {{-- Por defecto: la foto de tu set --}}
+          <div class="grid {{ $caraHeroe ? 'grid-cols-3 gap-2' : 'grid-cols-2 gap-3' }}">
+            {{-- Por defecto: la cara de quien te representa o, si no hay, la foto de tu set --}}
             <button wire:click="elegirFotoChat(null)"
                     class="flex flex-col items-center gap-1.5 p-3 rounded-lg border transition hover:brightness-125
-                           {{ ! $usaImagenSubida ? 'border-yellow-400 bg-yellow-500/10' : 'border-black bg-black/30' }}">
-              <img src="{{ asset('storage/' . ($personaje->postDeCombate()?->imagen ?? $personaje->imagen)) }}" alt="" class="w-16 h-16 rounded-full object-cover">
-              <span class="text-xs font-semibold leading-tight text-center">Por defecto<br><span class="font-normal text-gray-400">(tu set)</span></span>
+                           {{ ! $usaImagenSubida && ! $usaFotoSet ? 'border-yellow-400 bg-yellow-500/10' : 'border-black bg-black/30' }}">
+              <img src="{{ asset('storage/' . ($caraHeroe ?? $personaje->postDeCombate()?->imagen ?? $personaje->imagen)) }}" alt="" class="w-16 h-16 rounded-full object-cover">
+              <span class="text-xs font-semibold leading-tight text-center">Por defecto<br><span class="font-normal text-gray-400">({{ $caraHeroe ? 'tu personaje' : 'tu set' }})</span></span>
             </button>
+
+            @if ($caraHeroe)
+            @php $setFoto = $usaFotoSet ? \App\Models\Post::find($personaje->foto_chat_post_id) : null; $setFoto ??= in_array($postCombate?->id, $personaje->idsFotosChat(), true) ? $postCombate : $personaje->post; @endphp
+            <button wire:click="elegirFotoChat({{ $setFoto?->id }})"
+                    class="flex flex-col items-center gap-1.5 p-3 rounded-lg border transition hover:brightness-125
+                           {{ $usaFotoSet ? 'border-yellow-400 bg-yellow-500/10' : 'border-black bg-black/30' }}">
+              <img src="{{ asset('storage/' . $setFoto?->imagen) }}" alt="" class="w-16 h-16 rounded-full object-cover">
+              <span class="text-xs font-semibold leading-tight text-center">Tu luchador<br><span class="font-normal text-gray-400">(tu set)</span></span>
+            </button>
+            @endif
 
             {{-- Subir una imagen (se recorta cuadrada); si ya está usando una, se ve acá --}}
             <label class="flex flex-col items-center gap-1.5 p-3 rounded-lg border cursor-pointer transition hover:brightness-125
@@ -534,7 +565,7 @@
 
         <p class="mt-4 mb-2 border-t border-white/10 pt-3 text-center text-xs text-gray-400">O las 6 piezas de un equipamiento, del nivel que podés usar:</p>
         <div class="grid grid-cols-2 gap-2">
-        @foreach (\App\Support\Equipamiento::TODOS as $clave => $equipamiento)
+        @foreach (\App\Support\Equipamiento::disponibles() as $clave => $equipamiento)
         <button wire:click="agregarEquipamientoAdmin('{{ $clave }}')" wire:loading.attr="disabled" class="boton-metal w-full"><span class="{{ $equipamiento['texto'] }}">{{ $equipamiento['nombre'] }}</span></button>
         @endforeach
         </div>

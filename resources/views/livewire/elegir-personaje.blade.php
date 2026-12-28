@@ -164,11 +164,11 @@
         {{-- Modal para crear personaje --}}
         @if ($mostrarFormularioNombre)
         <div class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50" wire:click.self="cancelarCrearPersonaje">
-            <div class="metal-panel p-6 rounded-xl w-80">
+            <div class="metal-panel max-h-[94dvh] overflow-y-auto p-6 rounded-xl w-80 sm:w-96">
                 @if ($rondaPersonaje)
                 <h2 class="text-xl font-bold mb-2 text-yellow-400">¿Empezar con {{ $personajesBase->get($personajeBaseSeleccionado)?->titulo }}?</h2>
-                <p class="mb-4 text-sm text-gray-300">Va a ser el set inicial de {{ $rondaPersonaje->nombre }} en esta ronda.</p>
-                @else
+                <p class="mb-4 text-sm text-gray-300">Es tu set inicial en esta ronda. También podés cambiarte el nombre y los colores.</p>
+                @endif
                 <h2 class="text-xl font-bold mb-4 text-yellow-400">Nombre para tu personaje</h2>
 
                 <input type="text" wire:model.defer="nuevoNombre" placeholder="Escribe un nombre"
@@ -178,6 +178,10 @@
                 <span class="text-red-500 text-sm text-center">{{ $message }}</span>
                 @enderror
 
+                @if (\App\Support\Muneco::hay())
+                <h3 class="text-lg font-bold text-yellow-400">Tu aspecto</h3>
+                <p class="mb-3 text-xs text-gray-300">Peleás con {{ $personajesBase->get($personajeBaseSeleccionado)?->titulo }}; este es quien te representa en tu ficha, en el chat y en los rankings, con los equipamientos que consigas. Cambiar los colores después cuesta {{ \App\Support\Muneco::ORO_CAMBIAR }} de oro.</p>
+                <x-elegir-aspecto class="mb-4" />
                 @endif
                 <div class="flex justify-end space-x-3 mt-2">
                     <button wire:click="cancelarCrearPersonaje"

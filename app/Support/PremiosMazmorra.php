@@ -49,7 +49,7 @@ class PremiosMazmorra
         foreach (array_keys(Equipamiento::TODOS[self::MUESTRA]['objetos']) as $tipo) {
             $botin[$tipo] = isset(Botin::OBJETOS[$nivel][$tipo])
                 ? self::deObjeto(['descripcion' => $texto] + Botin::objeto($nivel, 'comun', $tipo))
-                : self::deObjeto(['descripcion' => 'Los guantes y las botas salen de los equipamientos: puede tocar una pieza de cualquiera de los ' . count(Equipamiento::TODOS) . '. ' . $texto]
+                : self::deObjeto(['descripcion' => 'Los guantes y las botas salen de los equipamientos: puede tocar una pieza de cualquiera de los ' . count(Equipamiento::disponibles()) . '. ' . $texto]
                     + Equipamiento::pieza(self::MUESTRA, $tipo, $nivel, 'comun'));
         }
 

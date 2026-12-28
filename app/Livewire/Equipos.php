@@ -51,6 +51,6 @@ class Equipos extends Component
         $tiene = Objeto::where('personaje_id', $this->personajeId)->whereIn('equipamiento', array_keys(Equipamiento::TODOS))
             ->select('equipamiento', 'tipo')->distinct()->get()->groupBy('equipamiento')->map(fn ($piezas) => $piezas->pluck('tipo')->all());
 
-        return view('livewire.equipos', ['equipos' => Equipamiento::TODOS, 'tiene' => $tiene]);
+        return view('livewire.equipos', ['equipos' => Equipamiento::disponibles(), 'tiene' => $tiene]);
     }
 }

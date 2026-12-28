@@ -81,6 +81,10 @@
     {{-- ✨ Cosméticos: efectos de chat, efectos de nombre y auras (catálogo en App\Support\Cosmeticos) --}}
     @php
         $tiposCos = \App\Support\Cosmeticos::TIPOS;
+        $heroes = \App\Support\Cosmeticos::heroes();
+        if (! $heroes) unset($tiposCos['heroe']); // sin los dibujos, la pestaña no va
+        $alas = \App\Support\Cosmeticos::alas();
+        if (! $alas) unset($tiposCos['alas']);
         $tipoCos = $tiposCos[$tipoCosmetico] ?? $tiposCos['chat'];
         $equipadoCos = $personaje->{$tipoCos['columna']};
         $postPreview = $personaje->postDeCombate();
@@ -120,10 +124,10 @@
             </button>
             @endforeach
         </div>
-        <p class="text-center text-sm text-gray-300">{{ $tipoCos['descripcion'] }} {{ isset($tipoCos['gana']) ? 'Se ganan explorando y los podés poner o sacar cuando quieras.' : 'Se compran una vez y los podés poner o sacar cuando quieras.' }}</p>
+        <p class="text-center text-sm text-gray-300">{{ $tipoCos['descripcion'] }} {{ isset($tipoCos['como']) ? $tipoCos['como'] : (isset($tipoCos['gana']) ? 'Se ganan explorando y los podés poner o sacar cuando quieras.' : 'Se compran una vez y los podés poner o sacar cuando quieras.') }}</p>
 
         <div wire:key="cosmeticos-{{ $tipoCosmetico }}" class="grid grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3">
-            @foreach (\App\Support\Cosmeticos::delTipo($tipoCosmetico) as $claveCos => $cos)
+            @foreach (['heroe' => $heroes, 'alas' => $alas][$tipoCosmetico] ?? \App\Support\Cosmeticos::delTipo($tipoCosmetico) as $claveCos => $cos)
             @php
                 $comprado = in_array($claveCos, $cosmeticosComprados, true);
                 $puesto = $equipadoCos === $claveCos;
@@ -132,7 +136,7 @@
                 <h4 class="font-bold text-white">{{ $cos['nombre'] }}</h4>
 
                 {{-- Vista previa --}}
-                <div class="w-full {{ $cos['tipo'] === 'aura' ? 'h-48' : 'h-28' }} rounded-lg border-2 border-black bg-black/50 shadow-[inset_0_4px_10px_rgba(0,0,0,0.9)] flex items-center justify-center overflow-hidden px-3">
+                <div class="w-full {{ in_array($cos['tipo'], ['aura', 'alas'], true) ? 'h-48' : ($cos['tipo'] === 'heroe' ? 'h-40' : 'h-28') }} rounded-lg border-2 border-black bg-black/50 shadow-[inset_0_4px_10px_rgba(0,0,0,0.9)] flex items-center justify-center overflow-hidden px-3">
                     @if ($cos['tipo'] === 'chat')
                         <div class="max-w-[85%] text-left">
                             <p class="text-xs font-semibold text-white">{{ $personaje->nombre }}</p>
@@ -156,6 +160,15 @@
                         </div>
                     @elseif ($cos['tipo'] === 'marco')
                         <img src="{{ asset('storage/' . $personaje->fotoChat()) }}" alt="" class="w-16 h-16 rounded-full object-cover {{ $cos['clase'] }}">
+                    @elseif ($cos['tipo'] === 'heroe')
+                        <x-heroe :clave="$claveCos" class="h-36 w-32 {{ $comprado ? '' : 'heroe-cerrado' }}" />
+                    @elseif ($cos['tipo'] === 'alas')
+                        {{-- En su muñeco; si todavía no lo armó, solas --}}
+                        @if (\App\Support\Muneco::tiene($personaje))
+                        <x-heroe :jugador="$personaje" sin-skin :alas="$cos['dibujo']" class="h-44 w-full" />
+                        @else
+                        <img src="{{ asset("storage/alas/{$cos['dibujo']}-mini.webp") }}" alt="" loading="lazy" class="max-h-full">
+                        @endif
                     @else
                         @if ($gifPreview)
                         <div class="self-end pb-1">

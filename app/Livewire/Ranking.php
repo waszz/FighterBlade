@@ -110,6 +110,11 @@ public function render()
         default => Personaje::sinAdmins()->sinBots()->orderBy('nivel', 'desc')->orderBy('experiencia', 'desc')->take(50)->get(),
     };
 
+    // Lo que hace falta para la foto de cada uno
+    if ($this->pestana !== 'clanes') {
+        $ranking->load(['clan', 'post', 'equipo', 'entrenamiento', 'accesorio', 'casco', 'armadura']);
+    }
+
     return view('livewire.ranking', [
         'ranking'         => $ranking,
         'pestanas'        => self::PESTANAS,

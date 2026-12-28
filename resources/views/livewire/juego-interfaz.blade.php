@@ -43,9 +43,16 @@
             {{-- Celular: sin botón de cerrar (se cierra tocando afuera), así el nombre queda arriba de todo --}}
 
             {{-- Nombre estilo retro --}}
-            <div data-tope-gif class="metal-etiqueta relative z-20 w-full bg-gradient-to-b from-neutral-800 to-black rounded px-1 py-0.5 font-mono">
+            {{-- La cara de quien lo representa: tocándola cambia los colores de su muñeco --}}
+            @php $caraHeroe = $personaje->cara(); @endphp
+            <div data-tope-gif class="metal-etiqueta relative z-20 w-full bg-gradient-to-b from-neutral-800 to-black rounded px-1 py-0.5 font-mono {{ $caraHeroe ? 'flex items-center gap-1.5' : '' }}">
+                @if ($caraHeroe)
+                <button type="button" wire:click="abrirAspecto" title="Cambiar los colores de tu personaje" aria-label="Cambiar los colores de tu personaje" class="heroe-cara w-12 shrink-0"><img src="{{ asset('storage/' . $caraHeroe) }}" alt=""></button>
+                @endif
+                <div class="min-w-0 flex-1">
                 <h2 class="text-xs font-bold uppercase truncate w-full text-center text-red-500 tracking-wide"><span class="{{ $personaje->claseNombre() }}">{{ $personaje->nombre ?? 'Sin nombre' }}</span></h2>
                 <p class="titulo-puesto truncate text-center text-[10px] empty:hidden">{{ $personaje->tituloPuesto() }}</p>
+                </div>
             </div>
 
             {{-- Logout (y, para admins, el acceso a la administración: la barra de arriba no se muestra en el juego) --}}
@@ -482,6 +489,33 @@
                 <button wire:click="retirarOro" wire:loading.attr="disabled"
                     class="metal-boton py-1.5 rounded-lg font-bold text-sm text-black bg-gradient-to-b from-yellow-300 to-yellow-600 disabled:opacity-50">
                     Retirar
+                </button>
+            </div>
+        </div>
+    </div>
+    @endif
+
+    {{-- Los colores de su muñeco: se abre solo la primera vez y tocando su cara en el panel --}}
+    @if ($eligiendoAspecto)
+    @php $precioAspecto = $personaje->pelo ? \App\Support\Muneco::ORO_CAMBIAR : 0; @endphp
+    <div wire:key="elegir-aspecto" class="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 px-2">
+        <div class="metal-panel relative w-full max-w-md max-h-[94dvh] overflow-y-auto rounded-xl p-4 text-white">
+            <h2 class="text-center text-xl font-bold text-yellow-400 [text-shadow:0_2px_0_#000]">Tu personaje</h2>
+            <p class="mb-3 text-center text-sm text-gray-300">Es quien te representa en tu inventario, tu ficha, el chat y los rankings, con los equipamientos que lleves puestos. Seguís peleando con tu luchador.
+                @if (! $precioAspecto) Elegí bien: el nombre queda para toda la ronda y cambiar los colores cuesta {{ \App\Support\Muneco::ORO_CAMBIAR }} de oro. @endif
+                @if ($personaje->skin()) <b class="text-amber-300">Ahora llevás una skin puesta: tocá el ojo en tu inventario para verlo.</b> @endif</p>
+            @if (! $precioAspecto)
+            <label class="mb-3 block text-sm font-bold text-yellow-300">Nombre
+                <input type="text" wire:model="nuevoNombre" maxlength="255" placeholder="Escribí un nombre" aria-label="Nombre" class="metal-campo mt-1 w-full rounded-lg p-2 font-normal text-white">
+            </label>
+            @error('nuevoNombre') <p class="mb-3 text-center text-sm font-bold text-red-400">{{ $message }}</p> @enderror
+            @endif
+            <x-elegir-aspecto />
+            <div class="mt-4 flex justify-center gap-3">
+                <button type="button" wire:click="$set('eligiendoAspecto', false)" class="metal-boton rounded-lg bg-gradient-to-b from-gray-600 to-gray-800 px-4 py-2 text-sm font-bold">{{ $precioAspecto ? 'Cerrar' : 'Después' }}</button>
+                <button type="button" wire:click="guardarAspecto" wire:loading.attr="disabled" @if ($precioAspecto) x-bind:disabled="$wire.pelo === '{{ $personaje->pelo }}' && $wire.ojos === '{{ $personaje->ojos }}' && $wire.ropa === '{{ $personaje->ropa }}'" @endif
+                        class="metal-boton flex items-center gap-2 rounded-lg bg-gradient-to-b from-green-500 to-green-800 px-6 py-2 text-sm font-bold disabled:opacity-50">
+                    @if ($precioAspecto) Cambiar <img src="{{ asset('images/oro.png?v=3') }}" alt="Oro" class="h-4 w-4">{{ $precioAspecto }} @else Elegir @endif
                 </button>
             </div>
         </div>

@@ -247,6 +247,46 @@
 @keyframes cosArcoirisBorde { from { background-position: 0 0, 0% 0; } to { background-position: 0 0, 300% 0; } }
 
 /* --- Títulos y marcos de la foto: se ganan explorando (App\Support\Exploracion) --- */
+/* Quien representa al jugador (components/heroe y elegir-aspecto). --heroe: su color */
+.heroe-tarjeta {
+    position: relative; display: block; flex-shrink: 0; overflow: hidden; border-radius: 8px; border: 2px solid #000;
+    background: radial-gradient(ellipse 46% 9% at 50% 92%, rgba(0, 0, 0, .65), transparent), radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--heroe) 60%, #0a0e14), #0a0e14 85%);
+    box-shadow: 0 0 0 2px #868d99, 0 0 0 3px #000, inset 0 0 16px rgba(0, 0, 0, .6);
+}
+.heroe-tarjeta img { position: absolute; left: 5%; bottom: 7%; width: 90%; height: 87%; max-width: none; object-fit: contain; object-position: bottom; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .6)); }
+/* En el inventario, en lugar del luchador */
+.heroe-suelto { position: absolute; inset: 0; z-index: 10; display: block; }
+.heroe-suelto > img { position: absolute; left: 4%; bottom: 10px; width: 92%; height: 56%; object-fit: contain; object-position: bottom; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .6)); }
+/* Con aura: se para sobre el sello del piso, un poco más arriba para que el sello entre */
+.con-su-aura .heroe-aura { position: absolute; left: 50%; bottom: -4%; width: auto; height: 94%; max-width: none; aspect-ratio: 1; object-fit: fill; transform: translateX(-50%); filter: none; pointer-events: none; }
+.heroe-suelto.con-su-aura:has(.muneco-capas) .heroe-aura { bottom: -5%; height: 106%; }
+.heroe-tarjeta.con-su-aura .heroe-aura { bottom: -3%; height: 118%; }
+.con-su-aura > img, .con-su-aura > .muneco { bottom: 7% !important; }
+.heroe-tarjeta.con-su-aura > img { height: 82%; }
+.heroe-tarjeta.con-su-aura > .muneco { height: 92%; }
+/* El muñeco: sus dibujos uno arriba del otro. Respira entero, estirándose apenas desde los pies: así no se separa nada */
+.muneco { position: absolute; left: 50%; bottom: 4%; height: 100%; aspect-ratio: 246 / 228; transform: translateX(-50%); }
+.heroe-suelto > .muneco { bottom: 4px; height: 66%; }
+.muneco-capas {
+    position: absolute; inset: 0; background-size: 100% 100%; background-repeat: no-repeat; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .5));
+    transform-origin: 50% 98%; will-change: transform; animation: munecoRespira 1.3s ease-in-out infinite alternate;
+}
+/* Las alas (resources/alas/instalar.py): 500 x 400 en la medida del muñeco, que es de 492 x 456, con la espalda en 250, 210 */
+.muneco .heroe-alas { position: absolute; left: -.8%; top: 5.7%; bottom: auto; width: 101.6%; height: 87.7%; max-width: none; object-fit: fill; filter: none; pointer-events: none; }
+/* Desde +25, una luz cruza cada pieza con su forma: el color y la rapidez, los de su forja (.brillo-25 … .brillo-100) */
+.muneco-tramo, .muneco-reflejo { position: absolute; inset: 0; background-size: 100% 100%; background-repeat: no-repeat; }
+.muneco-reflejo {
+    -webkit-mask: var(--silueta) 0 0 / 100% 100% no-repeat; mask: var(--silueta) 0 0 / 100% 100% no-repeat; mix-blend-mode: screen; opacity: .85;
+    background: linear-gradient(115deg, transparent 47.8%, var(--reflejo) 49.6%, var(--reflejo) 50.4%, transparent 52.2%) 100% 0 / 300% 100% no-repeat; animation: puestoReflejo var(--ritmo) ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) { .muneco-reflejo { animation: none; } }
+@keyframes munecoRespira { from { transform: scale(1, 1); } to { transform: scale(1.004, 1.014); } }
+@media (prefers-reduced-motion: reduce) { .muneco-capas { animation: none; } }
+.heroe-cara { aspect-ratio: 1; overflow: hidden; border-radius: 6px; border: 2px solid #000; box-shadow: 0 0 0 1px #868d99; transition: filter .15s; }
+.heroe-cara:hover { filter: brightness(1.2); }
+.heroe-cara img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.heroe-elegido { outline: 3px solid #facc15; outline-offset: 1px; }
+.heroe-cerrado img { filter: grayscale(1) brightness(.5); }
 .titulo-puesto { font-weight: 800; line-height: 1.2; color: #f5d98a; text-shadow: 0 1px 0 #000, 0 0 6px rgba(245, 180, 60, .45); }
 [class*="cos-marco-"] { --a: #fff; --b: #888; box-shadow: 0 0 0 2px #0a0d12, 0 0 0 4px var(--a), 0 0 0 5px var(--b), 0 0 9px 4px color-mix(in srgb, var(--a) 60%, transparent) !important; }
 .marco-parte[class*="cos-marco-"] { border-radius: 17%; } /* en el podio, por afuera del marco de acero */

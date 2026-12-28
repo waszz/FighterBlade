@@ -1,5 +1,5 @@
 # Recorta los 6 iconos de un equipamiento (desde la raiz del juego): python resources/equipado/iconos.py glacial <carpeta con la hoja glacial.png>
-# La hoja es de 2048x2048, fondo negro, 3 columnas x 2 filas: casco, armadura, arma / guantes, botas, reliquia. El demoniaco ademas arma las ranuras
+# Los de arana salen de iconos_arana.py. La hoja es de 2048x2048, fondo negro, 3 columnas x 2 filas: casco, armadura, arma / guantes, botas, reliquia. El demoniaco ademas arma las ranuras
 import sys, numpy as np; from PIL import Image, ImageFilter, ImageDraw, ImageOps, ImageEnhance
 EQ=sys.argv[1]
 HALO={'demoniaco':(190,20,20),'glacial':(60,170,255),'dragon':(30,150,60),'celestial':(255,215,120),'samurai':(200,30,30),'espectral':(90,220,60),'trueno':(255,200,30),'faraon':(30,170,170),'karateka':(255,110,40),'arana':(230,30,40),'murcielago':(110,140,190),'garras':(255,205,40),'dorado':(255,160,30),'ninja':(255,120,20),'hierro':(255,70,40),'patriota':(60,120,255),'luna':(170,140,255),'sol':(70,130,255)}[EQ]

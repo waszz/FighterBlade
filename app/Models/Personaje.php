@@ -60,6 +60,7 @@ protected $casts = [
     'stats' => 'array',
     'expedicion' => 'array', // lo que va a encontrar o encontró en la expedición (ver App\Support\Exploracion)
     'comerciante_oferta' => 'array', // lo que le está ofreciendo el comerciante (ver App\Support\Comerciante)
+    'skin_oculta' => 'boolean',
     'elegir_set' => 'boolean', // hubo un reset: tiene que elegir otra vez su set inicial (ver App\Livewire\ElegirPersonaje)
     'comerciante_reciente' => 'boolean', // el comerciante salió en la última exploración (no sale dos veces seguidas)
     'stats_base' => 'array',
@@ -613,7 +614,7 @@ public function postsUsados()
     return $this->belongsToMany(Post::class, 'personaje_post_historial');
 }
 
-// Cosméticos (Extras): claves compradas y clases CSS de lo que tiene puesto
+// Cosméticos (Extras): claves que tiene (compradas y ganadas) y clases CSS de lo que tiene puesto
 public function cosmeticosComprados(): array
 {
     return \Illuminate\Support\Facades\DB::table('personaje_cosmeticos')->where('personaje_id', $this->id)->pluck('clave')->all();
@@ -667,6 +668,12 @@ public function dibujoAura(): ?string
     return \App\Support\Cosmeticos::dibujoAura($this->aura);
 }
 
+// Las alas puestas (storage/app/public/alas/{dibujo}.webp), o null si no lleva o falta el dibujo
+public function dibujoAlas(): ?string
+{
+    return \App\Support\Cosmeticos::alas()[$this->alas ?? '']['dibujo'] ?? null;
+}
+
 public function claseRanking(): string
 {
     return \App\Support\Cosmeticos::clase($this->efecto_ranking);
@@ -683,9 +690,24 @@ public function claseMarco(): string
     return \App\Support\Cosmeticos::clase($this->marco_foto);
 }
 
-// Su foto en los rankings: la del set completo que lleva puesto o la de su personaje
+// La cara de quien lo representa: su skin o su muñeco con lo que lleva puesto. null si no eligió los colores o faltan los dibujos
+public function cara(): ?string
+{
+    return \App\Support\Cosmeticos::caraHeroe($this->skin()) ?? \App\Support\Muneco::cara($this);
+}
+
+// La skin con la que se lo ve, o null si no lleva o la ocultó con el ojo del inventario para que se vea su armadura
+public function skin(): ?string
+{
+    return $this->skin_oculta && \App\Support\Muneco::tiene($this) ? null : $this->heroe;
+}
+
+// Su foto en los rankings: su cara o, si no tiene, la del set completo que lleva puesto o la de su personaje
 public function fotoRanking(): ?string
 {
+    if ($cara = $this->cara()) {
+        return $cara;
+    }
     static $fotos = [];
     $sets = array_unique([$this->equipo?->origen_post_id, $this->entrenamiento?->origen_post_id, $this->accesorio?->origen_post_id]);
     $set = count($sets) === 1 ? $sets[0] : null;
@@ -718,7 +740,7 @@ public function idsFotosChat(): array
 }
 
 // Foto del chat: la imagen subida (foto_chat_post_id = 0), la de un set elegido en el Inventario
-// o, en automático (null), la del set con el que pelea
+// o, en automático (null), su cara (ver cara) o la del set con el que pelea
 public function fotoChat(): ?string
 {
     if ($this->foto_chat_post_id === 0 && $this->foto_chat_propia) {
@@ -730,7 +752,7 @@ public function fotoChat(): ?string
             return $elegida;
         }
     }
-    return $this->postDeCombate()?->imagen ?? $this->imagen;
+    return $this->cara() ?? $this->postDeCombate()?->imagen ?? $this->imagen;
 }
 
 public function estadosTemporales()

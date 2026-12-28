@@ -541,15 +541,26 @@ class Exploracion
     // Los títulos y marcos que ya se ganó y no tenía: quedan en sus cosméticos
     public static function darLogros(Personaje $personaje): void
     {
+        // Las skins sin dibujo todavía no se dan
+        $faltan = array_diff_key(array_filter(Cosmeticos::CATALOGO, fn ($c) => isset($c['pide'])), array_flip($personaje->cosmeticosComprados()),
+            array_diff_key(Cosmeticos::delTipo('heroe'), Cosmeticos::heroes()));
+        if (! $faltan) {
+            return;
+        }
         $cuenta = self::cuenta(self::descubiertos($personaje));
         $cuenta['zonas'] = count($cuenta['zonas']);
-        foreach (Cosmeticos::CATALOGO as $clave => $cosmetico) {
-            if (! ($pide = $cosmetico['pide'] ?? null) || $cuenta[$pide[0]] < $pide[1]) {
+        $cuenta['nivel'] = (int) $personaje->nivel;
+        $cuenta['torre'] = $personaje->torre_vuelta ? PHP_INT_MAX : (int) $personaje->torre_piso; // en otra vuelta: ya llegó a la cima
+        $cuenta['jefes'] = DB::table('jefe_intentos')->where('personaje_id', $personaje->id)->where('derrotado', true)->count();
+        foreach ($faltan as $clave => $cosmetico) {
+            if ($cuenta[$cosmetico['pide'][0]] < $cosmetico['pide'][1]) {
                 continue;
             }
             if (DB::table('personaje_cosmeticos')->insertOrIgnore(['personaje_id' => $personaje->id, 'clave' => $clave, 'created_at' => now(), 'updated_at' => now()])) {
                 $que = $cosmetico['tipo'] === 'titulo' ? 'el título' : 'el marco';
-                NotificacionJuego::avisar($personaje->id, '🏆', "¡Ganaste {$que} {$cosmetico['nombre']} explorando! Ponételo en Extras → Cosméticos.");
+                NotificacionJuego::avisar($personaje->id, '🏆', $cosmetico['tipo'] === 'heroe'
+                    ? "¡Desbloqueaste la skin {$cosmetico['nombre']}! Ponétela en Extras → Cosméticos → Skins."
+                    : "¡Ganaste {$que} {$cosmetico['nombre']} explorando! Ponételo en Extras → Cosméticos.");
             }
         }
     }

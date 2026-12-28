@@ -52,9 +52,9 @@ class Equipamiento
             'arma' => 'Esfera de Energía', 'casco' => 'Cinta del Karateka', 'armadura' => 'Kimono del Karateka',
             'guantes' => 'Guantillas del Karateka', 'botas' => 'Vendas del Karateka', 'reliquia' => 'Rosario del Maestro',
         ]],
-        'arana' => ['nombre' => 'Araña', 'texto' => 'text-red-300', 'tela' => '#a81c24', 'desde' => '2027-01', 'objetos' => [
-            'arma' => 'Lanzatelarañas', 'casco' => 'Máscara de la Araña', 'armadura' => 'Traje de la Araña',
-            'guantes' => 'Guantes de la Araña', 'botas' => 'Botas de la Araña', 'reliquia' => 'Dije de la Araña',
+        'arana' => ['nombre' => 'Caballero Araña', 'texto' => 'text-red-300', 'tela' => '#a81c24', 'desde' => '2027-01', 'objetos' => [
+            'arma' => 'Cetro de Seda', 'casco' => 'Yelmo de la Araña', 'armadura' => 'Coraza de la Araña',
+            'guantes' => 'Guanteletes de la Araña', 'botas' => 'Botas de la Araña', 'reliquia' => 'Dije de la Araña',
         ]],
         'murcielago' => ['nombre' => 'Murciélago', 'texto' => 'text-blue-300', 'tela' => '#3c4454', 'desde' => '2027-01', 'objetos' => [
             'arma' => 'Bumerán del Murciélago', 'casco' => 'Máscara del Murciélago', 'armadura' => 'Traje del Murciélago',
@@ -87,6 +87,40 @@ class Equipamiento
         'sol' => ['nombre' => 'Héroe del Cielo', 'texto' => 'text-sky-400', 'tela' => '#2c4c94', 'desde' => '2027-01', 'objetos' => [
             'arma' => 'Orbe Solar', 'casco' => 'Yelmo del Cielo', 'armadura' => 'Coraza del Cielo',
             'guantes' => 'Guanteletes del Cielo', 'botas' => 'Botas del Cielo', 'reliquia' => 'Cristal del Cielo',
+        ]],
+        // Los de las skins de elie automata. aparte: sus dibujos no van al repo (resources/equipado/iconos_autor.py), se suben a mano;
+        // sin ellos no salen en ningún lado (ver disponibles)
+        'huesos' => ['nombre' => 'Serafín Demoníaco', 'texto' => 'text-rose-300', 'tela' => '#2a2a30', 'aparte' => true, 'objetos' => [
+            'arma' => 'Espada Carmesí', 'casco' => 'Yelmo de Cuernos', 'armadura' => 'Coraza de Costillas',
+            'guantes' => 'Garras de Hueso', 'botas' => 'Grebas de Hueso', 'reliquia' => 'Pluma del Serafín',
+        ]],
+        'orco' => ['nombre' => 'Señor de la Guerra', 'texto' => 'text-orange-400', 'tela' => '#4a3a30', 'aparte' => true, 'objetos' => [
+            'arma' => 'Hacha de Guerra', 'casco' => 'Yelmo de Guerra', 'armadura' => 'Coraza de Guerra',
+            'guantes' => 'Brazales de Guerra', 'botas' => 'Botas de Guerra', 'reliquia' => 'Talismán de Colmillos',
+        ]],
+        'guardiana' => ['nombre' => 'Santuario', 'texto' => 'text-sky-200', 'tela' => '#7c93b0', 'aparte' => true, 'objetos' => [
+            'arma' => 'Bastón del Santuario', 'casco' => 'Yelmo del Santuario', 'armadura' => 'Coraza del Santuario',
+            'guantes' => 'Brazales del Santuario', 'botas' => 'Botas del Santuario', 'reliquia' => 'Lazo del Santuario',
+        ]],
+        'inquisidor' => ['nombre' => 'Inquisidor', 'texto' => 'text-amber-400', 'tela' => '#3c3634', 'aparte' => true, 'objetos' => [
+            'arma' => 'Maza del Inquisidor', 'casco' => 'Corona del Inquisidor', 'armadura' => 'Coraza del Inquisidor',
+            'guantes' => 'Guanteletes del Inquisidor', 'botas' => 'Botas del Inquisidor', 'reliquia' => 'Cruz de Marfil',
+        ]],
+        'bruto' => ['nombre' => 'Bruto de la Arena', 'texto' => 'text-orange-300', 'tela' => '#8a4420', 'aparte' => true, 'objetos' => [
+            'arma' => 'Martillo de la Arena', 'casco' => 'Cresta de la Arena', 'armadura' => 'Coraza de la Arena',
+            'guantes' => 'Guanteletes de la Arena', 'botas' => 'Botas de la Arena', 'reliquia' => 'Núcleo Carmesí',
+        ]],
+        'caudillo' => ['nombre' => 'Caudillo del Norte', 'texto' => 'text-slate-300', 'tela' => '#565c66', 'aparte' => true, 'objetos' => [
+            'arma' => 'Hacha del Norte', 'casco' => 'Yelmo del Norte', 'armadura' => 'Coraza del Norte',
+            'guantes' => 'Guanteletes del Norte', 'botas' => 'Botas del Norte', 'reliquia' => 'Cristal del Norte',
+        ]],
+        'magister' => ['nombre' => 'Magíster del Rayo', 'texto' => 'text-yellow-400', 'tela' => '#5a4326', 'aparte' => true, 'objetos' => [
+            'arma' => 'Bastón del Magíster', 'casco' => 'Yelmo del Magíster', 'armadura' => 'Coraza del Magíster',
+            'guantes' => 'Brazales del Magíster', 'botas' => 'Botas del Magíster', 'reliquia' => 'Foco de Ámbar',
+        ]],
+        'serafin' => ['nombre' => 'Serafín del Santuario', 'texto' => 'text-amber-100', 'tela' => '#d8cdbc', 'aparte' => true, 'objetos' => [
+            'arma' => 'Bastón del Alba', 'casco' => 'Halo del Alba', 'armadura' => 'Coraza del Alba',
+            'guantes' => 'Mangas del Alba', 'botas' => 'Botas del Alba', 'reliquia' => 'Pluma de Marfil',
         ]],
     ];
 
@@ -138,6 +172,15 @@ class Equipamiento
         'equipo-derecha' => ['arma' => 'Arma', 'casco' => 'Casco', 'armadura' => 'Armadura', 'guantes' => 'Guantes', 'botas' => 'Botas'],
     ];
 
+    // Los que pueden salir y se muestran: todos menos los que van aparte y todavía no tienen los dibujos subidos
+    public static function disponibles(): array
+    {
+        static $disponibles = null;
+
+        return $disponibles ??= array_filter(self::TODOS, fn ($e, $clave) => empty($e['aparte'])
+            || count(array_filter(array_keys($e['objetos']), fn ($tipo) => is_file(storage_path("app/public/posts/botin/{$clave}-{$tipo}.webp")))) === 6, ARRAY_FILTER_USE_BOTH);
+    }
+
     public static function porcentaje(int $piezas): int
     {
         foreach (self::BONUS as $desde => $porcentaje) {
@@ -153,13 +196,13 @@ class Equipamiento
     public static function objeto(Personaje $personaje, int $nivel, string $rareza): array
     {
         $nivel = Botin::nivelDeZona($nivel);
-        $tiene = \App\Models\Objeto::where('personaje_id', $personaje->id)->whereIn('equipamiento', array_keys(self::TODOS))
+        $tiene = \App\Models\Objeto::where('personaje_id', $personaje->id)->whereIn('equipamiento', array_keys(self::disponibles()))
             ->groupBy('equipamiento', 'tipo')->selectRaw('equipamiento, tipo, MAX(nivel) as nivel')->get()->groupBy('equipamiento');
         $alDia = $tiene->map(fn ($piezas) => $piezas->where('nivel', '>=', $nivel)->pluck('tipo')->all());
         // El más avanzado: el de más piezas de cualquier nivel y, si empatan, el de más piezas al día
         $seguir = $tiene->filter(fn ($piezas, $clave) => count($alDia[$clave]) < 6)
             ->sortByDesc(fn ($piezas, $clave) => $piezas->count() * 10 + count($alDia[$clave]))->keys()->first();
-        $clave = $seguir && random_int(1, 100) <= self::CHANCE_SEGUIR ? $seguir : array_rand(self::TODOS);
+        $clave = $seguir && random_int(1, 100) <= self::CHANCE_SEGUIR ? $seguir : array_rand(self::disponibles());
         $objetos = self::TODOS[$clave]['objetos'];
         $posibles = [];
         foreach (array_keys($objetos) as $tipo) {
