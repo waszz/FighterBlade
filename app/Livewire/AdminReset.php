@@ -5,7 +5,7 @@ namespace App\Livewire;
 use App\Support\ReinicioJuego;
 use Livewire\Component;
 
-// Administración → Reset: todos vuelven al nivel 1 y conservan solo sus esmeraldas (ver App\Support\ReinicioJuego)
+// Administración → Reset: todos vuelven al nivel 1 y conservan sus esmeraldas y cosméticos (ver App\Support\ReinicioJuego)
 class AdminReset extends Component
 {
     // Hay que escribirla para que ande el botón

@@ -61,7 +61,7 @@
         <p class="tarjeta-texto">{{ $objeto->explicacion() }}</p>
 
         @if ($objeto->precio_venta)
-        <p class="mt-2 text-center text-xs font-semibold text-red-400">Está en venta por {{ number_format($objeto->precio_venta, 0, ',', '.') }}: no se puede equipar.</p>
+        <p class="mt-2 text-center text-xs font-semibold text-red-400">Está en venta por {{ $objeto->textoPrecio() }}{{ $compartir ? ': no se puede equipar' : '' }}.</p>
         @endif
         @if ($aviso)<p class="mt-2 text-center text-xs font-semibold text-red-400">{{ $aviso }}</p>@endif
 

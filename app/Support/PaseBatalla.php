@@ -11,11 +11,12 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 // Pase de batalla: cada mes empieza uno nuevo. Las victorias dan puntos, cada PUNTOS_POR_NIVEL se sube un nivel y cada nivel
-// tiene un premio en la pista normal (gratis) y otro en la premium (se compra con esmeraldas). Cada 5 niveles el premio es grande
+// tiene un premio en la pista normal (gratis) y otro en la premium (se compra con esmeraldas, y completándola se recuperan). Cada 5 niveles el premio es grande.
+// Cada temporada tiene un equipamiento y una mascota propios, siempre los mismos dentro del mes
 class PaseBatalla
 {
-    const NIVELES = 30;
-    const PUNTOS_POR_NIVEL = 100;
+    const NIVELES = 100;
+    const PUNTOS_POR_NIVEL = 50;
     const NIVEL_GRANDE = 5;
     const PRECIO = 500; // esmeraldas
     const PISTAS = ['premium', 'normal'];
@@ -32,6 +33,68 @@ class PaseBatalla
     // Oro de un premio: esto × el nivel del jugador
     const ORO_NORMAL = 10;
     const ORO_PREMIUM = 25;
+
+    // Gemas de los niveles comunes
+    const GEMAS_NORMAL = 1;
+    const GEMAS_PREMIUM = 3;
+
+    // El equipamiento y la mascota salen de este nivel, o del nivel del jugador si es más alto: así no quedan viejos enseguida
+    const NIVEL_EQUIPO = 50;
+
+    // Premios de cada 5 niveles: [tipo, cantidad, cual] (gemas = esa cantidad de cada una; equipo: cual = pieza y rareza).
+    // Las esmeraldas de la normal suman la mitad de PRECIO: con dos meses completos se compra la premium. Las de la premium suman PRECIO y sus 6 piezas completan el equipamiento de la temporada
+    const GRANDES = [
+        'premium' => [
+            5   => [['pocion', 1, 'rara'], ['esmeraldas', 50]],
+            10  => [['cofre', 1, 'Difícil']],
+            15  => [['joya', 1, 'rara'], ['esmeraldas', 50]],
+            20  => [['equipo', 1, 'botas-epico']],
+            25  => [['pocion', 1, 'legendaria'], ['esmeraldas', 50]],
+            30  => [['equipo', 1, 'guantes-epico']],
+            35  => [['gemas', 8], ['esmeraldas', 50]],
+            40  => [['equipo', 1, 'casco-epico']],
+            45  => [['joya', 1, 'legendaria'], ['esmeraldas', 50]],
+            50  => [['equipo', 1, 'reliquia-epico']],
+            55  => [['cofre', 1, 'Difícil'], ['esmeraldas', 50]],
+            60  => [['equipo', 1, 'armadura-epico']],
+            65  => [['gemas', 10], ['esmeraldas', 50]],
+            70  => [['set', 1]],
+            75  => [['pocion', 1, 'legendaria'], ['esmeraldas', 50]],
+            80  => [['equipo', 1, 'arma-epico']],
+            85  => [['joya', 1, 'legendaria'], ['esmeraldas', 50]],
+            90  => [['cofre', 1, 'Pesadilla']],
+            95  => [['gemas', 12], ['esmeraldas', 50]],
+            100 => [['mascota', 1, 'epico'], ['cofre', 1, 'Pesadilla']],
+        ],
+        'normal' => [
+            5   => [['pocion', 1, 'comun']],
+            10  => [['cofre', 1], ['esmeraldas', 25]],
+            15  => [['gemas', 3]],
+            20  => [['pocion', 1, 'rara'], ['esmeraldas', 25]],
+            25  => [['joya', 1, 'normal']],
+            30  => [['joya', 1, 'rara'], ['esmeraldas', 25]],
+            35  => [['pocion', 1, 'comun']],
+            40  => [['cofre', 1], ['esmeraldas', 25]],
+            45  => [['gemas', 3]],
+            50  => [['equipo', 1, 'arma-raro'], ['esmeraldas', 25]],
+            55  => [['pocion', 1, 'comun']],
+            60  => [['cofre', 1], ['esmeraldas', 25]],
+            65  => [['gemas', 4]],
+            70  => [['pocion', 1, 'rara'], ['esmeraldas', 25]],
+            75  => [['joya', 1, 'rara']],
+            80  => [['cofre', 1], ['esmeraldas', 25]],
+            85  => [['gemas', 5]],
+            90  => [['pocion', 1, 'legendaria'], ['esmeraldas', 25]],
+            95  => [['cofre', 1, 'Difícil'], ['esmeraldas', 25]],
+            100 => [['joya', 1, 'legendaria'], ['cofre', 1, 'Difícil']],
+        ],
+    ];
+
+    // Las esmeraldas que da una pista completa
+    public static function esmeraldas(string $pista): int
+    {
+        return collect(self::GRANDES[$pista])->flatten(1)->where(0, 'esmeraldas')->sum(1);
+    }
 
     // ===== Temporada =====
 
@@ -53,6 +116,30 @@ class PaseBatalla
     public static function nombreTemporada(string $temporada): string
     {
         return ucfirst(CarbonImmutable::createFromFormat('!Y-m', $temporada)->locale('es')->isoFormat('MMMM'));
+    }
+
+    // Cuántos meses pasaron: con eso rotan el equipamiento y la mascota
+    private static function numero(string $temporada): int
+    {
+        [$ano, $mes] = array_map('intval', explode('-', $temporada));
+
+        return $ano * 12 + $mes;
+    }
+
+    // El equipamiento (clave de Equipamiento::TODOS) de esa temporada
+    public static function equipamiento(string $temporada): string
+    {
+        $todos = array_keys(array_filter(Equipamiento::TODOS, fn ($equipamiento) => ($equipamiento['desde'] ?? '') <= $temporada));
+
+        return $todos[self::numero($temporada) % count($todos)];
+    }
+
+    // La mascota (clave de Mascota::TODAS) de esa temporada: una de las épicas de Extras
+    public static function mascota(string $temporada): string
+    {
+        $epicas = array_keys(array_filter(Mascota::EXTRAS, fn ($mascota) => $mascota['rareza'] === 'epico'));
+
+        return $epicas[self::numero($temporada) % count($epicas)];
     }
 
     // El pase de esta temporada (sin guardarlo si todavía no sumó nada)
@@ -104,39 +191,27 @@ class PaseBatalla
 
     // ===== Premios =====
 
-    // Lo que da un nivel en una pista. Cada premio: tipo, cantidad y, según el tipo, cual (gema, rareza o dificultad)
-    public static function premios(string $pista, int $nivel): array
+    // Lo que da un nivel en una pista esa temporada. Cada premio: tipo, cantidad y, según el tipo, cual (gema, rareza, dificultad,
+    // pieza del equipamiento o mascota)
+    public static function premios(string $pista, int $nivel, ?string $temporada = null): array
     {
+        $temporada ??= self::temporada();
         $p = fn (string $tipo, int $cantidad = 1, ?string $cual = null) => compact('tipo', 'cantidad', 'cual');
-        $gemas = fn (int $cantidad) => array_map(fn ($cual) => $p('gema', $cantidad, $cual), array_keys(Gemas::TIPOS));
         $premium = $pista === 'premium';
+        $gemas = $premium ? self::GEMAS_PREMIUM : self::GEMAS_NORMAL;
 
-        if ($nivel % self::NIVEL_GRANDE !== 0) {
-            return [match ($nivel % self::NIVEL_GRANDE) {
-                1 => $p('oro', $premium ? self::ORO_PREMIUM : self::ORO_NORMAL),
-                2 => $p('gema', $premium ? 4 : 2, 'equipo'),
-                3 => $p('gema', $premium ? 4 : 2, 'entrenamiento'),
-                4 => $p('gema', $premium ? 4 : 2, 'accesorio'),
-            }];
-        }
-
-        return $premium
-            ? match ($nivel) {
-                5  => [$p('pocion', 1, 'rara'), $p('esmeraldas', 50)],
-                10 => [$p('cofre', 1, 'Difícil')],
-                15 => [$p('joya', 1, 'rara'), $p('esmeraldas', 50)],
-                20 => [$p('pocion', 1, 'legendaria'), ...$gemas(8)],
-                25 => [$p('joya', 1, 'legendaria'), $p('esmeraldas', 100)],
-                30 => [$p('set'), $p('cofre', 1, 'Pesadilla')],
-            }
-            : match ($nivel) {
-                5  => [$p('pocion', 1, 'comun')],
-                10 => [$p('cofre')],
-                15 => $gemas(3),
-                20 => [$p('pocion', 1, 'rara')],
-                25 => [$p('joya', 1, 'normal')],
-                30 => [$p('joya', 1, 'rara'), $p('esmeraldas', 25)],
-            };
+        return match ($nivel % self::NIVEL_GRANDE) {
+            1 => [$p('oro', $premium ? self::ORO_PREMIUM : self::ORO_NORMAL)],
+            2 => [$p('gema', $gemas, 'equipo')],
+            3 => [$p('gema', $gemas, 'entrenamiento')],
+            4 => [$p('gema', $gemas, 'accesorio')],
+            0 => array_merge(...array_map(fn ($premio) => match ($premio[0]) {
+                'gemas'   => array_map(fn ($cual) => $p('gema', $premio[1], $cual), array_keys(Gemas::TIPOS)),
+                'equipo'  => [$p('equipo', 1, self::equipamiento($temporada) . '-' . $premio[2])],
+                'mascota' => [$p('mascota', 1, self::mascota($temporada) . '-' . $premio[2])],
+                default   => [$p(...$premio)],
+            }, self::GRANDES[$pista][$nivel])),
+        };
     }
 
     // Cofres y joyas: del escalón de 10 del jugador (nivel 26 → 20), como mínimo de 10
@@ -147,9 +222,14 @@ class PaseBatalla
 
     private static function objeto(array $premio, Personaje $personaje): array
     {
-        return $premio['tipo'] === 'cofre'
-            ? RecompensasTorre::cofre(self::escalon($personaje), $premio['cual'])
-            : RecompensasTorre::joya(self::escalon($personaje), $premio['cual']);
+        $nivel = max(self::NIVEL_EQUIPO, (int) $personaje->nivel);
+        $partes = explode('-', (string) $premio['cual']);
+        return match ($premio['tipo']) {
+            'cofre'   => RecompensasTorre::cofre(self::escalon($personaje), $premio['cual']),
+            'joya'    => RecompensasTorre::joya(self::escalon($personaje), $premio['cual']),
+            'equipo'  => Equipamiento::pieza($partes[0], $partes[1], $nivel, $partes[2]),
+            'mascota' => Mascota::objeto($partes[0], $nivel, $partes[1]),
+        };
     }
 
     // Cómo se muestra: nombre completo, texto corto para la tarjeta e imagen
@@ -164,10 +244,40 @@ class PaseBatalla
             'pocion'     => [PocionPoder::RAREZAS[$premio['cual']]['nombre'], 'Poción ' . ['comun' => 'Común', 'rara' => 'Rara', 'legendaria' => 'Legendaria'][$premio['cual']], 'images/' . PocionPoder::RAREZAS[$premio['cual']]['imagen']],
             'cofre'      => [self::objeto($premio, $personaje)['nombre'], 'Cofre' . ($premio['cual'] ? " {$premio['cual']}" : ''), 'images/' . self::objeto($premio, $personaje)['imagen']],
             'joya'       => [self::objeto($premio, $personaje)['nombre'], 'Joya' . RecompensasTorre::RAREZAS_JOYA[$premio['cual']]['nombre'], 'images/' . self::objeto($premio, $personaje)['imagen']],
+            'equipo', 'mascota' => self::describirBotin(self::objeto($premio, $personaje)),
             'set'        => ['Un set completo de tu nivel', 'Set completo', 'images/iconos/galeria.png'],
         };
 
         return compact('nombre', 'corto', 'imagen');
+    }
+
+    private static function describirBotin(array $objeto): array
+    {
+        $rareza = Botin::RAREZAS[$objeto['rareza']]['nombre'];
+        $lugar = Botin::LUGARES[$objeto['tipo']]['nombre'];
+
+        return ["{$objeto['nombre']} ({$lugar}, {$rareza}, nivel {$objeto['nivel']})", "{$lugar} ({$rareza})", 'images/' . $objeto['imagen']];
+    }
+
+    // Lo que se ve al tocarlo: los que van al inventario, el objeto como lo recibiría (sin guardar); los demás, para qué sirven
+    public static function detalle(array $premio, Personaje $personaje): array
+    {
+        $objeto = match ($premio['tipo']) {
+            'pocion' => self::pocion($premio['cual']),
+            'cofre', 'joya', 'equipo', 'mascota' => self::objeto($premio, $personaje),
+            default => null,
+        };
+
+        return self::describir($premio, $personaje) + [
+            'objeto' => $objeto ? new Objeto($objeto) : null,
+            'texto'  => match ($premio['tipo']) {
+                'oro'        => 'Va directo a tu personaje. Son ' . $premio['cantidad'] . ' por tu nivel: si subís antes de reclamarlo, te da más.',
+                'esmeraldas' => 'Van directo a tu personaje. Se usan en Extras, para el Pase Premium y mucho más.',
+                'gema'       => 'Se usa en la Herrería para forjar y sumar Poder de Batalla.',
+                'set'        => 'Un set de nivel ' . self::nivelSet($personaje) . ' al azar, con sus 3 partes: equipo, entrenamiento y accesorio.',
+                default      => null,
+            },
+        ];
     }
 
     // Lugares del inventario que ocupa
@@ -175,7 +285,7 @@ class PaseBatalla
     {
         return array_sum(array_map(fn ($p) => match ($p['tipo']) {
             'set' => 3,
-            'pocion', 'cofre', 'joya' => $p['cantidad'],
+            'pocion', 'cofre', 'joya', 'equipo', 'mascota' => $p['cantidad'],
             default => 0,
         }, $premios));
     }
@@ -195,19 +305,30 @@ class PaseBatalla
 
     private static function darPocion(Personaje $personaje, string $rareza): void
     {
-        $datos = PocionPoder::RAREZAS[$rareza];
-        Objeto::create([
-            'personaje_id' => $personaje->id, 'nombre' => $datos['nombre'], 'tipo' => 'pocion', 'nivel' => 1, 'stats' => PocionPoder::stats($rareza),
-            'imagen' => $datos['imagen'], 'pocion' => true, 'descripcion' => $datos['descripcion'],
-            'requisitos_equipo' => [], 'requisitos_entrenamiento' => [], 'requisitos_accesorio' => [],
-        ]);
+        Objeto::create(self::pocion($rareza) + ['personaje_id' => $personaje->id]);
     }
 
-    // Un set normal al azar del nivel más alto que puede usar
+    private static function pocion(string $rareza): array
+    {
+        $datos = PocionPoder::RAREZAS[$rareza];
+
+        return [
+            'nombre' => $datos['nombre'], 'tipo' => 'pocion', 'nivel' => 1, 'stats' => PocionPoder::stats($rareza),
+            'imagen' => $datos['imagen'], 'pocion' => true, 'descripcion' => $datos['descripcion'],
+            'requisitos_equipo' => [], 'requisitos_entrenamiento' => [], 'requisitos_accesorio' => [],
+        ];
+    }
+
+    // El nivel de sets más alto que puede usar
+    private static function nivelSet(Personaje $personaje): int
+    {
+        return (int) (Torneo::setsNormales()->where('nivel', '<=', $personaje->nivel)->max('nivel') ?? Torneo::setsNormales()->min('nivel'));
+    }
+
+    // Un set normal al azar de ese nivel
     private static function darSet(Personaje $personaje): void
     {
-        $nivel = Torneo::setsNormales()->where('nivel', '<=', $personaje->nivel)->max('nivel') ?? Torneo::setsNormales()->min('nivel');
-        RecompensasTorre::darSetCompleto($personaje, Torneo::setsNormales()->where('nivel', $nivel)->inRandomOrder()->firstOrFail());
+        RecompensasTorre::darSetCompleto($personaje, Torneo::setsNormales()->where('nivel', self::nivelSet($personaje))->inRandomOrder()->firstOrFail());
     }
 
     // Cobra los premios pedidos ([[pista, nivel], ...]; null = todos los que estén listos). Los que no entran en el inventario
@@ -227,7 +348,7 @@ class PaseBatalla
                 if (! $pase->puedeReclamar($pista, $nivel)) {
                     continue;
                 }
-                $premios = self::premios($pista, $nivel);
+                $premios = self::premios($pista, $nivel, $temporada);
                 $lugares = self::lugares($premios);
                 if ($lugares > 0 && ! $personaje->tieneLugar($lugares)) {
                     $resultado['sin_lugar']++;

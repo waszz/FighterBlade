@@ -415,9 +415,14 @@
 .tarjeta-datos dd { font-weight: 800; }
 .tarjeta-texto { margin-top: 10px; font-size: 12.5px; line-height: 1.45; color: #d1d5db; }
 .tarjeta-botones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
-.tarjeta-principal, .tarjeta-precio, .tarjeta-botones > :nth-child(5) { grid-column: 1 / -1; }
-.tarjeta-precio { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.tarjeta-precio input { min-width: 0; width: 100%; }
+.tarjeta-principal, .tarjeta-vender, .tarjeta-botones > :nth-child(5) { grid-column: 1 / -1; }
+/* Poner en venta: el precio, la moneda (oro o esmeraldas) y el botón */
+.tarjeta-vender { display: grid; grid-template-columns: minmax(0, 1fr) 40px 40px minmax(0, 1fr); gap: 6px; }
+.tarjeta-vender input[type=number] { min-width: 0; width: 100%; }
+.tarjeta-vender label { display: grid; place-items: center; cursor: pointer; border-radius: 6px; background: #07090d; box-shadow: inset 0 2px 4px #000, 0 0 0 1px #000, 0 0 0 2px #575e6a; opacity: .5; }
+.tarjeta-vender label:has(:checked) { opacity: 1; box-shadow: 0 0 0 1px #000, 0 0 0 3px #facc15; }
+.tarjeta-vender label:has(:focus-visible) { outline: 2px solid #fff; outline-offset: 3px; }
+.tarjeta-vender label img { width: 22px; height: 22px; object-fit: contain; }
 
 /* Botones y campos del mismo metal. Color del botón con --boton */
 .boton-metal {
@@ -531,14 +536,36 @@ nav.metal-panel { background: #0a0e14 center / cover; }
 .pase-premium { --p: #ca8a04; }
 .pase-grande .pase-normal { --p: #38bdf8; }
 .pase-grande .pase-premium { --p: #facc15; }
-.pase-listo { border-color: #4ade80; box-shadow: 0 0 0 1px #000, 0 0 10px #22c55e; cursor: pointer; }
-.pase-listo:hover { filter: brightness(1.2); }
+.pase-listo { border-color: #4ade80; box-shadow: 0 0 0 1px #000, 0 0 10px #22c55e; }
+button.pase-listo:hover { filter: brightness(1.2); }
 .pase-cobrado > span:first-child { opacity: .35; }
 /* El mini pase de Misiones y Torre: una sola pista, con el número arriba */
 .pase-mini .pase-columna { grid-template-rows: 34px 96px; }
 .pase-mini .pase-grande { width: 112px; }
-.pase-marca { position: absolute; top: 3px; right: 5px; font-size: 12px; }
+.pase-marca { position: absolute; pointer-events: none; top: 3px; right: 5px; font-size: 12px; }
 .pase-reclamar { padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 800; background: #15803d; box-shadow: 0 0 0 1px #000; }
+/* Tocar un premio lo muestra; el botón Reclamar ocupa todo el ancho para no errarle */
+button.pase-reclamar { width: 100%; padding: 5px 0; font-size: 11px; }
+button.pase-reclamar:hover { background: #16a34a; }
+.pase-ver { cursor: pointer; transition: filter .1s; }
+.pase-ver:hover { filter: brightness(1.3); }
+
+/* Mazmorra: la escena con el rival, sus premios y el camino hasta el jefe */
+.mazmorra-escena { --escala-gif: .8; position: relative; width: 100%; height: 230px; overflow: hidden; border-radius: 10px; background: #07090d; user-select: none; }
+.mazmorra-escena::after { content: ''; position: absolute; inset: 0; z-index: 5; pointer-events: none; box-shadow: inset 0 0 50px 8px rgba(0, 0, 0, .7); }
+@media (min-width: 640px) { .mazmorra-escena { --escala-gif: 1.1; height: 300px; } }
+.mazmorra-placa { position: absolute; top: 8px; left: 50%; z-index: 20; max-width: 90%; padding: 3px 18px; text-align: center; translate: -50% 0; border-radius: 6px; background: rgba(7, 9, 13, .85); box-shadow: 0 0 0 1px #000, 0 0 0 2px #575e6a; text-shadow: 0 1px 0 #000; }
+.mazmorra-premio { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 3.5rem; padding: 5px; border-radius: 6px; background: #07090d; box-shadow: 0 0 0 1px #000, 0 0 0 2px #575e6a; }
+.mazmorra-premio > span { font-size: 11px; font-weight: 800; color: #fde047; }
+.mazmorra-camino { display: flex; align-items: flex-start; justify-content: space-between; margin-top: 10px; background: linear-gradient(#000, #000) center 25px / 86% 4px no-repeat; }
+.mazmorra-paso { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; font-size: 11px; font-weight: 700; color: #d1d5db; }
+.mazmorra-paso-foto { position: relative; display: grid; place-items: center; width: 52px; height: 52px; font-size: 20px; color: #7b8494; border-radius: 50%; background: #10151e; box-shadow: 0 0 0 2px #000, 0 0 0 4px #575e6a; }
+.mazmorra-paso-foto img { width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 50%; }
+.mazmorra-paso-foto i { position: absolute; right: -4px; bottom: -4px; padding: 4px; font-size: 10px; color: #fff; border-radius: 50%; background: #15803d; box-shadow: 0 0 0 1px #000; }
+.mazmorra-paso-jefe .mazmorra-paso-foto { box-shadow: 0 0 0 2px #000, 0 0 0 4px #e11d48; }
+.mazmorra-paso-vencido img { filter: grayscale(1) brightness(.6); }
+.mazmorra-paso-mirando { color: #fde047; }
+.mazmorra-paso-mirando .mazmorra-paso-foto { box-shadow: 0 0 0 2px #000, 0 0 0 4px #facc15, 0 0 14px #facc15; }
 
 /* Pantallas de administración (x-admin) */
 .admin-etiqueta { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 700; color: #cbd5e1; }

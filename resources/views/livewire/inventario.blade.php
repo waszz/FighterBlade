@@ -69,10 +69,6 @@
 
       {{-- Las ranuras alrededor del personaje: 5 de cada lado y 3 abajo (.equipo-grilla en app.css) --}}
       @php
-        $ranuras = [
-          'equipo-izquierda' => ['equipo' => 'Equipo', 'entrenamiento' => 'Entreno', 'accesorio' => 'Accesorio', 'joya' => 'Joya', 'reliquia' => 'Reliquia'],
-          'equipo-derecha' => ['arma' => 'Arma', 'casco' => 'Casco', 'armadura' => 'Armadura', 'guantes' => 'Guantes', 'botas' => 'Botas'],
-        ];
         $deDonde = ['joya' => 'se gana en la Torre', 'guantes' => 'solo de equipamientos', 'botas' => 'solo de equipamientos']
           + array_fill_keys(['arma', 'casco', 'armadura', 'reliquia'], 'expediciones, cofres, Mazmorra y jefe');
       @endphp
@@ -100,7 +96,7 @@
                  class="relative z-10 block max-w-none {{ $personaje->orientacion_gif === 'derecha' ? 'scale-x-[-1]' : '' }}" /></x-con-aura>
             @endif
           </div>
-          @foreach ($ranuras as $lado => $lugares)
+          @foreach (\App\Support\Equipamiento::RANURAS as $lado => $lugares)
           <div class="equipo-columna {{ $lado }}">
           @foreach ($lugares as $lugar => $titulo)
           @php $puesto = $personaje->$lugar; @endphp
@@ -368,17 +364,10 @@
 @if ($modalEquiparPocionAbierto && $pocionSeleccionada)
 <x-tarjeta-objeto :objeto="$pocionSeleccionada" :personaje="$personaje" cerrar="$set('modalEquiparPocionAbierto', false)" :aviso="$mensajeErrorEquiparPocion">
   @if ($pocionSeleccionada->precio_venta)
-  <div class="tarjeta-precio">
-    <input type="number" min="1" step="1" wire:model.defer="nuevoPrecioVenta" placeholder="Nuevo precio" aria-label="Nuevo precio" class="campo-metal text-center" />
-    <button type="button" wire:click="actualizarPrecioVentaPocion({{ $pocionSeleccionada->id }})" class="boton-metal boton-oro">Cambiar precio</button>
-  </div>
-  <button type="button" wire:click="cancelarVentaPocion({{ $pocionSeleccionada->id }})" class="boton-metal">Quitar venta</button>
+  @include('livewire.partials.vender-objeto', ['objeto' => $pocionSeleccionada])
   @else
   <button type="button" wire:click="equiparPocion" class="boton-metal boton-verde tarjeta-principal">Equipar</button>
-  <div class="tarjeta-precio">
-    <input type="number" min="1" step="1" wire:model="precioVentaPocion" placeholder="Precio de venta" aria-label="Precio de venta" class="campo-metal text-center" />
-    <button type="button" wire:click="venderPocion" class="boton-metal boton-oro">Vender</button>
-  </div>
+  @include('livewire.partials.vender-objeto', ['objeto' => $pocionSeleccionada])
   <button type="button" wire:click="eliminarPocion" class="boton-metal boton-rojo">Tirar</button>
   <button type="button" wire:click="guardarEnClan({{ $pocionSeleccionada->id }})" class="boton-metal">Guardar en clan</button>
   @endif
@@ -567,11 +556,7 @@
     @if ($objetoSeleccionado)
     <x-tarjeta-objeto :objeto="$objetoSeleccionado" :personaje="$personaje" cerrar="cerrarModal" :aviso="$mensajeErrorEquipar">
       @if ($objetoSeleccionado->precio_venta)
-      <div class="tarjeta-precio">
-        <input type="number" min="1" step="1" wire:model.defer="nuevoPrecioVenta" placeholder="Nuevo precio" aria-label="Nuevo precio" class="campo-metal text-center" />
-        <button type="button" wire:click="actualizarPrecioVenta({{ $objetoSeleccionado->id }})" class="boton-metal boton-oro">Cambiar precio</button>
-      </div>
-      <button type="button" wire:click="quitarVentaObjeto({{ $objetoSeleccionado->id }})" class="boton-metal">Quitar venta</button>
+      @include('livewire.partials.vender-objeto', ['objeto' => $objetoSeleccionado])
       @else
       @if ($objetoSeleccionado->tipo === 'cofre')
       @php $costoCofre = \App\Support\RecompensasTorre::costoCofre($objetoSeleccionado); @endphp
@@ -579,10 +564,9 @@
       @else
       <button type="button" wire:click="equiparObjeto({{ $objetoSeleccionado->id }})" class="boton-metal boton-verde tarjeta-principal">Equipar</button>
       @endif
-      <div class="tarjeta-precio">
-        <input type="number" min="1" step="1" wire:model="precioVenta" placeholder="Precio de venta" aria-label="Precio de venta" class="campo-metal text-center" />
-        <button type="button" wire:click="venderObjeto({{ $objetoSeleccionado->id }})" class="boton-metal boton-oro">Vender</button>
-      </div>
+      @if ($objetoSeleccionado->tipo !== 'cofre')
+      @include('livewire.partials.vender-objeto', ['objeto' => $objetoSeleccionado])
+      @endif
       <button type="button" wire:click="tirarObjetoDesdeModal({{ $objetoSeleccionado->id }})" class="boton-metal boton-rojo">Tirar</button>
       @if ($objetoSeleccionado->tipo !== 'cofre')
       <button type="button" wire:click="guardarEnClan({{ $objetoSeleccionado->id }})" class="boton-metal">Guardar en clan</button>

@@ -25,6 +25,7 @@ class Objeto extends Model
         'requisitos_entrenamiento',
         'requisitos_accesorio',
         'precio_venta',
+        'moneda_venta',
         'estilo',
         'pocion',
         'descripcion',
@@ -41,6 +42,13 @@ class Objeto extends Model
         'forja' => 'integer',
         'poderes_fusion' => 'array', // ids de los poderes que salieron en la fusión (ver App\Support\Herreria)
     ];
+
+    // En qué se puede cobrar lo que se vende: la columna del personaje => cómo se llama
+    const MONEDAS = [
+        'oro'      => ['titulo' => 'Oro', 'nombre' => 'de oro', 'falta' => 'No tenés suficiente oro.'],
+        'diamante' => ['titulo' => 'Esmeraldas', 'nombre' => 'esmeraldas', 'falta' => 'No tenés suficientes esmeraldas.'],
+    ];
+    const PRECIO_MAXIMO = 1000000000;
 
     // Las pociones traen 5 usos (5/5), menos las de Oro, Esmeraldas y Búsqueda (drop), que se gastan de una
     const USOS_POCION = 5;
@@ -97,6 +105,12 @@ class Objeto extends Model
     {
         return (\App\Support\Botin::LUGARES[$this->tipo]['nombre'] ?? ucfirst((string) $this->tipo))
             . ($this->rareza ? ' · ' . \App\Support\Botin::RAREZAS[$this->rareza]['nombre'] : '');
+    }
+
+    // A cuánto está en venta: "500 de oro", "50 esmeraldas"
+    public function textoPrecio(): string
+    {
+        return number_format((int) $this->precio_venta, 0, ',', '.') . ' ' . self::MONEDAS[$this->moneda_venta ?? 'oro']['nombre'];
     }
 
     // Para qué sirve y de dónde sale: la descripción de su tarjeta en el inventario

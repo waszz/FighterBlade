@@ -11,9 +11,34 @@ class Pase extends Component
 {
     public int $personajeId;
 
+    // El premio abierto para verlo: [pista, nivel, cuál de los de ese nivel]
+    public ?array $viendo = null;
+
     public function mount($personaje)
     {
         $this->personajeId = $personaje->id;
+    }
+
+    public function ver(string $pista, int $nivel, int $cual = 0)
+    {
+        $this->viendo = [$pista, $nivel, $cual];
+    }
+
+    public function cerrarPremio()
+    {
+        $this->viendo = null;
+    }
+
+    // El premio abierto con sus datos, o null
+    protected function premioAbierto(Personaje $personaje): ?array
+    {
+        [$pista, $nivel, $cual] = array_pad(array_values($this->viendo ?? []), 3, null);
+        if (! in_array($pista, PaseBatalla::PISTAS, true) || ! is_int($nivel) || $nivel < 1 || $nivel > PaseBatalla::NIVELES || ! is_int($cual)) {
+            return null;
+        }
+        $premio = PaseBatalla::premios($pista, $nivel)[$cual] ?? null;
+
+        return $premio ? PaseBatalla::detalle($premio, $personaje) + compact('pista', 'nivel') : null;
     }
 
     // Solo el dueño cobra o compra
@@ -72,6 +97,7 @@ class Pase extends Component
         return view('livewire.pase', [
             'personaje' => $personaje,
             'pase'      => PaseBatalla::de($personaje),
+            'abierto'   => $this->premioAbierto($personaje),
             'anterior'  => PaseBatalla::anterior($personaje),
             'dias'      => (int) ceil(now()->diffInHours(PaseBatalla::fin(), true) / 24),
         ]);

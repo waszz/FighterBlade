@@ -28,6 +28,9 @@
             @if ($esFusion)
                 Los sets no traen poderes: fusionalos con oro y esmeraldas para que les salga uno al azar.
                 Desde el nivel {{ \App\Support\Herreria::FUSION_NIVEL_DOS_PODERES }} pueden salir 2. Si falla, perdés solo lo que invertiste.
+            @elseif ($pestana === 'pasar')
+                ¿Conseguiste algo mejor? Pasale el + de lo que usabas a otro objeto del mismo lugar: de un casco a otro casco, de unas botas a otras botas.
+                Cuesta {{ \App\Support\Herreria::PASAR_ORO }} de oro por cada + y <b class="text-green-400">no puede fallar</b>. Los dos cambian su +: no se pierde ninguno.
             @elseif ($pestana === 'destruir')
                 Destruí lo que no uses y recibí oro según su nivel, su rareza y su forja. También tiene chance de darte gemas del tipo que gasta para forjarse: más chance cuanto más raro y más forjado.
                 Lo destruido <b class="text-red-400">se pierde para siempre</b>. Lo que llevás puesto y lo que está en venta no aparece.
@@ -65,6 +68,8 @@
 
     @if ($pestana === 'destruir')
         @include('livewire.partials.forja-destruir')
+    @elseif ($pestana === 'pasar')
+        @include('livewire.partials.forja-pasar')
     @elseif (! $esFusion && ! $parte)
         <p class="p-6 rounded-xl text-center text-gray-300 {{ $panel3d }}">No tenés nada para forjar (lo que está en venta no aparece).</p>
     @elseif ($esFusion && ! $set)
@@ -177,7 +182,7 @@
                 @endif
 
                 {{-- Cuánto invertir: más oro y esmeraldas, más probabilidad --}}
-                <div class="mt-3 grid grid-cols-3 gap-2">
+                <div class="mt-3 grid gap-2" style="grid-template-columns: repeat({{ count($cuentas) }}, minmax(0, 1fr))">
                     @foreach ($cuentas as $clave => $cuenta)
                         <button type="button" wire:key="inversion-{{ $clave }}" wire:click="elegirInversion('{{ $clave }}')"
                                 class="p-2 rounded-lg text-center text-xs hover:brightness-125 {{ $caja3d }} {{ $inversion === $clave ? 'ring-2 ring-yellow-400' : '' }}">
@@ -191,6 +196,10 @@
                         </button>
                     @endforeach
                 </div>
+
+                @if (! $esFusion && count($cuentas) < count(\App\Support\Herreria::FORJA_INVERSION))
+                    <p class="mt-2 text-center text-[11px] text-gray-400">Las inversiones que acá casi no sumarían probabilidad no aparecen.</p>
+                @endif
 
                 @php
                     $elegida = $cuentas[$inversion];

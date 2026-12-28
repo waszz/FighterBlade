@@ -71,7 +71,8 @@
                 'Las gemas caen en las expediciones (5 minutos: Equipo, 10: Entrenamiento, 15: Accesorio; las más largas y las zonas más altas dan más), las da el jefe de la semana, salen en el Casino y se compran en Extras.',
                 'En +25, +50, +75 y +100 gana reflejos nuevos, y los ven los demás en el mercado, el clan y el chat.',
                 'Fusión: le da un poder al azar a un set completo (las 3 partes del mismo personaje). Desde el nivel ' . \App\Support\Herreria::FUSION_NIVEL_DOS_PODERES . ' pueden salir 2. Si ya tenía poderes, los nuevos los reemplazan.',
-                'En las dos, invertir más oro y esmeraldas te da más probabilidad.',
+                'En las dos, invertir más oro y esmeraldas te da más probabilidad. En los + bajos ya es casi segura: ahí solo aparece la inversión que sirve.',
+                'Pasar +: si conseguís algo mejor, le pasás el + de lo que usabas (de un casco a otro casco, de una parte a otra del mismo tipo). Cuesta ' . \App\Support\Herreria::PASAR_ORO . ' de oro por cada +, no puede fallar y los dos cambian su +, así no perdés lo que forjaste.',
                 'Destruir: cambia lo que no uses por oro, según su nivel, su rareza y su forja, con chance de que te dé gemas. Da más que tirarlo desde el inventario.',
                 'Los poderes funcionan con las 3 partes del set fusionado puestas.',
             ],
@@ -107,13 +108,13 @@
         ]],
         ['Joyas y cofres', '💍', [
             'En los niveles 10, 20, 30… hasta 100, la Torre y las Misiones te dan un cofre o una joya (una sola vez).',
-            ['La joya (anillo) se equipa en su lugar del inventario y te suma Poder de Batalla. En la Herrería lo podés forjar hasta +100.', 'El cofre se abre pagando oro (100 por nivel del cofre, mínimo 1.000) y trae un set completo, un objeto de botín o 3 pociones (casi siempre de oro).'],
+            ['La joya (anillo) se equipa en su lugar del inventario y te suma Poder de Batalla. En la Herrería lo podés forjar hasta +100.', 'El cofre se abre pagando oro (' . \App\Support\RecompensasTorre::ORO_ABRIR_COFRE_POR_NIVEL . ' por nivel del cofre, mínimo ' . \App\Support\RecompensasTorre::ORO_ABRIR_COFRE_MIN . ') y trae un set completo, un objeto de botín o 3 pociones (casi siempre de oro).'],
         ]],
         ['Botín', '⚔️', [
             'Además del set, tenés 6 ranuras: arma, casco, armadura, guantes, botas y reliquia. Lo que pongas ahí te suma Poder de Batalla.',
-            ['Cada 5 niveles hay 4 objetos propios: arma, casco, armadura y reliquia (80 en total). Suman lo mismo que su nivel: uno de nivel 5 da +5 y uno de nivel 100 da +100.', 'Hay 4 rarezas: Raro da 15% más, Épico 30% más y Legendario 50% más.', 'En la Herrería los podés forjar hasta +' . \App\Support\Herreria::FORJA_MAX . ': cada + suma 1 de poder. En +25, +50, +75 y +100 gana una estrella en la esquina: de bronce, de plata, de oro y, la última, con rayos.', 'En las expediciones caen los 4 de la zona donde estás. Cuanto más larga, más chance: ' . \App\Support\Botin::CHANCE[0] . '% la de 5 minutos, ' . \App\Support\Botin::CHANCE[10] . '% la de 10 y ' . \App\Support\Botin::CHANCE[15] . '% la de 15.', 'También salen de los cofres (Misiones, Torre, Mazmorra y Casino), de la Mazmorra y del jefe de la semana, que siempre tira uno.', 'Lo que no uses lo podés vender en el Mercado, cambiar con otro jugador o tirar por oro.', 'En el Torneo no cuenta.'],
+            ['Cada 5 niveles hay 4 objetos propios: arma, casco, armadura y reliquia (80 en total). Suman lo mismo que su nivel: uno de nivel 5 da +5 y uno de nivel 100 da +100.', 'Hay 4 rarezas: Raro da 15% más, Épico 30% más y Legendario 50% más.', 'En la Herrería los podés forjar hasta +' . \App\Support\Herreria::FORJA_MAX . ': cada + suma 1 de poder. En +25, +50, +75 y +100 gana una estrella en la esquina: de bronce, de plata, de oro y, la última, con rayos.', 'En las expediciones caen los 4 de la zona donde estás, desde las zonas de nivel ' . \App\Support\Botin::NIVEL_MINIMO_ZONA . '. Cuanto más larga, más chance: ' . \App\Support\Botin::CHANCE[0] . '% la de 5 minutos, ' . \App\Support\Botin::CHANCE[10] . '% la de 10 y ' . \App\Support\Botin::CHANCE[15] . '% la de 15. Con Exploración Rápida la chance es la misma.', 'También salen de los cofres (Misiones, Torre, Mazmorra y Casino), de la Mazmorra y del jefe de la semana, que siempre tira uno.', 'Lo que no uses lo podés vender en el Mercado, cambiar con otro jugador o tirar por oro.', 'En el Torneo no cuenta.'],
             'Equipamientos: 6 piezas del mismo tema, una por ranura. ' . \App\Support\Equipamiento::CHANCE . '% del botín que cae es de un equipamiento, y te salen más seguido las piezas que te faltan del que tenés más avanzado. Hay ' . count(\App\Support\Equipamiento::TODOS) . ': ' . collect(\App\Support\Equipamiento::TODOS)->pluck('nombre')->join(', ', ' y ') . '.',
-            ['Llevar varias piezas del mismo suma más: ' . collect(\App\Support\Equipamiento::BONUS)->sortKeys()->map(fn ($p, $n) => "con {$n}, +{$p}%")->join('; ') . ' de lo que dan esas piezas.', 'Los guantes y las botas solo salen de los equipamientos.'],
+            ['Las piezas salen con el nivel de la zona. Cuando pasás a una más alta, las que tenés de menos nivel te vuelven a caer más seguido: así renovás el equipamiento de a poco, y mientras tanto podés mezclar niveles.', 'Llevar varias piezas del mismo suma más: ' . collect(\App\Support\Equipamiento::BONUS)->sortKeys()->map(fn ($p, $n) => "con {$n}, +{$p}%")->join('; ') . ' de lo que dan esas piezas.', 'Los guantes y las botas solo salen de los equipamientos.', 'Para verlos todos, y qué piezas ya tenés, tocá Equipos en la Ciudad, abajo de todo.'],
             'Mascotas: ocupan su propia ranura, suman poder como el resto y te acompañan en la ciudad (con el ojo la mostrás o la ocultás).',
             ['En las expediciones puede salir: ' . \App\Support\Mascota::nombres('expedicion') . '. Chance: ' . \App\Support\Mascota::CHANCE_EXPEDICION[0] . '% la de 5 minutos, ' . \App\Support\Mascota::CHANCE_EXPEDICION[10] . '% la de 10 y ' . \App\Support\Mascota::CHANCE_EXPEDICION[15] . '% la de 15.', 'El jefe de la semana puede tirar: ' . \App\Support\Mascota::nombres('jefe') . '. Chance: ' . \App\Support\Mascota::CHANCE_JEFE . '% de chance.', 'En Extras se venden ' . collect(\App\Support\Mascota::EXTRAS)->keys()->map(fn ($c) => \App\Support\Mascota::TODAS[$c]['nombre'])->join(', ', ' y ') . '.'],
         ]],
@@ -124,8 +125,8 @@
         ['Pase de batalla', '⭐', [
             'Cada mes empieza un pase nuevo de ' . \App\Support\PaseBatalla::NIVELES . ' niveles. Ganando peleas sumás puntos: cada ' . \App\Support\PaseBatalla::PUNTOS_POR_NIVEL . ' subís un nivel. Los duelos no dan puntos.',
             [
-                'La fila Normal es gratis para todos: oro, gemas y, cada 5 niveles, un premio más grande.',
-                'La fila Premium se abre con ' . \App\Support\PaseBatalla::PRECIO . ' esmeraldas, vale por ese mes y da más y mejores premios. Si la comprás tarde, también recibís los de los niveles que ya alcanzaste.',
+                'La fila Normal es gratis para todos: oro, gemas y, cada 5 niveles, un premio más grande. Completándola ganás ' . \App\Support\PaseBatalla::esmeraldas('normal') . ' esmeraldas. En el nivel 50 del pase te da un arma Rara.',
+                'La fila Premium se abre con ' . \App\Support\PaseBatalla::PRECIO . ' esmeraldas, vale por ese mes y da más y mejores premios: completándola juntás un equipamiento Épico entero y una mascota Épica (cambian todos los meses; son de nivel ' . \App\Support\PaseBatalla::NIVEL_EQUIPO . ', o del tuyo si es más alto) y recuperás las esmeraldas que pagaste. Si la comprás tarde, también recibís los de los niveles que ya alcanzaste.',
                 'Los premios se reclaman en la sección Pase. Lo que no reclamaste lo podés pedir hasta el final del mes siguiente.',
             ],
         ]],
@@ -146,7 +147,7 @@
             ['Los dos tienen que estar en la misma zona.', "Los dos tienen que ser nivel " . ($nivelMaxNovato + 1) . " o más.", 'Si le ganás, cobrás el 4% de la experiencia de tu nivel si la diferencia de nivel es de 5 o menos, y el 1% si es mayor.', 'Si te atacan y el otro pierde, esa experiencia la cobrás vos.', 'Si te atacan, vos también quedás en recuperación, igual que el que atacó.'],
         ]],
         ['Mercado', '🛒', [
-            ['Sets completos para comprar con esmeraldas.', 'Pociones.', 'Objetos de la semana: partes sueltas que se compran con oro.', 'Vendidos por jugadores: lo que otros pusieron a la venta.'],
+            ['Sets completos para comprar con esmeraldas.', 'Pociones.', 'Objetos de la Semana: partes de sets, botín, piezas de equipamientos y una mascota. Lo Raro se compra con oro, y lo Épico y la mascota, con esmeraldas.', 'Vendidos por jugadores: lo que otros pusieron a la venta. Para vender algo tuyo, tocalo en el inventario, poné el precio y elegí si lo cobrás en oro o en esmeraldas.'],
         ]],
         ['Banco de Oro', '🪙', [
             'Tocando tu oro en el panel abrís el banco: podés guardar oro y retirarlo cuando quieras.',

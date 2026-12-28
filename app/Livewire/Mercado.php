@@ -6,63 +6,38 @@ use App\Models\Post;
 use App\Models\Objeto;
 use Livewire\Component;
 use App\Models\Personaje;
-use App\Models\MercadoPocion;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
+// Mercado: sets completos, pociones (MercadoPociones), Objetos de la Semana (App\Support\ObjetosSemana) y lo que venden los jugadores
 class Mercado extends Component
 {
     public $personaje;
-    public $objetosEnVenta = [];
     public $postsDisponibles = [];
     public $reloadMercado = 0;
     public $esAdmin = false;
-    public $partesRandom = [];
-    public $personajesRandom = [];
-    public $pocionesMercado;
-    public $costo = 0;
 
-
+    // Lo que se tocó para ver su descripción: ['semana', clave] o ['jugador', id]
+    public ?array $viendo = null;
 
 public function mount(Personaje $personaje)
 {
     $this->personaje = $personaje->load('user');
     $this->esAdmin = $this->personaje->user && $this->personaje->user->role === 'admin';
 
-    $this->pocionesMercado = MercadoPocion::all();
-
-    $this->objetosEnVenta = Objeto::with(['personaje', 'post'])
-    ->whereNotNull('precio_venta')
-    ->get();
-
-
-    $nivelMaximo = self::nivelMaximoMercado();
-
-    $claveCacheMercado = $this->claveCacheMercado();
-
-    $postsIds = Cache::remember($claveCacheMercado, self::proximaRotacion(), function () use ($nivelMaximo) {
-        return Post::where('nivel', '<=', $nivelMaximo)
-            ->inRandomOrder()
-            ->take(4)
-            ->pluck('id')
-            ->toArray();
-    });
-
-  $this->postsDisponibles = Post::whereIn('id', $postsIds)
-    ->orderByDesc('nivel')
-    ->get();
-
-    // Partes aleatorias desde cache o se carga
-   $claveCachePartes = $this->claveCachePartesRandom();
-$cachedPartes = Cache::get($claveCachePartes);
-
-if ($cachedPartes) {
-    $this->partesRandom = collect($cachedPartes)
-        ->sortByDesc('nivel')
-        ->values()
-        ->take(8);
-} else {
-    $this->cargarPartesRandom();
+    $postsIds = Cache::remember($this->claveCacheMercado(), self::proximaRotacion(), fn () => self::sortearSets());
+    $this->postsDisponibles = Post::whereIn('id', $postsIds)->orderByDesc('nivel')->get();
 }
+
+private static function sortearSets(): array
+{
+    return Post::where('nivel', '<=', self::nivelMaximoMercado())->inRandomOrder()->take(4)->pluck('id')->toArray();
+}
+
+// Lo que cuesta un set completo, en esmeraldas
+public static function costoSet(int $nivel): int
+{
+    return 250 + (max(5, $nivel) - 5) * 20;
 }
 
 public function forzarActualizacion()
@@ -72,30 +47,13 @@ public function forzarActualizacion()
         return;
     }
 
-    $nivelMaximo = self::nivelMaximoMercado();
+    $postsIds = self::sortearSets();
+    Cache::put($this->claveCacheMercado(), $postsIds, self::proximaRotacion());
+    $this->postsDisponibles = Post::whereIn('id', $postsIds)->orderByDesc('nivel')->get();
+    \App\Support\ObjetosSemana::renovar();
+    $this->viendo = null;
 
-    $postsIds = Post::where('nivel', '<=', $nivelMaximo)
-        ->inRandomOrder()
-        ->take(4)
-        ->pluck('id')
-        ->toArray();
-
-    $claveCacheMercado = $this->claveCacheMercado();
-
-    Cache::forget($claveCacheMercado);
-    Cache::put($claveCacheMercado, $postsIds, self::proximaRotacion());
-    $this->postsDisponibles = Post::whereIn('id', $postsIds)
-    ->orderByDesc('nivel')
-    ->get();
-
-    $claveCachePartes = $this->claveCachePartesRandom();
-    Cache::forget($claveCachePartes);
-
-    $this->cargarPartesRandom(true);
-
-    $this->partesRandom = $this->partesRandom->toArray();
-
-    $this->dispatch('success', ['message' => '✅ Mercado y partes aleatorias actualizados manualmente']);
+    $this->dispatch('success', ['message' => '✅ Mercado y Objetos de la Semana actualizados']);
 
     $this->reloadMercado++;
 }
@@ -136,209 +94,36 @@ private function claveCacheMercado(): string
     return 'mercado_posts_' . self::ultimaRotacion()->toDateString();
 }
 
-private function claveCachePartesRandom(): string
+public function ver(string $de, string $cual)
 {
-    return 'partes_random_' . self::ultimaRotacion()->toDateString();
+    $this->viendo = [$de, $cual];
 }
 
-private function duracionCachePartesRandom()
+public function cerrarObjeto()
 {
-    return self::proximaRotacion();
-}
-public function cargarPartesRandom($forzar = false)
-{
-    $cacheKey = $this->claveCachePartesRandom();
-
-    if ($forzar) {
-        Cache::forget($cacheKey);
-    }
-
-    $partes = Cache::get($cacheKey);
-
-    if (!$partes || $forzar) {
-        // Es la misma oferta para todos: sale del nivel del mejor jugador (sin admins), no del que abre el mercado.
-        // Sets de ese nivel máximo y hasta 15 niveles menos; si no hay, cualquiera hasta ese nivel
-        $nivelMaximo = self::nivelMaximoMercado();
-
-        $posts = Post::whereBetween('nivel', [max(5, $nivelMaximo - 15), $nivelMaximo])
-            ->inRandomOrder()
-            ->take(10)
-            ->get();
-
-        if ($posts->isEmpty()) {
-            $posts = Post::where('nivel', '<=', $nivelMaximo)
-                ->inRandomOrder()
-                ->take(10)
-                ->get();
-        }
-
-        $partes = [];
-
-        foreach ($posts as $post) {
-            $partesDisponibles = [];
-
-            $nivel = $post->nivel ?? 1;
-            $costoBase = 200;
-
-            if ($post->equipo_nombre) {
-                $partesDisponibles[] = [
-                    'tipo' => 'equipo',
-                    'nombre' => $post->equipo_nombre,
-                    'imagen' => $post->equipo_imagen,
-                    'ajustes' => $post->ajustes_manuales_equipo,
-                    'nivel' => $nivel,
-                    'costo' => $costoBase + $nivel * 100,
-                    'estilo' => $post->tipo,
-                    'origen_post_id' => $post->id,
-                    'requisitos_equipo' => $post->requisitos_equipo,
-                ];
-            }
-
-            if ($post->entrenamiento_nombre) {
-                $partesDisponibles[] = [
-                    'tipo' => 'entrenamiento',
-                    'nombre' => $post->entrenamiento_nombre,
-                    'imagen' => $post->entrenamiento_imagen,
-                    'ajustes' => $post->ajustes_manuales_entrenamiento,
-                    'nivel' => $nivel,
-                    'costo' => $costoBase + $nivel * 100,
-                    'estilo' => $post->tipo,
-                    'origen_post_id' => $post->id,
-                    'requisitos_entrenamiento' => $post->requisitos_entrenamiento,
-                ];
-            }
-
-            if ($post->accesorio_nombre) {
-                $partesDisponibles[] = [
-                    'tipo' => 'accesorio',
-                    'nombre' => $post->accesorio_nombre,
-                    'imagen' => $post->accesorio_imagen,
-                    'ajustes' => $post->ajustes_manuales_accesorio,
-                    'nivel' => $nivel,
-                    'costo' => $costoBase + $nivel * 100,
-                    'estilo' => $post->tipo,
-                    'origen_post_id' => $post->id,
-                    'requisitos_accesorio' => $post->requisitos_accesorio,
-                ];
-            }
-
-            if (!empty($partesDisponibles)) {
-                $partes[] = $partesDisponibles[array_rand($partesDisponibles)];
-            }
-
-            if (count($partes) >= 5) {
-                break;
-            }
-        }
-
-        // Ordenar partes por nivel descendente antes de guardar cache
-        $partes = collect($partes)->sortByDesc('nivel')->values()->toArray();
-
-        Cache::put($cacheKey, $partes, $this->duracionCachePartesRandom());
-    }
-
-    $this->partesRandom = collect($partes)
-        ->sortByDesc('nivel')
-        ->values()
-        ->take(5);
+    $this->viendo = null;
 }
 
-
-public function comprarParteAleatoria($index)
+public function comprarDeLaSemana(string $clave)
 {
-    $parte = $this->partesRandom[$index] ?? null;
-
-    if (!$parte || !$this->personaje) return;
-
-    $nivel = $parte['nivel'] ?? 1;
-
-    // Costo fijo: multiplicar nivel por 672 (ajustalo si querés otro valor)
-    $costo = 50 * $nivel;
-
-    if ($this->personaje->oro < $costo) {
-        $this->dispatch('error', ['message' => 'No tienes suficiente oro']);
+    if ($error = \App\Support\ObjetosSemana::comprar($this->personaje->id, $clave)) {
+        $this->dispatch('error', ['message' => $error]);
         return;
     }
+    $this->trasCompra();
+}
 
-    if (! $this->personaje->tieneLugar()) {
-        $this->dispatch('error', ['message' => '🎒 ' . Personaje::MENSAJE_INVENTARIO_LLENO]);
-        return;
-    }
-
-    $this->personaje->oro -= $costo;
-    $this->personaje->save();
-
-    // Set de la parte: el guardado en la oferta o, en las ofertas viejas (sin el id), buscado por nombre
-    $post = (! empty($parte['origen_post_id']) ? Post::conRivales()->find($parte['origen_post_id']) : null)
-        ?? Post::where('nivel', $nivel)
-                ->where(function($query) use ($parte) {
-                    $query->where('equipo_nombre', $parte['nombre'])
-                          ->orWhere('entrenamiento_nombre', $parte['nombre'])
-                          ->orWhere('accesorio_nombre', $parte['nombre']);
-                })
-                ->first();
-
-    // Preparar requisitos según tipo
-    $requisitosEquipo = [];
-    $requisitosEntrenamiento = [];
-    $requisitosAccesorio = [];
-
-    if ($post) {
-        $requisitosEquipo = is_array($post->requisitos_equipo) ? $post->requisitos_equipo : (json_decode($post->requisitos_equipo ?? '{}', true) ?: []);
-        $requisitosEntrenamiento = is_array($post->requisitos_entrenamiento) ? $post->requisitos_entrenamiento : (json_decode($post->requisitos_entrenamiento ?? '{}', true) ?: []);
-        $requisitosAccesorio = is_array($post->requisitos_accesorio) ? $post->requisitos_accesorio : (json_decode($post->requisitos_accesorio ?? '{}', true) ?: []);
-    }
-
-    $stats = is_string($parte['ajustes']) ? json_decode($parte['ajustes'], true) : ($parte['ajustes'] ?? []);
-
-    Objeto::create([
-        'personaje_id' => $this->personaje->id,
-        'nombre' => $parte['nombre'],
-        'tipo' => $parte['tipo'],
-        'imagen' => $parte['imagen'],
-        'nivel' => $post ? $post->nivel : 1,
-        'stats' => $stats,
-        'origen_post_id' => $post ? $post->id : null,
-        'requisitos_equipo' => $parte['tipo'] === 'equipo' ? $requisitosEquipo : [],
-        'requisitos_entrenamiento' => $parte['tipo'] === 'entrenamiento' ? $requisitosEntrenamiento : [],
-        'requisitos_accesorio' => $parte['tipo'] === 'accesorio' ? $requisitosAccesorio : [],
-        'precio_venta' => null,
-    ]);
-
-    session()->flash('mensaje', "¡Compra Realizada!");
+private function trasCompra(): void
+{
+    $this->viendo = null;
+    $this->personaje->refresh();
+    session()->flash('mensaje', '¡Compra Realizada!');
+    $this->dispatch('statsActualizados');
     $this->reloadMercado++;
 }
-public function cargarPersonajesRandom()
-{
-    $nivelPersonaje = $this->personaje->nivel ?? 1;
-
-    // Nivel objetivo: máximo 5 niveles menos, o mínimo 5 si el personaje tiene nivel bajo
-    $nivelObjetivo = max(5, $nivelPersonaje - 5);
-
-    // Buscar personajes con nivel igual al nivel objetivo, ordenados de mayor a menor
-    $posts = Post::where('nivel', $nivelObjetivo)
-        ->orderByDesc('nivel')
-        ->take(5)
-        ->get();
-
-    // Si no hay personajes con ese nivel, buscar personajes con nivel >= 5, ordenados también
-    if ($posts->isEmpty()) {
-        $posts = Post::where('nivel', '>=', 5)
-            ->orderByDesc('nivel')
-            ->take(5)
-            ->get();
-    }
-
-    // Opcional: ordenar por nivel descendente por seguridad
-  $this->postsDisponibles = $posts->sortByDesc('nivel')->values();
-}
-
 
 public function comprarPersonaje($postId)
 {
-  
-
-
     $post = Post::find($postId);
 
     if (!$post) {
@@ -346,14 +131,9 @@ public function comprarPersonaje($postId)
         return;
     }
 
-   $nivelPost = $post->nivel ?? 1;
+    $costo = self::costoSet((int) $post->nivel);
 
-if ($nivelPost === 5) {
-    $costo = 150;
-} else {
-    $costo = 150 + ($nivelPost - 5) * 20; // cada nivel extra suma 20 diamantes
-}
-
+    $this->personaje->refresh();
     if ($this->personaje->diamante < $costo) {
         $this->dispatch('error', ['message' => 'No tienes suficientes esmeraldas']);
         return;
@@ -431,78 +211,67 @@ if ($nivelPost === 5) {
     $this->reloadMercado++;
 }
 
-public function comprarObjeto($objetoId)
+// Compra lo que vende otro jugador. $precio y $moneda: los que vio; si el vendedor los cambió mientras tanto, no se compra
+public function comprarObjeto(int $objetoId, int $precio, string $moneda)
 {
-    $objeto = Objeto::find($objetoId);
+    $error = DB::transaction(function () use ($objetoId, $precio, $moneda) {
+        $comprador = Personaje::whereKey($this->personaje->id)->where('user_id', auth()->id())->lockForUpdate()->first();
+        $objeto = Objeto::whereKey($objetoId)->lockForUpdate()->first();
+        if (! $comprador || ! $objeto?->precio_venta || $objeto->personaje_id == $comprador->id) {
+            return 'Ese objeto ya no está en venta.';
+        }
+        if ($objeto->precio_venta !== $precio || $objeto->moneda_venta !== $moneda || ! isset(Objeto::MONEDAS[$moneda])) {
+            return "El vendedor le cambió el precio: ahora cuesta {$objeto->textoPrecio()}.";
+        }
+        if ($comprador->$moneda < $precio) {
+            return Objeto::MONEDAS[$moneda]['falta'];
+        }
+        if (! $comprador->tieneLugar()) {
+            return '🎒 ' . Personaje::MENSAJE_INVENTARIO_LLENO;
+        }
 
-    if (!$objeto || !$objeto->precio_venta || $objeto->personaje_id == $this->personaje->id) {
-        $this->dispatch('error', ['message' => 'Compra inválida']);
+        $vendedor = $objeto->personaje;
+        $textoPrecio = $objeto->textoPrecio();
+        $comprador->decrement($moneda, $precio);
+        $vendedor?->increment($moneda, $precio);
+        $objeto->personaje_id = $comprador->id;
+        $objeto->precio_venta = null;
+        $objeto->moneda_venta = 'oro';
+        $objeto->save();
+
+        // Registro de la compra y aviso al vendedor (campanita de arriba)
+        \App\Models\Transaccion::create([
+            'tipo'              => 'mercado',
+            'de_personaje_id'   => $vendedor?->id,
+            'para_personaje_id' => $comprador->id,
+            'detalle'           => ['de' => \App\Models\Transaccion::lado([$objeto->nombre]),
+                'para' => \App\Models\Transaccion::lado([], $moneda === 'oro' ? $precio : 0, $moneda === 'diamante' ? $precio : 0)],
+        ]);
+        \App\Models\NotificacionJuego::avisar($vendedor?->id, '💰', "{$comprador->nombre} te compró {$objeto->nombre} en el mercado por {$textoPrecio}.");
+
+        return null;
+    });
+    if ($error) {
+        $this->dispatch('error', ['message' => $error]);
         return;
     }
-
-    if ($this->personaje->oro < $objeto->precio_venta) {
-        $this->dispatch('error', ['message' => 'No tienes suficiente oro']);
-        return;
-    }
-
-    if (! $this->personaje->tieneLugar()) {
-        $this->dispatch('error', ['message' => '🎒 ' . Personaje::MENSAJE_INVENTARIO_LLENO]);
-        return;
-    }
-
-    // Descontar oro
-    $this->personaje->oro -= $objeto->precio_venta;
-    $this->personaje->save();
-
-    // Dar oro al vendedor
-    $vendedor = $objeto->personaje;
-    if ($vendedor) {
-        $vendedor->oro += $objeto->precio_venta;
-        $vendedor->save();
-    }
-
-  
-    // Transferir el objeto
-    $precio = (int) $objeto->precio_venta;
-    $objeto->personaje_id = $this->personaje->id;
-    $objeto->precio_venta = null;
-    $objeto->save();
-
-    // Registro de la compra y aviso al vendedor (campanita de arriba)
-    \App\Models\Transaccion::create([
-        'tipo'              => 'mercado',
-        'de_personaje_id'   => $vendedor?->id,
-        'para_personaje_id' => $this->personaje->id,
-        'detalle'           => ['de' => \App\Models\Transaccion::lado([$objeto->nombre]), 'para' => \App\Models\Transaccion::lado([], $precio)],
-    ]);
-    \App\Models\NotificacionJuego::avisar($vendedor?->id, '💰',
-        "{$this->personaje->nombre} te compró {$objeto->nombre} en el mercado por " . number_format($precio, 0, ',', '.') . ' de oro.');
-
-    session()->flash('mensaje', "¡Compra Realizada!");
-    $this->mount($this->personaje);
-    $this->reloadMercado++;
-}
-
-
-    public $mostrarStats = [
-    'equipo' => false,
-    'entrenamiento' => false,
-    'accesorio' => false,
-];
-
-public function toggleStats($tipo)
-{
-    $this->mostrarStats[$tipo] = !$this->mostrarStats[$tipo];
+    $this->trasCompra();
 }
 
 public function render()
 {
+    $semana = \App\Support\ObjetosSemana::para($this->personaje);
+    $enVenta = Objeto::with('personaje:id,nombre')->whereNotNull('precio_venta')->latest('updated_at')->get();
+    [$de, $cual] = array_pad(array_values($this->viendo ?? []), 2, null);
+
     return view('livewire.mercado', [
-        'objetosEnVenta' => $this->objetosEnVenta,
-        'postsDisponibles' => $this->postsDisponibles,
-        'personaje' => $this->personaje,
-        'esAdmin' => $this->esAdmin,
-        'partesRandom' => $this->partesRandom, // 👈 agregá esta línea
+        'semana'  => $semana,
+        'enVenta' => $enVenta,
+        'viendoObjeto' => match ($de) {
+            'semana'  => collect($semana)->firstWhere('clave', $cual)['objeto'] ?? null,
+            'jugador' => $enVenta->firstWhere('id', (int) $cual),
+            default   => null,
+        },
     ]);
 }
 }

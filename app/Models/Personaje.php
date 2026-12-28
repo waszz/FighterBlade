@@ -381,16 +381,17 @@ protected $casts = [
         }
     });
 
-    // Campeones: al llegar al nivel máximo queda anotado (solo la primera vez), sea por peleas, misiones o admin
+    // Campeones: al llegar al nivel máximo queda anotado, sea por peleas, misiones o admin. El reset no los borra:
+    // si vuelve a llegar, queda la fecha nueva
     static::saved(function ($personaje) {
         if ($personaje->wasChanged('nivel') || $personaje->wasRecentlyCreated) {
             if ((int) $personaje->nivel >= 100) {
-                \Illuminate\Support\Facades\DB::table('campeones')->insertOrIgnore([
+                \Illuminate\Support\Facades\DB::table('campeones')->upsert([
                     'personaje_id' => $personaje->id,
                     'alcanzado_en' => now(),
                     'created_at' => now(),
                     'updated_at' => now(),
-                ]);
+                ], ['personaje_id'], ['alcanzado_en', 'updated_at']);
             }
         }
     });

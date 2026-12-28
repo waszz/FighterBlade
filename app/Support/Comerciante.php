@@ -14,10 +14,8 @@ class Comerciante
 {
     const CHANCE = 10;           // % de que aparezca al terminar una exploración (si el admin no cargó otra en Personajes especiales)
     const MAX_PARTES = 6;
-    // Precio de una parte: proporcional al nivel del set, PRECIO_REFERENCIA en el nivel NIVEL_REFERENCIA
-    // (zona 30 → partes de nivel 35 a 10.000), redondeado a la centena
-    const PRECIO_REFERENCIA = 10000;
-    const NIVEL_REFERENCIA = 35;
+    // Precio de una parte: esto × el nivel del set, redondeado a la centena (zona 5 → partes de nivel 10 a 1.900)
+    const PRECIO_POR_NIVEL = 190;
     const PARTES = ['equipo', 'entrenamiento', 'accesorio'];
 
     // Lo que dice al aparecer (uno al azar)
@@ -127,7 +125,7 @@ class Comerciante
 
     public static function precio(int $nivel): int
     {
-        return (int) round($nivel * self::PRECIO_REFERENCIA / self::NIVEL_REFERENCIA, -2);
+        return (int) round($nivel * self::PRECIO_POR_NIVEL, -2);
     }
 
     private static function decodificar($valor): array

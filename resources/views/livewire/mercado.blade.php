@@ -147,15 +147,12 @@
                             </span>
                             @endforeach
                         </div>
-                        @else
-                        <div class="text-purple-400 italic text-[10px] mt-2">Sin requisitos</div>
                         @endif
                     </div>
                     @endforeach
                 </div>
                 @php
-                    $nivel = $post->nivel ?? 1;
-                    $costo = $nivel === 5 ? 250 : 250 + ($nivel - 5) * 20;
+                    $costo = \App\Livewire\Mercado::costoSet((int) $post->nivel);
                 @endphp
 
 
@@ -194,224 +191,30 @@
     <h3 class="text-2xl text-center font-bold text-white mt-10 mb-4">Mercado de Pociones</h3>
     <livewire:mercado-pociones :personajeId="$personaje->id" />
 
-    <h3 class="text-2xl text-center font-bold text-white mt-10 mb-4">Objetos de la Semana</h3>
-
-    <div wire:key="partesRandom-{{ $reloadMercado }}" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 px-4">
-        @foreach($partesRandom as $index => $parte)
-
-        {{-- @dd($parte) --}}
-        @php
-        $tipo = $parte['tipo'];
-        $imagen = $parte['imagen'];
-        $nombre = $parte['nombre'];
-        $nivel = $parte['nivel'] ?? 1;
-        $ajustes = ['poder' => $nivel]; // 1 de poder por nivel
-        $costo = 50 * $nivel;
-        $estilo = $parte['estilo'] ?? null;
-        // Set de origen (tipo de daño y poderes): el guardado en la oferta o, en las viejas, buscado por nombre
-        $postParte = ! empty($parte['origen_post_id'])
-            ? \App\Models\Post::conRivales()->with('poderes')->find($parte['origen_post_id'])
-            : \App\Models\Post::with('poderes')->where($tipo . '_nombre', $nombre)->where('nivel', $nivel)->first();
-        $estilo = $postParte?->tipo ?? $estilo;
-        $requisitos = [];
-        $abreviaturas = [
-        'fuerza' => 'FUE',
-        'ataque' => 'ATQ',
-        'velocidad' => 'VEL',
-        'resistencia' => 'RES',
-        'defensa' => 'DEF',
-        'energia' => 'ENE',
-        ];
-        @endphp
-
-        @if($nombre && $imagen)
-        <div class="metal-caja p-3 rounded-lg text-center text-sm text-white">
-            @php [$bordeParte, $textoParte] = ['equipo' => ['border-indigo-500', 'text-indigo-300'], 'entrenamiento' => ['border-yellow-400', 'text-yellow-300'], 'accesorio' => ['border-pink-500', 'text-pink-300']][$tipo] ?? ['border-black', 'text-gray-300']; @endphp
-            <img src="{{ asset('storage/posts/' . $imagen) }}" alt="{{ $nombre }}" loading="lazy"
-                class="w-16 h-16 mx-auto object-cover rounded-md mb-2 bg-black/50 border-2 {{ $bordeParte }} shadow-[inset_0_0_0_1px_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_6px_rgba(0,0,0,0.6)]">
-            <p class="text-xs font-bold uppercase mb-1 {{ $textoParte }}">{{ ucfirst($tipo) }}</p>
-            <p class="font-bold text-white truncate">{{ $nombre }}</p>
-            <p class="text-xs text-white mb-1">Nivel: {{ $nivel }}</p>
-            @include('livewire.partials.iconos-tipo-poderes', ['tipoIconos' => $estilo, 'poderesIconos' => $postParte?->poderes])
-
-
-            {{-- Stats desde ajustes --}}
-            @if(!empty($ajustes))
-            <div class="flex flex-wrap justify-center gap-1 text-xs mb-1">
-                @foreach($ajustes as $stat => $valor)
-                @if($valor > 0)
-                <span class="metal-etiqueta bg-gradient-to-b from-green-600 to-green-900 text-white px-2 rounded">
-                    {{ $abreviaturas[$stat] ?? strtoupper($stat) }} +{{ $valor }}
-                </span>
-                @endif
-                @endforeach
-            </div>
-            @endif
-
-            {{-- Requisitos según tipo --}}
-            @if (!empty($requisitos))
-            <div class="mb-1 text-xs text-purple-400 italic">
-                Requisitos:
-                @foreach ($requisitos as $stat => $valor)
-                <span>
-                    {{ $valor }} {{ $abreviaturas[strtolower($stat)] ?? strtoupper(substr($stat, 0, 3)) }}
-                    @if (!$loop->last), @endif
-                </span>
-                @endforeach
-            </div>
-            @endif
-
-            {{-- Costo --}}
-  <p class="text-xs text-yellow-400 mb-2 mt-2 flex items-center gap-1 justify-center">
-  <img src="{{ asset('images/oro.png?v=3') }}" alt="Oro" class="w-4 h-4 inline-block" />
-  {{ number_format($costo, 0, ',', '.') }}
-</p>
-            {{-- Botón Comprar --}}
-            <button wire:click="comprarParteAleatoria({{ $index }})"
-                class="metal-boton bg-gradient-to-b from-green-500 to-green-800 text-white font-bold disabled:opacity-50 py-1 px-3 rounded-lg text-xs w-full">
-                Comprar
-            </button>
-        </div>
-        @endif
+    <h3 class="mt-10 text-center text-2xl font-bold text-white">Objetos de la Semana</h3>
+    <p class="mb-4 text-center text-sm text-gray-300">El botín, los equipamientos y la mascota salen de tu nivel. Tocá un objeto para verlo.</p>
+    <div wire:key="semana-{{ $reloadMercado }}" class="grid grid-cols-2 gap-3 px-4 sm:grid-cols-3 lg:grid-cols-4">
+        @foreach ($semana as $oferta)
+        <x-articulo-mercado wire:key="semana-{{ $oferta['clave'] }}" :objeto="$oferta['objeto']" :precio="$oferta['precio']" :moneda="$oferta['moneda']" :personaje="$personaje"
+            :ver="'ver(\'semana\', \'' . $oferta['clave'] . '\')'" comprar="comprarDeLaSemana" :parametros="[$oferta['clave']]" />
         @endforeach
     </div>
 
-    @if($objetosEnVenta->isEmpty())
-    <p class="mt-4 text-sm text-gray-400 text-center">No hay objetos en venta por ahora.</p>
+    <h3 class="mt-10 text-center text-2xl font-bold text-white">Vendidos por jugadores</h3>
+    <p class="mb-4 text-center text-sm text-gray-300">Para vender lo tuyo, tocalo en el inventario y elegí el precio, en oro o en esmeraldas.</p>
+    @if ($enVenta->isEmpty())
+    <p class="text-center text-sm text-gray-400">No hay objetos en venta por ahora.</p>
     @else
-    @php
-    // Filtramos para quitar la Poción de Recuperación de la lista general
-    $objetosEnVentaSinPocion = $objetosEnVenta->reject(function($obj) {
-    return strtolower($obj->nombre) === 'poción de recuperación';
-    });
-    @endphp
-
-    <h3 class="text-xl text-center font-bold text-white mt-8 mb-3">Vendidos por jugadores</h3>
-    <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 px-4">
-        @foreach($objetosEnVentaSinPocion as $objeto)
-        @php
-        $stats = is_string($objeto->stats) ? json_decode($objeto->stats, true) : ($objeto->stats ?? []);
-        $requisitos = [];
-        if ($objeto->tipo === 'equipo') {
-        $requisitos = is_string($objeto->requisitos_equipo) ? json_decode($objeto->requisitos_equipo, true) :
-        ($objeto->requisitos_equipo ?? []);
-        } elseif ($objeto->tipo === 'entrenamiento') {
-        $requisitos = is_string($objeto->requisitos_entrenamiento) ? json_decode($objeto->requisitos_entrenamiento,
-        true) : ($objeto->requisitos_entrenamiento ?? []);
-        } elseif ($objeto->tipo === 'accesorio') {
-        $requisitos = is_string($objeto->requisitos_accesorio) ? json_decode($objeto->requisitos_accesorio, true) :
-        ($objeto->requisitos_accesorio ?? []);
-        }
-
-        $abreviaturas = [
-        'fuerza' => 'FUE',
-        'ataque' => 'ATQ',
-        'velocidad' => 'VEL',
-        'resistencia' => 'RES',
-        'defensa' => 'DEF',
-        'energia' => 'ENE',
-        ];
-
-        $nombreMinuscula = strtolower($objeto->nombre);
-        $esPocion = str_contains($nombreMinuscula, 'poción');
-        $rutaImagen = $esPocion
-        ? asset('images/' . $objeto->imagen)
-        : asset('storage/posts/' . $objeto->imagen);
-        @endphp
-
-        <div class="metal-caja p-3 rounded-lg text-center text-sm text-white">
-            @php [$bordeParte, $textoParte] = ['equipo' => ['border-indigo-500', 'text-indigo-300'], 'entrenamiento' => ['border-yellow-400', 'text-yellow-300'], 'accesorio' => ['border-pink-500', 'text-pink-300']][$objeto->tipo] ?? ['border-black', \App\Support\Botin::RAREZAS[$objeto->rareza]['texto'] ?? 'text-gray-300']; @endphp
-            <x-marco-parte :tipo="$objeto->tipo" :forja="$objeto->forja" :rareza="$objeto->rareza" :nivel="$objeto->nivel" class="w-16 h-16 mx-auto mb-2 rounded-md">
-            <img src="{{ $rutaImagen }}" alt="{{ $objeto->nombre }}" loading="lazy"
-                class="w-16 h-16 rounded-md {{ $esPocion ? 'object-contain' : 'object-cover bg-black/50 border-2 ' . $bordeParte . ' shadow-[inset_0_0_0_1px_rgba(0,0,0,0.6),0_3px_0_#000,0_4px_6px_rgba(0,0,0,0.6)]' }}">
-            </x-marco-parte>
-            <p class="text-xs font-bold uppercase mb-1 {{ $textoParte }}">{{ $objeto->etiqueta() }}</p>
-            <p class="font-bold text-white truncate">{{ $objeto->nombre ?? 'Objeto Misterioso' }}</p>
-            <p class="text-xs text-white mb-1">Nivel: {{ $objeto->nivel ?? 1 }}</p>
-
-            {{-- SOLO PARA POCIONES: mostrar usos y qué afecta --}}
-            @if($esPocion)
-            @php
-            $usosTotales = $stats['usos_totales'] ?? 1;
-            $usosRestantes = $stats['usos_restantes'] ?? $usosTotales;
-            @endphp
-
-            <p class="text-xs text-pink-400 mb-1">Usos: {{ $usosRestantes }}/{{ $usosTotales }}</p>
-
-            @endif
-
-            @if (!empty($stats))
-            @php
-            // Mostrar campo "afecta" si existe y es string
-            $afectaTexto = $stats['afecta'] ?? null;
-            if (is_array($afectaTexto)) {
-            $afectaTexto = implode(', ', $afectaTexto);
-            }
-            if ($afectaTexto === 'drop_partes') {
-            $afectaTexto = '100% de drop de partes';
-            } elseif ($afectaTexto === 'poder') {
-            $afectaTexto = $objeto->descripcion;
-            }
-            @endphp
-
-            @if ($afectaTexto)
-            <p class="text-xs text-blue-300 mb-1">Afecta: {{ ucfirst($afectaTexto) }}</p>
-            @endif
-            @endif
-
-
-            {{-- Tipo de daño y poderes del set de la parte (no en pociones) --}}
-            @if (!$esPocion)
-            @include('livewire.partials.iconos-tipo-poderes', ['tipoIconos' => $objeto->post?->tipo ?? $objeto->estilo, 'poderesIconos' => []])
-            <x-forja-parte :objeto="$objeto" class="mb-1" />
-            @endif
-
-            {{-- Stats SOLO si no es poción --}}
-            @if (!empty($stats) && !$esPocion)
-            <div class="flex flex-wrap justify-center gap-1 text-xs mb-1">
-                @foreach ($stats as $stat => $valor)
-                @if($valor > 0)
-                <span class="metal-etiqueta bg-gradient-to-b from-green-600 to-green-900 text-white px-2 rounded">
-                    {{ ($abreviaturas[strtolower($stat)] ?? strtoupper(substr($stat, 0, 3))) }} +{{ $valor }}
-                </span>
-                @endif
-                @endforeach
-            </div>
-            @endif
-
-            {{-- Requisitos --}}
-            @if (!empty($requisitos))
-            <div class="mb-1 text-xs text-purple-400 italic">
-                Requisitos:
-                @foreach ($requisitos as $stat => $valor)
-                <span>
-                    {{ $valor }} {{ $abreviaturas[strtolower($stat)] ?? strtoupper(substr($stat, 0, 3)) }}
-                    @if (!$loop->last), @endif
-                </span>
-                @endforeach
-            </div>
-            @endif
-
-<p class="text-xs text-yellow-400 mb-2 mt-2 flex items-center gap-1 justify-center">
-  <img src="{{ asset('images/oro.png?v=3') }}" alt="Oro" class="w-4 h-4 inline-block" />
-  {{ number_format($objeto->precio_venta ?? 250, 0, ',', '.') }}
-</p>
-            <p class="text-xs text-gray-500 mb-2 truncate">Vendedor: {{ $objeto->personaje->nombre ?? 'Desconocido' }}
-            </p>
-
-            @if($objeto->personaje_id === $personaje->id)
-            <button disabled class="metal-boton mt-1 bg-gradient-to-b from-gray-500 to-gray-700 text-white py-1 px-2 rounded-lg text-xs cursor-not-allowed w-full opacity-70">
-                Tu objeto
-            </button>
-            @else
-            <button wire:click="comprarObjeto({{ $objeto->id }})"
-                class="metal-boton mt-1 bg-gradient-to-b from-green-500 to-green-800 text-white font-bold disabled:opacity-50 py-1 px-2 rounded-lg text-xs w-full">
-                Comprar
-            </button>
-            @endif
-        </div>
+    <div wire:key="jugadores-{{ $reloadMercado }}" class="grid grid-cols-2 gap-3 px-4 sm:grid-cols-3 lg:grid-cols-4">
+        @foreach ($enVenta as $objeto)
+        <x-articulo-mercado wire:key="jugador-{{ $objeto->id }}" :objeto="$objeto" :precio="$objeto->precio_venta" :moneda="$objeto->moneda_venta" :personaje="$personaje"
+            :vendedor="$objeto->personaje?->nombre ?? 'Desconocido'" :propio="$objeto->personaje_id === $personaje->id"
+            :ver="'ver(\'jugador\', \'' . $objeto->id . '\')'" comprar="comprarObjeto" :parametros="[$objeto->id, $objeto->precio_venta, $objeto->moneda_venta]" />
         @endforeach
     </div>
     @endif
 
+    @if ($viendoObjeto)
+    <x-tarjeta-objeto :objeto="$viendoObjeto" :personaje="$personaje" cerrar="cerrarObjeto" :compartir="false" wire:key="viendo-{{ implode('-', $viendo) }}" />
+    @endif
 </div>

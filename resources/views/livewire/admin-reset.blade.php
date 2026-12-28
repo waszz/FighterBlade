@@ -10,6 +10,8 @@
             <h2 class="mb-2 font-extrabold text-green-400">Se conserva</h2>
             <ul class="list-disc space-y-1 pl-5 text-sm text-gray-200">
                 <li><b>Las esmeraldas de cada jugador</b></li>
+                <li><b>Los cosméticos que compró</b>: auras, efectos de chat, de nombre y de ranking (también los puestos)</li>
+                <li><b>Los campeones</b> del ranking (los que llegaron al nivel 100)</li>
                 <li>Su cuenta y el nombre de su personaje</li>
                 <li>Sets, ciudades, misiones, torre, anuncios y calendario</li>
                 <li>Los bots, con su nivel y sus partes (no aparecen en los rankings)</li>
@@ -20,9 +22,9 @@
             <ul class="list-disc space-y-1 pl-5 text-sm text-gray-200">
                 <li>Nivel, experiencia y poder entrenado</li>
                 <li>Oro, también el del banco, y gemas</li>
-                <li>Inventario completo, mercado y cosméticos</li>
+                <li>Inventario completo (también las mascotas) y mercado</li>
                 <li>Avance en misiones, torre, mazmorra y pase (también el premium comprado)</li>
-                <li><b>Todos los rankings</b>: nivel, PvP, expedición, misiones, torre, clanes y campeones</li>
+                <li><b>Todos los rankings</b>: nivel, PvP, expedición, misiones, torre y clanes (menos campeones)</li>
                 <li><b>El set de cada jugador</b>: al entrar elige de nuevo un set inicial</li>
                 <li>Clanes, torneos, peleas, avisos y chat</li>
             </ul>
@@ -37,7 +39,7 @@
             @error('confirmacion') <span class="text-sm font-bold text-red-400">{{ $message }}</span> @enderror
         </label>
         <div class="mt-3">
-            <x-confirmar titulo="¿Resetear el juego?" texto="Todos los jugadores vuelven al nivel 1 y conservan solo sus esmeraldas." accion="resetear" boton="Resetear">
+            <x-confirmar titulo="¿Resetear el juego?" texto="Todos los jugadores vuelven al nivel 1 y conservan solo sus esmeraldas y sus cosméticos." accion="resetear" boton="Resetear">
                 <button type="button" wire:loading.attr="disabled" class="boton-metal boton-rojo !px-8">Resetear el juego</button>
             </x-confirmar>
         </div>

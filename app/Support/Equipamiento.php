@@ -46,6 +46,48 @@ class Equipamiento
             'arma' => 'Sable del Faraón', 'casco' => 'Máscara del Faraón', 'armadura' => 'Coraza del Faraón',
             'guantes' => 'Guantes del Faraón', 'botas' => 'Botas del Faraón', 'reliquia' => 'Ankh del Faraón',
         ]],
+        // Imitan los trajes de los personajes del juego. desde: la primera temporada del pase que lo puede tocar, así sumar uno
+        // no cambia el de la temporada en curso
+        'karateka' => ['nombre' => 'Karateka', 'texto' => 'text-orange-300', 'tela' => '#d8cdb4', 'desde' => '2027-01', 'objetos' => [
+            'arma' => 'Esfera de Energía', 'casco' => 'Cinta del Karateka', 'armadura' => 'Kimono del Karateka',
+            'guantes' => 'Guantillas del Karateka', 'botas' => 'Vendas del Karateka', 'reliquia' => 'Rosario del Maestro',
+        ]],
+        'arana' => ['nombre' => 'Araña', 'texto' => 'text-red-300', 'tela' => '#a81c24', 'desde' => '2027-01', 'objetos' => [
+            'arma' => 'Lanzatelarañas', 'casco' => 'Máscara de la Araña', 'armadura' => 'Traje de la Araña',
+            'guantes' => 'Guantes de la Araña', 'botas' => 'Botas de la Araña', 'reliquia' => 'Dije de la Araña',
+        ]],
+        'murcielago' => ['nombre' => 'Murciélago', 'texto' => 'text-blue-300', 'tela' => '#3c4454', 'desde' => '2027-01', 'objetos' => [
+            'arma' => 'Bumerán del Murciélago', 'casco' => 'Máscara del Murciélago', 'armadura' => 'Traje del Murciélago',
+            'guantes' => 'Guantes del Murciélago', 'botas' => 'Botas del Murciélago', 'reliquia' => 'Cinturón del Murciélago',
+        ]],
+        'garras' => ['nombre' => 'Fiera', 'texto' => 'text-yellow-200', 'tela' => '#2c56a8', 'desde' => '2027-01', 'objetos' => [
+            'arma' => 'Garras de la Fiera', 'casco' => 'Capucha de la Fiera', 'armadura' => 'Chaleco de la Fiera',
+            'guantes' => 'Guantes de la Fiera', 'botas' => 'Botas de la Fiera', 'reliquia' => 'Collar de la Fiera',
+        ]],
+        'dorado' => ['nombre' => 'Monje Dorado', 'texto' => 'text-amber-300', 'tela' => '#8a2420', 'desde' => '2027-01', 'objetos' => [
+            'arma' => 'Bastón del Monje', 'casco' => 'Diadema del Monje', 'armadura' => 'Túnica del Monje',
+            'guantes' => 'Brazales del Monje', 'botas' => 'Botas del Monje', 'reliquia' => 'Perla del Dragón',
+        ]],
+        'ninja' => ['nombre' => 'Ninja de Brasas', 'texto' => 'text-orange-400', 'tela' => '#26262a', 'desde' => '2027-01', 'objetos' => [
+            'arma' => 'Estrella de Brasas', 'casco' => 'Capucha de Brasas', 'armadura' => 'Traje de Brasas',
+            'guantes' => 'Guantes de Brasas', 'botas' => 'Botas de Brasas', 'reliquia' => 'Frasco de Brasas',
+        ]],
+        'hierro' => ['nombre' => 'Hierro', 'texto' => 'text-red-400', 'tela' => '#a01c20', 'desde' => '2027-01', 'objetos' => [
+            'arma' => 'Cañón de Hierro', 'casco' => 'Yelmo de Hierro', 'armadura' => 'Coraza de Hierro',
+            'guantes' => 'Guanteletes de Hierro', 'botas' => 'Botas de Hierro', 'reliquia' => 'Reactor de Hierro',
+        ]],
+        'patriota' => ['nombre' => 'Guardián', 'texto' => 'text-blue-400', 'tela' => '#2c4c94', 'desde' => '2027-01', 'objetos' => [
+            'arma' => 'Escudo del Guardián', 'casco' => 'Yelmo del Guardián', 'armadura' => 'Coraza del Guardián',
+            'guantes' => 'Guanteletes del Guardián', 'botas' => 'Botas del Guardián', 'reliquia' => 'Medalla del Guardián',
+        ]],
+        'luna' => ['nombre' => 'Señor de la Luna', 'texto' => 'text-indigo-300', 'tela' => '#d8d4d8', 'desde' => '2027-01', 'objetos' => [
+            'arma' => 'Katana Lunar', 'casco' => 'Kabuto Lunar', 'armadura' => 'Armadura Lunar',
+            'guantes' => 'Garras Lunares', 'botas' => 'Botas Lunares', 'reliquia' => 'Amuleto Lunar',
+        ]],
+        'sol' => ['nombre' => 'Héroe del Cielo', 'texto' => 'text-sky-400', 'tela' => '#2c4c94', 'desde' => '2027-01', 'objetos' => [
+            'arma' => 'Orbe Solar', 'casco' => 'Yelmo del Cielo', 'armadura' => 'Coraza del Cielo',
+            'guantes' => 'Guanteletes del Cielo', 'botas' => 'Botas del Cielo', 'reliquia' => 'Cristal del Cielo',
+        ]],
     ];
 
     // De lo que cae de botín, % que es de un equipamiento
@@ -53,6 +95,9 @@ class Equipamiento
 
     // De esas piezas, % que es del equipamiento que el jugador tiene más avanzado sin completar (si no, ninguno se completaría)
     const CHANCE_SEGUIR = 60;
+
+    // Las piezas que le faltan salen tantas veces más que las que ya tiene
+    const PESO_FALTA = 2;
 
     // Piezas puestas del mismo => % más de lo que suman esas piezas
     const BONUS = [6 => 20, 4 => 10, 2 => 5];
@@ -87,6 +132,12 @@ class Equipamiento
         'set-45namor_gif' => ['ancho' => 103, 'alto' => 126, 'dibujo' => [-8, -14, 119, 142]],
     ];
 
+    // Las ranuras a los costados del personaje, en el inventario y en la ficha de un jugador (.equipo-grilla en app.css)
+    const RANURAS = [
+        'equipo-izquierda' => ['equipo' => 'Equipo', 'entrenamiento' => 'Entreno', 'accesorio' => 'Accesorio', 'joya' => 'Joya', 'reliquia' => 'Reliquia'],
+        'equipo-derecha' => ['arma' => 'Arma', 'casco' => 'Casco', 'armadura' => 'Armadura', 'guantes' => 'Guantes', 'botas' => 'Botas'],
+    ];
+
     public static function porcentaje(int $piezas): int
     {
         foreach (self::BONUS as $desde => $porcentaje) {
@@ -97,17 +148,23 @@ class Equipamiento
         return 0;
     }
 
-    // Una pieza de equipamiento: CHANCE_SEGUIR% del que tiene más avanzado, si no de cualquiera. Primero salen las que
-    // todavía no tiene, así se puede completar
+    // Una pieza de equipamiento: CHANCE_SEGUIR% del que tiene más avanzado, si no de cualquiera. Puede ser una que ya
+    // tiene (en cualquier rareza), pero las que le faltan de ese nivel salen PESO_FALTA veces más: una más vieja que la zona cuenta como que falta
     public static function objeto(Personaje $personaje, int $nivel, string $rareza): array
     {
+        $nivel = Botin::nivelDeZona($nivel);
         $tiene = \App\Models\Objeto::where('personaje_id', $personaje->id)->whereIn('equipamiento', array_keys(self::TODOS))
-            ->distinct()->get(['equipamiento', 'tipo'])->groupBy('equipamiento')->map(fn ($piezas) => $piezas->pluck('tipo')->all());
-        $seguir = $tiene->filter(fn ($tipos) => count($tipos) < 6)->sortByDesc(fn ($tipos) => count($tipos))->keys()->first();
+            ->groupBy('equipamiento', 'tipo')->selectRaw('equipamiento, tipo, MAX(nivel) as nivel')->get()->groupBy('equipamiento');
+        $alDia = $tiene->map(fn ($piezas) => $piezas->where('nivel', '>=', $nivel)->pluck('tipo')->all());
+        // El más avanzado: el de más piezas de cualquier nivel y, si empatan, el de más piezas al día
+        $seguir = $tiene->filter(fn ($piezas, $clave) => count($alDia[$clave]) < 6)
+            ->sortByDesc(fn ($piezas, $clave) => $piezas->count() * 10 + count($alDia[$clave]))->keys()->first();
         $clave = $seguir && random_int(1, 100) <= self::CHANCE_SEGUIR ? $seguir : array_rand(self::TODOS);
         $objetos = self::TODOS[$clave]['objetos'];
-        $faltan = array_diff(array_keys($objetos), $tiene[$clave] ?? []);
-        $posibles = array_values($faltan ?: array_keys($objetos));
+        $posibles = [];
+        foreach (array_keys($objetos) as $tipo) {
+            array_push($posibles, ...array_fill(0, in_array($tipo, $alDia[$clave] ?? [], true) ? 1 : self::PESO_FALTA, $tipo));
+        }
 
         return self::pieza($clave, $posibles[array_rand($posibles)], $nivel, $rareza);
     }

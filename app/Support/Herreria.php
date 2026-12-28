@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 //    desde el +11, romperse: se pierde esa parte. En +25, +50, +75 y +100 la parte cambia de reflejos
 //  - Fusión: trabaja sobre un set completo (las 3 partes del mismo personaje) y le pone un poder al azar (los sets no traen). Desde el nivel 50 puede salir con 2. Si falla solo se pierde
 //    lo invertido; si sale, reemplaza los poderes que tenía
+//  - Pasar el +: dos objetos del mismo lugar (casco con casco) cambian su + entre ellos. Cuesta oro y no puede fallar
 //  - Destruir: cambia objetos del inventario por oro y, a veces, gemas (cuánto da cada uno: App\Support\Desguace)
 // La forja gasta además gemas del tipo de la parte (ver App\Support\Gemas): las mismas con cualquier inversión.
 // En las dos, cuanto más se invierte, más probabilidad. Los porcentajes van en centésimas (10000 = 100%)
@@ -24,16 +25,20 @@ class Herreria
 
     const FORJA_MAX = 100;
     const FORJA_SEGURA = 10;         // hasta acá no se rompe
-    const FORJA_ORO = 35;            // × el + al que se quiere llegar
+    const FORJA_ORO = 25;            // × el + al que se quiere llegar
     const FORJA_BAJA_POR_NIVEL = 70; // cada + baja la probabilidad 0,7
     const FORJA_EXITO_MIN = 3000;
     const FORJA_EXITO_MAX = 9500;
     const FORJA_ROTURA_POR_NIVEL = 5; // cada + pasado el seguro suma 0,05% de rotura (+100 → 4,5%)
+    // oro: por cuánto multiplica. exito: lo que suma. Cerca del tope suma menos y se cobra en proporción (ver forja())
     const FORJA_INVERSION = [
         'normal' => ['nombre' => 'Normal', 'oro' => 1, 'esmeraldas' => 0, 'exito' => 0],
         'alta'   => ['nombre' => 'Alta', 'oro' => 2, 'esmeraldas' => 4, 'exito' => 1000],
         'maxima' => ['nombre' => 'Máxima', 'oro' => 4, 'esmeraldas' => 8, 'exito' => 2000],
     ];
+
+    const FORJA_MEJORA_MIN = 100; // centésimas
+    const PASAR_ORO = 50; // × el + que se pasa
 
     const BRILLOS = [100, 75, 50, 25]; // desde qué + cambian los reflejos (.brillo-X en app.css)
 
@@ -65,14 +70,33 @@ class Herreria
     {
         $datos    = self::FORJA_INVERSION[$inversion];
         $objetivo = $actual + 1;
+        $base     = max(self::FORJA_EXITO_MIN, 10000 - self::FORJA_BAJA_POR_NIVEL * $objetivo);
+        $exito    = min(self::FORJA_EXITO_MAX, $base + $datos['exito']);
+        $suma     = $datos['exito'] ? ($exito - min(self::FORJA_EXITO_MAX, $base)) / $datos['exito'] : 0; // qué parte de lo que promete da de verdad
 
         return [
-            'oro'        => self::FORJA_ORO * $objetivo * $datos['oro'],
-            'esmeraldas' => $datos['esmeraldas'],
+            'oro'        => (int) ceil(round(self::FORJA_ORO * $objetivo * (1 + ($datos['oro'] - 1) * $suma), 6)),
+            'esmeraldas' => (int) ceil(round($datos['esmeraldas'] * $suma, 6)),
             'gemas'      => Gemas::costo($objetivo),
-            'exito'      => min(self::FORJA_EXITO_MAX, max(self::FORJA_EXITO_MIN, 10000 - self::FORJA_BAJA_POR_NIVEL * $objetivo) + $datos['exito']),
+            'exito'      => $exito,
             'rotura'     => max(0, $objetivo - self::FORJA_SEGURA) * self::FORJA_ROTURA_POR_NIVEL,
         ];
+    }
+
+    // Lo que se puede invertir para subir $niveles: ['normal' => cuenta, ...]. Las más caras aparecen solo si dan FORJA_MEJORA_MIN más
+    public static function inversiones(int $actual, int $niveles): array
+    {
+        $cuentas = [];
+        $mejor = 0;
+        foreach (self::FORJA_INVERSION as $clave => $datos) {
+            $cuenta = $niveles > 1 ? self::estimar($actual, $niveles, $clave) : self::forja($actual, $clave);
+            if (! $cuentas || $cuenta['exito'] >= $mejor + self::FORJA_MEJORA_MIN) {
+                $mejor = $cuenta['exito'];
+                $cuentas[$clave] = ['nombre' => $datos['nombre']] + $cuenta;
+            }
+        }
+
+        return $cuentas;
     }
 
     // Subir varios + de una: se intenta cada + las veces que haga falta, con los mismos costos y porcentajes que de a uno.
@@ -124,6 +148,48 @@ class Herreria
             ->get()
             ->sortByDesc(fn ($o) => [in_array($o->id, $equipadas), (int) $o->forja, (int) $o->nivel, -$o->id])
             ->values();
+    }
+
+    public static function costoPasar(int $forja): int
+    {
+        return self::PASAR_ORO * $forja;
+    }
+
+    // Los que pueden dar su +: los que tienen otro del mismo lugar con menos
+    public static function puedenPasar(Collection $partes): Collection
+    {
+        $minimos = $partes->groupBy('tipo')->map(fn ($delTipo) => (int) $delTipo->min('forja'));
+
+        return $partes->filter(fn ($o) => (int) $o->forja > $minimos[$o->tipo])->values();
+    }
+
+    // A cuáles se lo puede pasar, con los de más poder sin contar el + primero
+    public static function reciben(Collection $partes, Objeto $de): Collection
+    {
+        return $partes->filter(fn ($o) => $o->tipo === $de->tipo && (int) $o->forja < (int) $de->forja)
+            ->sortByDesc(fn ($o) => PoderBatalla::total($o->stats) - (int) $o->forja)->values();
+    }
+
+    // Cambia el + entre los dos: el que lo da se queda con el del otro. $esperado: el + que se veía en la pantalla (si cambió, no se cobra)
+    public static function pasar(int $personajeId, int $deId, int $aId, int $esperado): array
+    {
+        return self::trabajar($personajeId, function ($personaje) use ($deId, $aId, $esperado) {
+            $partes = self::partes($personaje, true);
+            $de = $partes->firstWhere('id', $deId);
+            $a  = $de ? self::reciben($partes, $de)->firstWhere('id', $aId) : null;
+            if (! $a || (int) $de->forja !== $esperado) {
+                return self::error('Tus objetos cambiaron: volvé a elegirlos.');
+            }
+            if ($falta = self::cobrar($personaje, ['oro' => self::costoPasar($esperado), 'esmeraldas' => 0])) {
+                return self::error($falta);
+            }
+            $de->forja = (int) $a->forja;
+            $a->forja  = $esperado;
+            $de->save();
+            $a->save();
+
+            return ['resultado' => 'exito', 'mensaje' => "¡Listo! {$a->nombre} ahora es +{$a->forja} y {$de->nombre} quedó en +{$de->forja}."];
+        });
     }
 
     // Lo que se puede destruir: lo mismo, sin lo que lleva puesto

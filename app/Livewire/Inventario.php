@@ -21,7 +21,7 @@ class Inventario extends Component
     public $objetoEquipado     = null;
     public $objetos            = [];
     public $precioVenta        = null;
-    public $nuevoPrecioVenta;
+    public $monedaVenta        = 'oro'; // Objeto::MONEDAS
     public $clan;
     public $inventarioClan;
     public $nuevaFrase;
@@ -43,10 +43,6 @@ class Inventario extends Component
     public $tipoDesequipar                = null; // 'equipo', 'entrenamiento' o 'accesorio'
     public $objetoADesequipar             = null;
     public $reloadInventario              = 0;
-    public $modalVenderPocionAbierto      = false;
-    public $pocionParaVender              = null;
-    public $precioVentaPocion             = null;
-    public $mensajeErrorVentaPocion       = null;
     public $pocionesAgrupadas             = [];
     protected $listeners                  = ['actualizarInventario' => 'actualizarObjetoEquipado'];
 
@@ -109,6 +105,7 @@ class Inventario extends Component
         $this->pocionSeleccionada        = $this->procesarObjeto($objeto);
         $this->mensajeErrorEquiparPocion = null;
         $this->modalEquiparPocionAbierto = true;
+        $this->cargarPrecio($objeto);
     }
 
     public function obtenerStat($objeto, $clave, $default = 'N/A')
@@ -411,66 +408,10 @@ class Inventario extends Component
         $this->modalEquiparPocionAbierto = false;
     }
 
-    public function abrirModalVenderPocion($objetoId)
-    {
-        $this->pocionParaVender          = $this->miObjeto($objetoId);
-        $this->precioVentaPocion         = $this->pocionParaVender->precio_venta ?? null;
-        $this->mensajeErrorVentaPocion   = null;
-        $this->modalEquiparPocionAbierto = false; // cerrar modal equipar
-        $this->modalVenderPocionAbierto  = true;
-    }
-
-    public function actualizarPrecioVentaPocion($idPocion)
-    {
-        $pocion = $this->miObjeto($idPocion);
-
-        if (! $pocion) {
-            $this->addError('general', 'Poción no encontrada');
-            return;
-        }
-
-        if ($this->nuevoPrecioVenta < 1) {
-            $this->addError('nuevoPrecioVenta', 'El precio debe ser al menos 1');
-            return;
-        }
-
-        $pocion->precio_venta = $this->nuevoPrecioVenta;
-        $pocion->save();
-        $this->cerrarModalEquiparPocion();
-        $this->cargarPociones();
-
-        // Opcional: emitir mensaje o evento para confirmar actualización
-        session()->flash('mensaje', 'Precio de venta actualizado correctamente');
-    }
-
-    public function venderPocion()
-    {
-        if (! $this->precioVentaPocion || $this->precioVentaPocion < 1) {
-            $this->mensajeErrorVentaPocion = "El precio debe ser al menos 1.";
-            return;
-        }
-
-        if (! $this->pocionSeleccionada) {
-            $this->mensajeErrorVentaPocion = "No se encontró la poción seleccionada.";
-            return;
-        }
-
-        $objeto               = $this->pocionSeleccionada;
-        $objeto->precio_venta = $this->precioVentaPocion;
-        $objeto->save();
-        session()->flash('mensaje', "Poción en venta");
-        $this->cerrarModalEquiparPocion(); // ✅ cerrar correctamente
-        $this->cargarPociones();           // recargar lista
-        $this->reloadInventario++;
-
-    }
-
     public function cerrarModalEquiparPocion()
     {
         $this->modalEquiparPocionAbierto = false;
         $this->pocionSeleccionada        = null;
-        $this->precioVentaPocion         = null;
-        $this->mensajeErrorVentaPocion   = null;
     }
     // Quita la poción de oro o de esmeraldas de su lugar (vuelve al inventario)
     public function desequiparPocionRecurso()
@@ -503,17 +444,6 @@ class Inventario extends Component
         $this->modalEquiparPocionAbierto = false;
     }
 
-    public function cancelarVentaPocion($id)
-    {
-        $pocion = $this->pociones->firstWhere('id', $id);
-        if ($pocion) {
-            $pocion->precio_venta = null;
-            $pocion->save();
-            $this->cerrarModalEquiparPocion();
-            // Refrescar la colección o recargar la lista
-            $this->cargarPociones();
-        }
-    }
     public function cargarPociones()
     {
         $objetosRaw = Objeto::where('personaje_id', $this->personaje->id)
@@ -890,11 +820,7 @@ class Inventario extends Component
             return;
         }
 
-        if ($objeto->precio_venta) {
-            $this->nuevoPrecioVenta = $objeto->precio_venta;
-        } else {
-            $this->nuevoPrecioVenta = null;
-        }
+        $this->cargarPrecio($objeto);
 
         // Abrir modal según tipo de objeto
         if ($objeto->tipo === 'pocion') {
@@ -906,34 +832,6 @@ class Inventario extends Component
             $this->modalEquiparPocionAbierto = false;
             $this->pocionSeleccionada        = null;
         }
-    }
-
-    public function actualizarPrecioVenta($objetoId)
-    {
-        $objeto = $this->miObjeto($objetoId);
-        if (! $objeto) {
-            $this->mensajeErrorEquipar = "Objeto no encontrado.";
-            return;
-        }
-        if ($objeto->tipo === 'cofre') {
-            $this->mensajeErrorEquipar = "Los cofres no se pueden vender.";
-            return;
-        }
-
-        // Validar nuevo precio, por ejemplo:
-        if ($this->nuevoPrecioVenta < 1) {
-            $this->mensajeErrorEquipar = "El precio debe ser mayor o igual a 1.";
-            return;
-        }
-
-        $objeto->precio_venta = $this->nuevoPrecioVenta;
-        $objeto->save();
-
-        // Cerrar modal
-        $this->objetoSeleccionado  = null;
-        $this->nuevoPrecioVenta    = null;
-        $this->mensajeErrorEquipar = null;
-
     }
 
     public function cerrarModal()
@@ -1373,47 +1271,45 @@ class Inventario extends Component
         $this->dispatch('refreshComponent');
     }
 
+    // Pone en venta un objeto o una poción, en oro o en esmeraldas, o le cambia el precio si ya lo estaba
     public function venderObjeto($objetoId)
     {
-        // Debug para verificar que llegan los datos
-        // dd([
-        //     'ID objeto' => $objetoId,
-        //     'Precio venta' => $this->precioVenta,
-        // ]);
-
-        // 1. Validar que el precio sea válido
-        if (! is_numeric($this->precioVenta) || $this->precioVenta <= 0) {
-            session()->flash('error', 'Precio inválido. Por favor, ingresá un precio mayor a 0.');
-            return;
-        }
-
-        // 2. Buscar el objeto por ID
         $objeto = $this->miObjeto($objetoId);
-
-        if (! $objeto) {
-            session()->flash('error', 'Objeto no encontrado.');
+        $precio = filter_var($this->precioVenta, FILTER_VALIDATE_INT);
+        $error = match (true) {
+            ! $objeto => 'Objeto no encontrado.',
+            $objeto->tipo === 'cofre' => 'Los cofres no se pueden vender.',
+            in_array($objeto->id, $this->personaje->fresh()->idsEquipados()) => 'Lo tenés puesto: desequipalo antes de venderlo.',
+            ! $precio || $precio < 1 || $precio > Objeto::PRECIO_MAXIMO => 'Poné un precio entero, de 1 a ' . number_format(Objeto::PRECIO_MAXIMO, 0, ',', '.') . '.',
+            ! isset(Objeto::MONEDAS[$this->monedaVenta]) => 'Elegí si lo vendés por oro o por esmeraldas.',
+            default => null,
+        };
+        if ($error) {
+            $this->mensajeErrorEquipar = $this->mensajeErrorEquiparPocion = $error;
             return;
         }
 
-        if ($objeto->tipo === 'cofre') {
-            session()->flash('error', 'Los cofres no se pueden vender.');
-            return;
-        }
+        $objeto->update(['precio_venta' => $precio, 'moneda_venta' => $this->monedaVenta]);
+        $this->dispatch('success', ['message' => "{$objeto->nombre} está en venta por {$objeto->textoPrecio()}."]);
+        $this->trasVenta();
+    }
 
-        // 3. Guardar el precio de venta
-        $objeto->precio_venta = $this->precioVenta;
-        $objeto->save();
+    // Al abrir un objeto: si está en venta, el formulario arranca con su precio
+    private function cargarPrecio(Objeto $objeto): void
+    {
+        $this->precioVenta = $objeto->precio_venta ?: null;
+        $this->monedaVenta = $objeto->precio_venta ? $objeto->moneda_venta : 'oro';
+    }
 
-        // 4. Limpiar la variable de precio venta para la próxima vez
+    private function trasVenta(): void
+    {
         $this->precioVenta = null;
-
-        // 5. Cerrar modal o limpiar selección
+        $this->monedaVenta = 'oro';
         $this->cerrarModal();
-
-        // 6. Refrescar lista de objetos para que se actualice el estado
+        $this->cerrarModalEquiparPocion();
         $this->actualizarObjetos();
+        $this->cargarPociones();
         $this->reloadInventario++;
-
     }
 
     public function quitarVentaObjeto($objetoId)
@@ -1427,14 +1323,8 @@ class Inventario extends Component
         $objeto->precio_venta = null;
         $objeto->save();
 
-        if ($this->objetoSeleccionado && $this->objetoSeleccionado->id == $objetoId) {
-            $this->objetoSeleccionado = $this->procesarObjeto($objeto);
-        }
-
         $this->dispatch('success', ['message' => 'Objeto retirado de la venta']);
-        $this->cerrarModal();
-        $this->actualizarObjetos();
-        $this->reloadInventario++;
+        $this->trasVenta();
     }
 
     public function render()

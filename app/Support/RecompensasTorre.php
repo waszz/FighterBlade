@@ -125,7 +125,7 @@ class RecompensasTorre
             'nivel'       => $nivel,
             'requisitos'  => [],
             'origen_post_id' => null,
-            'descripcion' => 'Abrilo desde el inventario pagando ' . number_format(self::costoAbrirCofre($nivel), 0, ',', '.') . ' de oro: '
+            'descripcion' => 'Abrilo desde el inventario pagando oro: '
                 . ($chanceSet ? "{$chanceSet}% de traer un set completo; si no, un arma, casco, armadura o reliquia, o 3 pociones." : 'un set completo, un arma, casco, armadura o reliquia, o 3 pociones.'),
         ];
     }
@@ -144,12 +144,13 @@ class RecompensasTorre
         return null;
     }
 
-    // Oro que cuesta abrir un cofre: 100 por nivel (el de nivel 10 cuesta 1000, el de 100 cuesta 10000)
-    const ORO_ABRIR_COFRE_POR_NIVEL = 100;
+    // Oro que cuesta abrir un cofre: esto por nivel (el de nivel 10 cuesta 600, el de 100 cuesta 6000)
+    const ORO_ABRIR_COFRE_POR_NIVEL = 60;
+    const ORO_ABRIR_COFRE_MIN = 500;
 
     public static function costoAbrirCofre(int $nivel): int
     {
-        return max(1000, $nivel * self::ORO_ABRIR_COFRE_POR_NIVEL);
+        return max(self::ORO_ABRIR_COFRE_MIN, $nivel * self::ORO_ABRIR_COFRE_POR_NIVEL);
     }
 
     // Cofre de bienvenida: se regala con el primer personaje de cada cuenta, se abre gratis y trae un set de nivel 5

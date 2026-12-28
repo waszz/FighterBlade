@@ -596,10 +596,10 @@
   </div>
 </div>
 
-{{-- Personajes y Poderes: centrados en la pantalla, en una tarjeta transparente --}}
+{{-- Personajes, Poderes y Equipos: centrados en la pantalla, en una tarjeta transparente --}}
 <div class="mt-4 flex justify-center px-2">
   <div class="inline-flex justify-center gap-2 p-1.5 rounded-xl border border-white/10 bg-black/20 backdrop-blur-[2px] shadow-[0_4px_12px_rgba(0,0,0,0.5)]">
-    @foreach (['sets' => 'Personajes', 'poderes' => 'Poderes'] as $seccionBoton => $nombreBoton)
+    @foreach (['sets' => 'Personajes', 'poderes' => 'Poderes', 'equipos' => 'Equipos'] as $seccionBoton => $nombreBoton)
       <button type="button" x-on:click="Livewire.dispatch('cambiarSeccion', { nuevaSeccion: '{{ $seccionBoton }}' })"
         class="metal-boton px-2.5 py-1 text-xs rounded-md font-semibold uppercase text-white bg-gradient-to-b from-neutral-700 to-black">
         {{ $nombreBoton }}

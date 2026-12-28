@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 // Cada pelea cuesta ENERGIA_POR_PELEA rayitos (de ENERGIA_DIARIA por día: dos mazmorras completas). Si perdés, seguís
 // en el mismo rival y lo podés volver a intentar (gastando otra vez). Una vez por día se compran +100 rayitos con esmeraldas.
 //  - Enemigos: oro y a veces una poción (cualquiera)
-//  - Jefe: oro, esmeraldas (250 en normal, 500 en difícil, 1000 en pesadilla) y un cofre o un anillo, y la mazmorra termina
+//  - Jefe: oro, esmeraldas (según la dificultad) y un cofre o un anillo, y la mazmorra termina
 // Las dificultades más altas tienen rivales más fuertes y multiplican el premio.
 class Mazmorra extends Model
 {
@@ -139,11 +139,17 @@ class Mazmorra extends Model
         'pesadilla' => ['normal' => 20, 'rara' => 45, 'legendaria' => 35],
     ];
 
+    // El nivel del cofre o del anillo que da un jefe de ese nivel
+    public static function nivelPremio(int $nivel): int
+    {
+        return max(10, min(100, $nivel));
+    }
+
     // Premio extra del jefe: un cofre de la Mazmorra (su chance de set sube con la dificultad, ver RecompensasTorre)
     // o un anillo con rareza (mitad y mitad). Mismo formato que los drops de pelea
     public function premioJefe(int $nivel): array
     {
-        $nivel = max(10, min(100, $nivel));
+        $nivel = self::nivelPremio($nivel);
         if (random_int(0, 1) === 0) {
             return \App\Support\RecompensasTorre::cofre($nivel, $this->datosDificultad()['nombre']);
         }
@@ -163,33 +169,46 @@ class Mazmorra extends Model
         return $this->esJefe() ? $this->datosDificultad()['esmeraldas'] : 0;
     }
 
-    // Arma una mazmorra nueva para el personaje: 4 enemigos de su nivel (hasta +4) y un jefe de +5 a +9, cada uno en un escenario
-    public function empezar(Personaje $personaje, string $dificultad): void
+    // Los rivales que le tocan en esa dificultad: 4 enemigos de su nivel (hasta +4) y un jefe de +5 a +9, cada uno en un escenario.
+    // Son siempre los mismos hasta que vence a un jefe, sube de nivel o cambia el día: así se ve al jefe antes de entrar y
+    // abandonar no los cambia
+    public function rivalesPara(Personaje $personaje, string $dificultad): array
     {
-        $nivel = (int) $personaje->nivel;
-        $enemigos = self::setsEntre($nivel, min(100, $nivel + 4), self::ENEMIGOS);
-        $jefe = self::setsEntre(min(100, $nivel + 5), min(100, $nivel + 9), 1, true);
+        $nivel = max(self::NIVEL_MINIMO, (int) $personaje->nivel);
+        $semilla = implode('-', [$personaje->id, $dificultad, $nivel, self::hoy(), (int) $this->jefes_derrotados]);
+        $posts = self::setsEntre($nivel, min(100, $nivel + 4), self::ENEMIGOS, $semilla)
+            ->concat(self::setsEntre(min(100, $nivel + 5), min(100, $nivel + 9), 1, $semilla, true));
 
-        $escenarios = collect(Mision::pluck('escenario'))->merge(TorrePiso::pluck('escenario'))->filter()->unique()->shuffle()->values();
-        $rivales = [];
-        foreach ($enemigos->concat($jefe)->values() as $i => $post) {
-            $rivales[] = ['post_id' => $post->id, 'escenario' => $escenarios[$i % max(1, $escenarios->count())] ?? null];
-        }
+        $escenarios = collect(Mision::pluck('escenario'))->merge(TorrePiso::pluck('escenario'))->filter()->unique()
+            ->sortBy(fn ($escenario) => md5("{$semilla}-{$escenario}"))->values();
 
-        $this->fill(['dificultad' => $dificultad, 'rivales' => $rivales, 'paso' => 0, 'en_pelea' => false])->save();
+        return $posts->values()->map(fn ($post, $i) => ['post_id' => $post->id, 'escenario' => $escenarios[$i % max(1, $escenarios->count())] ?? null])->all();
     }
 
-    // Sets normales (los de exploración; el scope de Post deja afuera rivales de misión, especiales y variantes) entre esos niveles (si no alcanzan, se completan con los más cercanos)
-    private static function setsEntre(int $desde, int $hasta, int $cantidad, bool $elMasFuerte = false)
+    // Esta mazmorra como si estuviera frente al jefe de esa dificultad (sin guardar), para mostrarlo antes de entrar
+    public function conJefeDe(Personaje $personaje, string $dificultad): self
     {
-        $sets = Post::query()->whereBetween('nivel', [$desde, $hasta])->inRandomOrder()->get();
+        return (clone $this)->fill(['dificultad' => $dificultad, 'rivales' => $this->rivalesPara($personaje, $dificultad), 'paso' => self::ENEMIGOS]);
+    }
+
+    public function empezar(Personaje $personaje, string $dificultad): void
+    {
+        $this->fill(['dificultad' => $dificultad, 'rivales' => $this->rivalesPara($personaje, $dificultad), 'paso' => 0, 'en_pelea' => false])->save();
+    }
+
+    // Sets normales (los de exploración; el scope de Post deja afuera rivales de misión, especiales y variantes) entre esos niveles
+    // (si no alcanzan, se completan con los más cercanos). La semilla decide cuáles
+    private static function setsEntre(int $desde, int $hasta, int $cantidad, string $semilla, bool $elMasFuerte = false)
+    {
+        $orden = fn ($post) => md5("{$semilla}-{$post->id}");
+        $sets = Post::query()->whereBetween('nivel', [$desde, $hasta])->get(['id', 'nivel'])->sortBy($orden)->values();
         if ($elMasFuerte) {
             $sets = $sets->sortByDesc('nivel')->values();
         }
         if ($sets->count() < $cantidad) {
             $medio = intdiv($desde + $hasta, 2);
             $cercanos = Post::query()->whereNotIn('id', $sets->pluck('id'))
-                ->orderByRaw('ABS(nivel - ?)', [$medio])->limit($cantidad - $sets->count())->get();
+                ->orderByRaw('ABS(nivel - ?), id', [$medio])->limit($cantidad - $sets->count())->get(['id', 'nivel']);
             $sets = $sets->concat($cercanos);
         }
         return $sets->take($cantidad)->values();

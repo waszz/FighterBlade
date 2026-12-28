@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-// Reset del juego (Administración → Reset): todos los jugadores vuelven al nivel 1, eligen de nuevo su set inicial y solo conservan sus esmeraldas.
+// Reset del juego (Administración → Reset): todos los jugadores vuelven al nivel 1, eligen de nuevo su set inicial y solo conservan
+// sus esmeraldas y los cosméticos que compraron. Los campeones siguen en su ranking.
 // Las cuentas, los sets, las ciudades, las misiones y los anuncios no se tocan; los bots conservan su nivel y sus partes.
 // Antes de borrar guarda un respaldo en storage/app/respaldos, que se puede restaurar desde la misma pantalla
 class ReinicioJuego
@@ -20,13 +21,17 @@ class ReinicioJuego
 
     // Se vacían enteras. Los objetos y los personajes van aparte (ver reiniciar)
     const TABLAS = [
-        'peleas', 'torneo_peleas', 'torneo_participantes', 'torneos', 'campeones', 'casino_tiradas', 'cazas', 'desafios', 'estados_temporales',
+        'peleas', 'torneo_peleas', 'torneo_participantes', 'torneos', 'casino_tiradas', 'cazas', 'desafios', 'estados_temporales',
         'exploracion_rapida', 'guerra_viajeros', 'guerras_clanes', 'inventario', 'objeto_personaje', 'clan_inventario', 'jefe_intentos', 'mazmorras',
-        'mision_personaje', 'notificaciones_juego', 'pases', 'personaje_cosmeticos', 'personaje_post_historial', 'transacciones', 'solicitud_clans',
+        'mision_personaje', 'notificaciones_juego', 'pases', 'personaje_post_historial', 'transacciones', 'solicitud_clans',
         'clans', 'buffs', 'mensajes',
     ];
 
-    // Lo que queda del personaje: quién es y sus esmeraldas (con la hora de la recarga diaria, para que no la cobre dos veces).
+    // No se borran, pero van en el respaldo: al restaurarlo vuelven a como estaban
+    const TABLAS_CONSERVADAS = ['campeones', 'personaje_cosmeticos'];
+
+    // Lo que queda del personaje: quién es, sus esmeraldas (con la hora de la recarga diaria, para que no la cobre dos veces)
+    // y los cosméticos que tiene puestos (las columnas de Cosmeticos::TIPOS).
     // Todo lo demás, también las columnas que se agreguen después, vuelve a su valor inicial
     const CONSERVAR = [
         'id', 'user_id', 'nombre', 'post_id', 'tipo', 'imagen', 'gif', 'frase', 'direccion', 'orientacion_gif', 'foto_chat_propia', 'created_at',
@@ -62,8 +67,9 @@ class ReinicioJuego
                 'elegir_set' => true,
                 // 0 = usa la foto que subió; si había elegido la de un set, vuelve a la automática
                 'foto_chat_post_id' => DB::raw('CASE WHEN foto_chat_post_id = 0 THEN 0 ELSE NULL END')];
+            $conservar = [...self::CONSERVAR, ...array_column(Cosmeticos::TIPOS, 'columna')];
             foreach (Schema::getColumnListing('personajes') as $columna) {
-                if (! in_array($columna, self::CONSERVAR, true) && ! isset($inicial[$columna])) {
+                if (! in_array($columna, $conservar, true) && ! isset($inicial[$columna])) {
                     $inicial[$columna] = DB::raw('DEFAULT');
                 }
             }
@@ -93,7 +99,7 @@ class ReinicioJuego
 
     private static function tablasRespaldo(): array
     {
-        return [...self::TABLAS, 'objetos', 'personajes'];
+        return [...self::TABLAS, ...self::TABLAS_CONSERVADAS, 'objetos', 'personajes'];
     }
 
     // [archivo => fecha], del más nuevo al más viejo

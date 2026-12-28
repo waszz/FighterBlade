@@ -348,7 +348,7 @@
                     class="metal-boton w-9 h-9 text-lg shrink-0 flex items-center justify-center rounded-full text-white font-extrabold bg-gradient-to-b from-sky-500 to-sky-800">?</button>
                 </div>
                 <div class="relative z-10 flex flex-col gap-2 pr-20">
-                {{-- Ícono arriba y nombre abajo; la sección abierta queda con el borde dorado. Personajes y Poderes van en la ciudad, debajo de los usuarios de la zona --}}
+                {{-- Ícono arriba y nombre abajo; la sección abierta queda con el borde dorado. Personajes, Poderes y Equipos van en la ciudad, debajo de los usuarios de la zona --}}
                 <div class="flex flex-wrap justify-center items-center gap-1.5">
                     @foreach ([
                         'inicio' => 'Ciudad', 'inventario' => 'Inventario', 'pase' => 'Pase', 'mercado' => 'Mercado', 'forja' => 'Herrería', 'viajar' => 'Viajar', 'clan' => 'Clan', 'ranking' => 'Ranking', 'casino' => 'Casino',
@@ -387,6 +387,8 @@
                     @livewire('sets', key('sets-'.$reloadCounters['sets']))
                 @elseif ($seccion === 'poderes')
                     @livewire('poderes', key('poderes-' . $reloadCounters['poderes']))
+                @elseif ($seccion === 'equipos')
+                    @livewire('equipos', ['personaje' => $personaje], key('equipos'))
                     @elseif ($seccion === 'galeria')
                 @livewire('galeria-personajes', ['personajeId' => $personaje->id], key('galeria-'.$reloadCounters['galeria']))
                 @elseif ($seccion === 'casino')

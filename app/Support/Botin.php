@@ -70,19 +70,20 @@ class Botin
     const CHANCE_MAZMORRA = 8;
     const CHANCE_JEFE_MAZMORRA = ['normal' => 50, 'dificil' => 70, 'pesadilla' => 100];
 
-    // % de que caiga algo al ganar una expedición: [desde cuántos minutos => %]
+    // % de que caiga algo al ganar una expedición: [desde cuántos minutos => %]. Cuentan los minutos elegidos: con Exploración
+    // Rápida tarda menos pero la chance es la misma. En las zonas más bajas que NIVEL_MINIMO_ZONA no cae
     const CHANCE = [15 => 20, 10 => 15, 0 => 10];
-    const CHANCE_ZONA_INICIAL = 6; // El Comienzo: expediciones de 2 minutos
+    const NIVEL_MINIMO_ZONA = 5;
 
     public static function es(?string $tipo): bool
     {
         return isset(self::LUGARES[$tipo ?? '']);
     }
 
-    public static function chance(int $minutos, bool $zonaInicial): int
+    public static function chance(int $minutos, int $nivelZona): int
     {
-        if ($zonaInicial) {
-            return self::CHANCE_ZONA_INICIAL;
+        if ($nivelZona < self::NIVEL_MINIMO_ZONA) {
+            return 0;
         }
         foreach (self::CHANCE as $desde => $chance) {
             if ($minutos >= $desde) {
@@ -143,7 +144,7 @@ class Botin
             return Mascota::alAzar('expedicion', $nivel, self::rarezaAlAzar());
         }
 
-        return random_int(1, 100) <= self::chance($minutos, $zonaInicial)
+        return random_int(1, 100) <= self::chance($minutos, $nivel)
             ? self::objeto($nivel, personaje: $personaje)
             : null;
     }

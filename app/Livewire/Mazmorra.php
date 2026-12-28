@@ -12,8 +12,8 @@ use Livewire\Component;
 class Mazmorra extends Component
 {
     public $personajeId;
-    // Paso (0..4) cuyo rival se ve en el modal
-    public $rivalModalId = null;
+    // El premio abierto para verlo: [rival, premio] (ver ficha)
+    public ?array $viendo = null;
 
     public function mount($personaje)
     {
@@ -44,6 +44,7 @@ class Mazmorra extends Component
             return;
         }
         $mazmorra->empezar($personaje, $dificultad);
+        $this->viendo = null;
     }
 
     // Pelear con el rival que toca: gasta la energía y abre la pelea
@@ -119,16 +120,17 @@ class Mazmorra extends Component
             return;
         }
         $mazmorra->fill(['dificultad' => null, 'rivales' => null, 'paso' => 0])->save();
-        $this->rivalModalId = null;
+        $this->viendo = null;
     }
 
-    // Modal del rival: los ya vencidos y el que toca (los que siguen quedan ocultos)
-    public function verRival($paso)
+    public function verPremio(string $rival, string $premio)
     {
-        $mazmorra = MazmorraModelo::de($this->personajeId);
-        if ($mazmorra->enCurso() && (int) $paso >= 0 && (int) $paso <= $mazmorra->paso) {
-            $this->rivalModalId = (int) $paso;
-        }
+        $this->viendo = [$rival, $premio];
+    }
+
+    public function cerrarPremio()
+    {
+        $this->viendo = null;
     }
 
     // Mismas restricciones que Torre y Misiones
@@ -158,34 +160,52 @@ class Mazmorra extends Component
         return null;
     }
 
+    // Los rivales que se muestran: antes de entrar, el jefe de cada dificultad; adentro, el que toca y el jefe del final.
+    // [clave => ficha]; la clave es la dificultad, 'actual' o 'jefe'
+    private function fichas(Personaje $personaje, MazmorraModelo $mazmorra): \Illuminate\Support\Collection
+    {
+        $mazmorras = $mazmorra->enCurso()
+            ? ['actual' => $mazmorra] + ($mazmorra->esJefe() ? [] : ['jefe' => (clone $mazmorra)->fill(['paso' => MazmorraModelo::ENEMIGOS])])
+            : array_map(fn ($dificultad) => $mazmorra->conJefeDe($personaje, $dificultad), array_combine($claves = array_keys(MazmorraModelo::DIFICULTADES), $claves));
+        $posts = Post::conRivales()->with('poderesRival')->whereIn('id', collect($mazmorras)->map(fn ($m) => $m->rivalActual()['post_id'] ?? null)->filter())->get()->keyBy('id');
+
+        return collect($mazmorras)->map(function (MazmorraModelo $m, string $clave) use ($posts, $personaje) {
+            $rival = $m->rivalActual();
+            if (! $post = $posts[$rival['post_id'] ?? 0] ?? null) {
+                return null;
+            }
+            $forja = $m->forjaRival($m->paso, (int) $post->nivel);
+
+            return [
+                'clave'     => $clave,
+                'post'      => $post,
+                'escenario' => $rival['escenario'] ?? null,
+                'jefe'      => $m->esJefe(),
+                'titulo'    => $m->esJefe() ? 'Jefe · ' . $m->datosDificultad()['nombre'] : 'Enemigo ' . ($m->paso + 1) . ' de ' . MazmorraModelo::ENEMIGOS,
+                'forja'     => $forja,
+                'stats'     => Explorar::statsRivalMisionTorre($post, $m->lugarRival(), $forja, $m->factorStats()),
+                'premios'   => \App\Support\PremiosMazmorra::de($m, (int) $post->nivel, (int) $personaje->nivel, $forja),
+            ];
+        })->filter();
+    }
+
     public function render()
     {
         $personaje = Personaje::find($this->personajeId);
         $mazmorra = MazmorraModelo::de($this->personajeId);
-
-        $rivales = collect();
-        if ($mazmorra->enCurso()) {
-            $posts = Post::conRivales()->with('poderesRival')->whereIn('id', collect($mazmorra->rivales)->pluck('post_id'))->get()->keyBy('id');
-            $rivales = collect($mazmorra->rivales)->map(fn ($r, $i) => [
-                'paso'      => $i,
-                'post'      => $posts[$r['post_id']] ?? null,
-                'escenario' => $r['escenario'] ?? null,
-                'forja'     => $forja = ($post = $posts[$r['post_id']] ?? null) ? $mazmorra->forjaRival($i, (int) $post->nivel) : null,
-                'stats'     => $post ? Explorar::statsRivalMisionTorre($post, $mazmorra->lugarRival(), $forja, $mazmorra->factorStats($i)) : [],
-            ]);
-        }
-
-        $modal = $this->rivalModalId !== null ? $rivales->firstWhere('paso', $this->rivalModalId) : null;
+        $fichas = $this->fichas($personaje, $mazmorra);
+        [$rival, $premio] = array_pad(array_values($this->viendo ?? []), 2, null);
+        $premios = is_string($rival) ? $fichas[$rival]['premios'] ?? null : null;
 
         return view('livewire.mazmorra', [
-            'personaje'       => $personaje,
-            'mazmorra'        => $mazmorra,
-            'rivales'         => $rivales,
-            'recuperacion'    => $personaje?->segundosRecuperacion() ?? 0,
-            'rivalModal'      => $modal['post'] ?? null,
-            'escenarioModal'  => $modal['escenario'] ?? null,
-            'forjaRivalModal' => $modal['forja'] ?? null,
-            'statsRivalModal' => $modal['stats'] ?? [],
+            'personaje'    => $personaje,
+            'mazmorra'     => $mazmorra,
+            'fichas'       => $fichas,
+            'fotos'        => $mazmorra->enCurso() ? Post::conRivales()->whereIn('id', collect($mazmorra->rivales)->pluck('post_id'))->get(['id', 'titulo', 'imagen'])->keyBy('id') : collect(),
+            'abierto'      => $premios && is_string($premio) ? ($premios['seguros'] + $premios['uno'] + $premios['botin'])[$premio] ?? null : null,
+            'poderYo'      => \App\Support\PoderBatalla::total($personaje->statsDeCombate()),
+            'gifYo'        => $personaje->postDeCombate()?->gif ?? $personaje->post?->gif,
+            'recuperacion' => $personaje->segundosRecuperacion(),
         ]);
     }
 }
