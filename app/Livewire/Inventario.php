@@ -631,14 +631,12 @@ class Inventario extends Component
             if (! $personaje->foto_chat_propia) {
                 return;
             }
-        } elseif ($postId !== null && ! in_array((int) $postId, $personaje->idsFotosChat(), true)) {
-            return; // solo sets desbloqueados
         }
-        $personaje->foto_chat_post_id = $postId === null ? null : (int) $postId;
+        $personaje->foto_chat_post_id = (string) $postId === '0' ? 0 : null; // null: la del set que lleva puesto
         $personaje->save();
         $this->personaje->foto_chat_post_id = $personaje->foto_chat_post_id;
         $this->modalFotoChatAbierto = false;
-        $this->dispatch('success', ['message' => $postId === null ? 'Foto del chat: automática.' : 'Foto del chat actualizada.']);
+        $this->dispatch('success', ['message' => $personaje->foto_chat_post_id === null ? 'Foto del chat: la de tu set.' : 'Foto del chat actualizada.']);
     }
 
     public function actualizarFrase()

@@ -15,7 +15,7 @@ class Cosmeticos
         'alas'   => ['columna' => 'alas',          'titulo' => 'Alas y capas',      'icono' => '🕊️', 'descripcion' => 'Unas alas o una capa en la espalda de tu personaje, que se mueven: en tu inventario y en tu ficha. Se pueden usar junto con un aura. Las dos skins que ya tienen alas muestran las suyas.'],
         'ranking' => ['columna' => 'efecto_ranking', 'titulo' => 'Ranking',         'icono' => '🏆', 'descripcion' => 'Tu fila se destaca en los rankings y en la lista de usuarios de la ciudad.'],
         'titulo' => ['columna' => 'titulo_puesto', 'titulo' => 'Títulos',        'icono' => '🏅', 'descripcion' => 'Un título debajo de tu nombre: en el chat, en tu panel y en tu ficha.', 'gana' => true],
-        'heroe'  => ['columna' => 'heroe',         'titulo' => 'Skins',          'icono' => '🛡️', 'descripcion' => 'Otro personaje en lugar de tu muñeco: en tu inventario, en tu ficha, en el chat y en los rankings. No da poder ni pelea.', 'como' => 'Casi todas se ganan jugando y cuatro se compran. Las ponés o sacás cuando quieras; con una puesta no se ven tus equipamientos.'],
+        'heroe'  => ['columna' => 'heroe',         'titulo' => 'Skins',          'icono' => '🛡️', 'descripcion' => 'Otro personaje en lugar de tu muñeco: en tu inventario y en tu ficha. No da poder ni pelea.', 'como' => 'Casi todas se ganan jugando y cuatro se compran. Las ponés o sacás cuando quieras; con una puesta no se ven tus equipamientos.'],
         'marco'  => ['columna' => 'marco_foto',    'titulo' => 'Marcos',         'icono' => '🖼️', 'descripcion' => 'Un marco para tu foto: en el chat y en los rankings.', 'gana' => true],
     ];
 

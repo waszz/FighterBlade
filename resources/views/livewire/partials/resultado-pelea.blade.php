@@ -1039,8 +1039,8 @@
     @if($danioTotalPersonaje > $danioTotalEnemigo)
         {{-- Personaje ganó --}}
         <div class="flex items-center bg-black bg-opacity-60 px-3 py-2 rounded-xl shadow-lg space-x-3">
-            {{-- Su cara; si faltan los dibujos, la foto de su set --}}
-            <img src="{{ asset('storage/' . ($personaje->cara() ?? $imagenMostrar)) }}" alt="{{ $personaje->nombre }}"
+            {{-- La foto del set con el que peleó --}}
+            <img src="{{ asset('storage/' . $imagenMostrar) }}" alt="{{ $personaje->nombre }}"
                 class="w-16 h-16 rounded-full shadow-md object-cover">
 
             <div class="flex flex-col">
@@ -1057,7 +1057,7 @@
         {{-- Personaje perdió, mostrar enemigo --}}
         <div class="flex items-center bg-black bg-opacity-60 px-3 py-2 rounded-xl shadow-lg space-x-3">
             {{-- Imagen enemigo --}}
-            @php $imagenEnemigoFinal = ($enemigo instanceof \App\Models\Personaje ? $enemigo->cara() : null) ?? $postEnRep?->imagen ?? ($enemigo instanceof \App\Models\Personaje ? ($enemigo->postDeCombate()?->imagen ?? $enemigo->imagen) : $enemigo->imagen); @endphp
+            @php $imagenEnemigoFinal = $postEnRep?->imagen ?? ($enemigo instanceof \App\Models\Personaje ? ($enemigo->postDeCombate()?->imagen ?? $enemigo->imagen) : $enemigo->imagen); @endphp
             <img src="{{ asset('storage/' . ($imagenEnemigoFinal ?? 'default-enemigo.png')) }}" alt="Enemigo"
                 class="w-16 h-16 rounded-full shadow-md object-cover">
 

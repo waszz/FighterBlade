@@ -502,7 +502,7 @@
     <div wire:key="elegir-aspecto" class="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 px-2">
         <div class="metal-panel relative w-full max-w-md max-h-[94dvh] overflow-y-auto rounded-xl p-4 text-white">
             <h2 class="text-center text-xl font-bold text-yellow-400 [text-shadow:0_2px_0_#000]">Tu personaje</h2>
-            <p class="mb-3 text-center text-sm text-gray-300">Es quien te representa en tu inventario, tu ficha, el chat y los rankings, con los equipamientos que lleves puestos. Seguís peleando con tu luchador.
+            <p class="mb-3 text-center text-sm text-gray-300">Se ve en tu inventario y en tu ficha, con los equipamientos que lleves puestos. Seguís peleando con tu luchador.
                 @if (! $precioAspecto) Elegí bien: el nombre queda para toda la ronda y cambiar los colores cuesta {{ \App\Support\Muneco::ORO_CAMBIAR }} de oro. @endif
                 @if ($personaje->skin()) <b class="text-amber-300">Ahora llevás una skin puesta: tocá el ojo en tu inventario para verlo.</b> @endif</p>
             @if (! $precioAspecto)

@@ -56,7 +56,7 @@ class Personaje extends Model
 
     ];
 protected $casts = [
-    'foto_chat_post_id' => 'integer', // null = automática, 0 = imagen subida, >0 = set elegido
+    'foto_chat_post_id' => 'integer', // 0 = imagen subida; otro valor = la del set que lleva puesto
     'stats' => 'array',
     'expedicion' => 'array', // lo que va a encontrar o encontró en la expedición (ver App\Support\Exploracion)
     'comerciante_oferta' => 'array', // lo que le está ofreciendo el comerciante (ver App\Support\Comerciante)
@@ -702,12 +702,10 @@ public function skin(): ?string
     return $this->skin_oculta && \App\Support\Muneco::hay() ? null : $this->heroe;
 }
 
-// Su foto en los rankings: su cara o, si faltan los dibujos, la del set completo que lleva puesto o la de su personaje
+// Su foto en los rankings, los desafíos y el final de la pelea: la del set completo que lleva puesto o, si no, la de su set base.
+// No va la del muñeco ni la de la skin (lo pidió el usuario)
 public function fotoRanking(): ?string
 {
-    if ($cara = $this->cara()) {
-        return $cara;
-    }
     static $fotos = [];
     $sets = array_unique([$this->equipo?->origen_post_id, $this->entrenamiento?->origen_post_id, $this->accesorio?->origen_post_id]);
     $set = count($sets) === 1 ? $sets[0] : null;
@@ -732,27 +730,10 @@ public static function ganadasPerdidas($ganadas, $perdidas): \Illuminate\Support
     return new \Illuminate\Support\HtmlString('<span class="text-green-400">' . (int) $ganadas . '</span><span class="text-white">/</span><span class="text-red-400">' . (int) $perdidas . '</span>');
 }
 
-// Sets cuya foto puede elegir para el chat: su set base y los que equipó alguna vez (los de "Mis personajes")
-public function idsFotosChat(): array
-{
-    $ids = \Illuminate\Support\Facades\DB::table('personaje_post_historial')->where('personaje_id', $this->id)->pluck('post_id')->all();
-    return array_values(array_unique(array_filter(array_merge([$this->post_id], $ids))));
-}
-
-// Foto del chat: la imagen subida (foto_chat_post_id = 0), la de un set elegido en el Inventario
-// o, en automático (null), su cara (ver cara) o la del set con el que pelea
+// Foto del chat: la imagen que subió (foto_chat_post_id = 0) o la del set que lleva puesto
 public function fotoChat(): ?string
 {
-    if ($this->foto_chat_post_id === 0 && $this->foto_chat_propia) {
-        return $this->foto_chat_propia;
-    }
-    if ($this->foto_chat_post_id) {
-        $elegida = Post::find($this->foto_chat_post_id)?->imagen;
-        if ($elegida) {
-            return $elegida;
-        }
-    }
-    return $this->cara() ?? $this->postDeCombate()?->imagen ?? $this->imagen;
+    return $this->foto_chat_post_id === 0 && $this->foto_chat_propia ? $this->foto_chat_propia : $this->fotoRanking();
 }
 
 public function estadosTemporales()

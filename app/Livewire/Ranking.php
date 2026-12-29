@@ -112,7 +112,7 @@ public function render()
 
     // Lo que hace falta para la foto de cada uno
     if ($this->pestana !== 'clanes') {
-        $ranking->load(['clan', 'post', 'equipo', 'entrenamiento', 'accesorio', 'casco', 'armadura']);
+        $ranking->load(['clan', 'post', 'equipo', 'entrenamiento', 'accesorio']);
     }
 
     return view('livewire.ranking', [

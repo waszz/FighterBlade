@@ -191,8 +191,7 @@
       </div>
 
       @if ($modalFotoChatAbierto)
-      @php $usaImagenSubida = $personaje->foto_chat_post_id === 0 && $personaje->foto_chat_propia;
-        $caraHeroe = $personaje->cara(); $usaFotoSet = $caraHeroe && $personaje->foto_chat_post_id > 0; @endphp
+      @php $usaImagenSubida = $personaje->foto_chat_post_id === 0 && $personaje->foto_chat_propia; @endphp
       <div class="fixed inset-0 bg-black/80 flex items-center justify-center z-50 px-2" wire:click="cerrarModalFotoChat">
         <div class="panel-metal w-full max-w-xs p-5 text-white" wire:click.stop>
           <button wire:click="cerrarModalFotoChat"
@@ -202,24 +201,14 @@
           <p class="text-xs text-center text-gray-400 mb-4">La que ven los demás en tus mensajes.</p>
           @error('fotoChatSubida') <p class="mb-3 text-center text-sm text-red-400">{{ $message }}</p> @enderror
 
-          <div class="grid {{ $caraHeroe ? 'grid-cols-3 gap-2' : 'grid-cols-2 gap-3' }}">
-            {{-- Por defecto: la cara de quien te representa o, si no hay, la foto de tu set --}}
+          <div class="grid grid-cols-2 gap-3">
+            {{-- Por defecto: la foto del set que llevás puesto --}}
             <button wire:click="elegirFotoChat(null)"
                     class="flex flex-col items-center gap-1.5 p-3 rounded-lg border transition hover:brightness-125
-                           {{ ! $usaImagenSubida && ! $usaFotoSet ? 'border-yellow-400 bg-yellow-500/10' : 'border-black bg-black/30' }}">
-              <img src="{{ asset('storage/' . ($caraHeroe ?? $personaje->postDeCombate()?->imagen ?? $personaje->imagen)) }}" alt="" class="w-16 h-16 rounded-full object-cover">
-              <span class="text-xs font-semibold leading-tight text-center">Por defecto<br><span class="font-normal text-gray-400">({{ $caraHeroe ? 'tu personaje' : 'tu set' }})</span></span>
+                           {{ ! $usaImagenSubida ? 'border-yellow-400 bg-yellow-500/10' : 'border-black bg-black/30' }}">
+              <img src="{{ asset('storage/' . $personaje->fotoRanking()) }}" alt="" class="w-16 h-16 rounded-full object-cover">
+              <span class="text-xs font-semibold leading-tight text-center">Por defecto<br><span class="font-normal text-gray-400">(tu set)</span></span>
             </button>
-
-            @if ($caraHeroe)
-            @php $setFoto = $usaFotoSet ? \App\Models\Post::find($personaje->foto_chat_post_id) : null; $setFoto ??= in_array($postCombate?->id, $personaje->idsFotosChat(), true) ? $postCombate : $personaje->post; @endphp
-            <button wire:click="elegirFotoChat({{ $setFoto?->id }})"
-                    class="flex flex-col items-center gap-1.5 p-3 rounded-lg border transition hover:brightness-125
-                           {{ $usaFotoSet ? 'border-yellow-400 bg-yellow-500/10' : 'border-black bg-black/30' }}">
-              <img src="{{ asset('storage/' . $setFoto?->imagen) }}" alt="" class="w-16 h-16 rounded-full object-cover">
-              <span class="text-xs font-semibold leading-tight text-center">Tu luchador<br><span class="font-normal text-gray-400">(tu set)</span></span>
-            </button>
-            @endif
 
             {{-- Subir una imagen (se recorta cuadrada); si ya está usando una, se ve acá --}}
             <label class="flex flex-col items-center gap-1.5 p-3 rounded-lg border cursor-pointer transition hover:brightness-125

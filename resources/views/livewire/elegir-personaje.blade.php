@@ -180,7 +180,7 @@
 
                 @if (\App\Support\Muneco::hay())
                 <h3 class="text-lg font-bold text-yellow-400">Tu aspecto</h3>
-                <p class="mb-3 text-xs text-gray-300">Peleás con {{ $personajesBase->get($personajeBaseSeleccionado)?->titulo }}; este es quien te representa en tu ficha, en el chat y en los rankings, con los equipamientos que consigas. Cambiar los colores después cuesta {{ \App\Support\Muneco::ORO_CAMBIAR }} de oro.</p>
+                <p class="mb-3 text-xs text-gray-300">Peleás con {{ $personajesBase->get($personajeBaseSeleccionado)?->titulo }}; este se ve en tu inventario y en tu ficha, con los equipamientos que consigas. Cambiar los colores después cuesta {{ \App\Support\Muneco::ORO_CAMBIAR }} de oro.</p>
                 <x-elegir-aspecto class="mb-4" />
                 @endif
                 <div class="flex justify-end space-x-3 mt-2">

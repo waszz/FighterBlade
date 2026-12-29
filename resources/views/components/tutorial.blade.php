@@ -29,7 +29,7 @@
         ['Tu panel', '👤', [
             'A la izquierda (en el celular, con el botón de perfil) está tu personaje:',
             ['Nivel, oro y esmeraldas. Tocando el oro abrís el Banco de Oro.', 'Si estás de expedición o recuperándote, la cuenta regresiva.', 'Tu Poder de Batalla y de dónde sale.', 'La barra de experiencia: pasando el mouse ves cuánto te falta para subir.', 'Tu tipo de daño, tus poderes y tu joya: tocalos para leer qué hacen.'],
-            'Al lado de tu nombre está la cara de tu personaje: quien te representa en tu inventario, en tu ficha, en el chat y en los rankings. No da poder ni pelea, pero se le ven puestos los equipamientos que lleves: desde +25, cada pieza brilla con el color de su forja. Tocándola le cambiás el color del pelo, de los ojos y de la ropa por ' . \App\Support\Muneco::ORO_CAMBIAR . ' de oro (la primera vez es gratis).',
+            'Al lado de tu nombre está la cara de tu muñeco: se ve entero en tu inventario y en tu ficha. En los rankings y en el chat va la cara del set que tenés equipado. No da poder ni pelea, pero se le ven puestos los equipamientos que lleves: desde +25, cada pieza brilla con el color de su forja. Tocándola le cambiás el color del pelo, de los ojos y de la ropa por ' . \App\Support\Muneco::ORO_CAMBIAR . ' de oro (la primera vez es gratis).',
             'En Extras, en Cosméticos, hay ' . count(\App\Support\Cosmeticos::delTipo('heroe')) . ' skins para usar otro personaje: se desbloquean completando zonas, subiendo la Torre, venciendo al jefe de la semana, subiendo de nivel o con esmeraldas. Con una skin puesta no se ve tu armadura: el ojo de tu inventario la oculta para todos, y el de la ficha de otro jugador te deja mirar la suya. Los dibujos son de elie automata y tres pares de alas, de Orpheus Lab Studio.',
         ]],
         ['Poder de Batalla y niveles', '⏫', [
@@ -109,7 +109,7 @@
         ['Inventario', '🎒', [
             'Tocando un objeto de tu inventario podés:',
             ['Equiparlo.', 'Ponerlo a la venta para otros jugadores, con el precio que quieras.', 'Tirarlo a cambio de oro.', 'Guardarlo en el inventario de tu clan.', 'Compartirlo en el chat con el ícono de la esquina.'],
-            'Desde el inventario también elegís la foto que usás en el chat: la cara de tu personaje, la de tu luchador o una tuya.',
+            'Desde el inventario también elegís la foto que usás en el chat: la del set que tenés equipado o una tuya.',
         ]],
         ['Pociones', '🧪', [
             'Las pociones se equipan y se gastan al pelear:',

@@ -81,7 +81,7 @@ class Muneco
     }
 
     // Los colores que eligió [pelo, ojos, ropa]. El que todavía no eligió tiene unos que salen de su número, siempre los mismos:
-    // así todos muestran su muñeco en los rankings y el chat, aunque no hayan vuelto a entrar
+    // así todos muestran su muñeco en la ficha, aunque no hayan vuelto a entrar
     public static function colores(Personaje $jugador): array
     {
         if (self::vale($jugador->pelo, $jugador->ojos, $jugador->ropa)) {

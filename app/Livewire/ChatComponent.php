@@ -171,7 +171,7 @@ class ChatComponent extends Component
             ->where('last_activity', '>=', now()->subMinutes(self::MINUTOS_ONLINE)->timestamp)
             ->distinct()->pluck('user_id');
 
-        return Personaje::with(['casco', 'armadura'])->whereIn('user_id', $usuarios)->orderByDesc('updated_at')->get()
+        return Personaje::with(['post', 'equipo', 'entrenamiento', 'accesorio'])->whereIn('user_id', $usuarios)->orderByDesc('updated_at')->get()
             ->unique('user_id')->sortBy('nombre', SORT_NATURAL | SORT_FLAG_CASE)->values();
     }
 
@@ -183,7 +183,7 @@ class ChatComponent extends Component
             $this->conId = null;
         }
 
-        $relaciones = ['personaje.post', 'personaje.equipo', 'personaje.entrenamiento', 'personaje.accesorio', 'personaje.casco', 'personaje.armadura'];
+        $relaciones = ['personaje.post', 'personaje.equipo', 'personaje.entrenamiento', 'personaje.accesorio'];
         $mensajes = ($con
                 ? Mensaje::entre($yoId, $con->id)
                 : Mensaje::general())
@@ -207,7 +207,7 @@ class ChatComponent extends Component
                     ->whereNotNull('destinatario_id')->latest()->take(300)->get();
                 $conversaciones = $ultimos->groupBy(fn ($m) => $m->personaje_id === $yoId ? $m->destinatario_id : $m->personaje_id)
                     ->map(fn ($grupo, $otroId) => ['ultimo' => $grupo->first(), 'sinLeer' => (int) ($sinLeerPor[$otroId] ?? 0)]);
-                $personajes = Personaje::with(['casco', 'armadura'])->whereIn('id', $conversaciones->keys())->get()->keyBy('id');
+                $personajes = Personaje::with(['post', 'equipo', 'entrenamiento', 'accesorio'])->whereIn('id', $conversaciones->keys())->get()->keyBy('id');
                 $conversaciones = $conversaciones->map(fn ($c, $otroId) => $c + ['personaje' => $personajes[$otroId] ?? null])
                     ->filter(fn ($c) => $c['personaje']);
             }
