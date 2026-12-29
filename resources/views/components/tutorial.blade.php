@@ -59,7 +59,7 @@
             'Cada mascota sabe hacer algo: puesta, te da más chance de encontrar criaturas, cofres, minerales, hierbas o reliquias. Tocala en tu inventario para ver qué hace.',
         ]],
         ['Pelear', '⚔️', [
-            'Cuando aparece un enemigo elegís "Atacar" o "Huir". La pelea se juega sola, por rondas: el Poder de Batalla, el tipo de daño y los poderes de cada uno deciden quién gana.',
+            'Cuando aparece un enemigo elegís "Atacar" o "Huir". La pelea se juega sola, en ' . \App\Livewire\Explorar::RONDAS . ' rondas: en cada una ataca uno solo, por sorteo (el más rápido tiene más chance), y gana el que hizo más daño en total. El Poder de Batalla, el tipo de daño y los poderes de cada uno son los que pesan: tener más poder te da más chance, pero no te asegura ganar.',
             'Si el golpe del rival no supera tu defensa, frenás la mitad. En los golpes críticos, si están parejos, se tiran dados.',
             'Cuando tu Poder de Batalla crece también podés contraatacar (bloqueás el golpe y pegás) y rebotar golpes (no recibís el daño y le devolvés la mitad al que te pegó).',
             'Después de cada pelea hay un tiempo de recuperación:',
@@ -101,7 +101,7 @@
             ],
             'Cuando tu poder crece se activan cosas nuevas:',
             [
-                'Movimientos especiales y golpes críticos.',
+                'Golpes críticos (pegan ' . (int) round((\App\Livewire\Explorar::FACTOR_CRITICO - 1) * 100) . '% más) y movimientos especiales (' . (int) round((\App\Livewire\Explorar::FACTOR_ESPECIAL - 1) * 100) . '% más).',
                 "Contraataque: bloqueás el golpe y pegás (hasta {$topeContra}% de chance).",
                 "Rebote: no recibís el daño y le devolvés la mitad al que te pegó (hasta {$topeRebote}% de chance).",
             ],

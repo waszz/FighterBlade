@@ -88,7 +88,7 @@ class Torneo extends Component
             'abierta'       => $abierta,
             'zona'          => $torneo ? $torneo->zonaDelTorneo() : null,
             'proximo'       => TorneoModelo::proximoInicio(),
-            'statsYo'       => $yo ? TorneoModelo::statsDeTorneo($yo) : null,
+            'poderYo'       => $yo ? TorneoModelo::poderDeTorneo($yo) : null,
         ]);
     }
 }

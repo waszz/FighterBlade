@@ -2,7 +2,6 @@
     $panel3d = 'metal-panel';
     $caja3d = 'metal-caja';
     $boton3d = 'metal-boton px-4 py-2 rounded-lg text-white text-sm font-bold bg-gradient-to-b';
-    $abrev = ['fuerza' => 'FUE', 'resistencia' => 'RES', 'ataque' => 'ATA', 'defensa' => 'DEF', 'velocidad' => 'VEL', 'energia' => 'ENE'];
     $dias = ['viernes', 'sábado'];
     // Cuenta regresiva (Alpine) hasta un momento (timestamp en segundos)
     $cuenta = fn ($ts) => "x-data=\"{ fin: {$ts} * 1000, ahora: Date.now() }\" x-init=\"setInterval(() => ahora = Date.now(), 1000)\" x-text=\"(() => { const s = Math.max(0, Math.floor((fin - ahora) / 1000)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + 'h ' : '') + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0'); })()\"";
@@ -19,7 +18,8 @@
         <p class="text-center text-sm text-gray-300 mt-1">Viernes a las {{ \App\Models\Torneo::HORAS[\Carbon\Carbon::FRIDAY] }} y sábados a las {{ \App\Models\Torneo::HORAS[\Carbon\Carbon::SATURDAY] }}</p>
         <ul class="mt-3 text-xs text-gray-300 space-y-1 max-w-xl mx-auto list-disc pl-5">
             <li>Tenés {{ \App\Models\Torneo::MINUTOS_INSCRIPCION }} minutos para anotarte: te toca un <b class="text-white">set al azar</b> (nivel {{ \App\Models\Torneo::NIVEL_SET_MIN }} a {{ \App\Models\Torneo::NIVEL_SET_MAX }}).</li>
-            <li>Todos pelean como <b class="text-white">nivel {{ \App\Models\Torneo::NIVEL }}</b> con ese set, sin poderes; cuentan tu joya y tu poción de stat equipadas.</li>
+            <li>Todos arrancan con el <b class="text-white">mismo Poder de Batalla: {{ \App\Models\Torneo::poderInicial() }}</b>, sea cual sea tu nivel o el set que te toque. El set cambia el tipo de daño y cómo se reparte ese poder.</li>
+            <li>Lo único tuyo que suma es tu <b class="text-white">anillo</b> (sin su forja) y la <b class="text-white">Poción de Poder</b> que tengas puesta. Tu nivel, tu set, tu equipamiento y tu mascota no cuentan.</li>
             <li>Las peleas son solas: cada {{ \App\Models\Torneo::MINUTOS_RONDA }} minutos se arman parejas al azar. Tenés <b class="text-white">{{ \App\Models\Torneo::VIDAS }} vidas</b>: cada derrota saca una.</li>
             <li>No se gana exp ni oro en las peleas. El último que queda gana <b class="num-esmeralda">{{ number_format(\App\Models\Torneo::PREMIO_ESMERALDAS, 0, ',', '.') }} esmeraldas</b> y un <b class="text-white">set completo de su nivel</b>.</li>
         </ul>
@@ -93,13 +93,14 @@
             <div class="flex items-center gap-4">
                 <img src="{{ asset('storage/' . $yo->post->imagen) }}" alt="{{ $yo->post->titulo }}" class="w-20 h-20 rounded-lg object-cover border-2 border-black shrink-0">
                 <div class="min-w-0 flex-1">
-                    <p class="font-bold truncate">{{ $yo->post->titulo }} <span class="text-xs text-gray-400">(set nivel {{ $yo->post->nivel }}, pelea como nivel {{ \App\Models\Torneo::NIVEL }})</span></p>
+                    <p class="font-bold truncate">{{ $yo->post->titulo }} <span class="text-xs text-gray-400">(set nivel {{ $yo->post->nivel }})</span></p>
                     <p class="text-sm mt-0.5">{!! $corazones($yo->vidas) !!} <span class="text-xs text-gray-400 ml-1">{{ $yo->victorias }} victorias · {{ $yo->derrotas }} derrotas</span></p>
-                    @if ($statsYo)
-                        <div class="flex flex-wrap gap-1 mt-2">
-                            @foreach ($statsYo as $stat => $valor)
-                                <span class="px-1.5 py-0.5 rounded text-[11px] font-bold {{ $caja3d }}"><span class="text-gray-400">{{ $abrev[$stat] ?? $stat }}</span> {{ $valor }}</span>
-                            @endforeach
+                    @if ($poderYo)
+                        <div class="inline-block mt-2 px-3 py-2 rounded-lg {{ $caja3d }}">
+                            <p class="text-sm font-bold text-yellow-300">⚔️ Poder de Batalla <span class="text-lg text-white">{{ number_format($poderYo['total'], 0, ',', '.') }}</span></p>
+                            <p class="text-[11px] text-gray-300">Set {{ $poderYo['set'] }} ·
+                                {{ $poderYo['anillo'] > 0 ? "Anillo +{$poderYo['anillo']}" : 'Sin anillo' }} ·
+                                {{ $poderYo['pocion'] > 0 ? "Poción +{$poderYo['pocion']} ({$poderYo['porcentaje']}%)" : 'Sin poción' }}@if ($poderYo['poderes']) · Poderes {{ $poderYo['poderes'] > 0 ? '+' : '' }}{{ $poderYo['poderes'] }}@endif</p>
                         </div>
                     @endif
                     {{-- Tipo de daño y poderes del set (tocalos para ver qué hacen), como en la Ciudad --}}

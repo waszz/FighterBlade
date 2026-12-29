@@ -19,6 +19,12 @@ class Explorar extends Component
     // Cuánto suma cada nivel al multiplicador de daño (daño × (1 + nivel × esto)). Antes 0.05: en nivel 70 era ×4.5
     const DANIO_POR_NIVEL = 0.02;
 
+    // Rondas de una pelea (en cada una ataca uno solo). La del ataque extra (desesperado o traicionero) va después
+    const RONDAS = 6;
+    // Lo que pega un crítico y un movimiento especial, contra 1 del golpe normal (antes 0.5 y 0.2: pegaban menos)
+    const FACTOR_CRITICO = 1.5;
+    const FACTOR_ESPECIAL = 1.25;
+
     // Enemigo especial de bienvenida (Wolverine): aparece hasta este nivel y cada victoria da esta fracción
     // de la exp del nivel (1 = un nivel entero por pelea). Con 2: dos peleas, del nivel 1 al 3
     const ENEMIGO_ESPECIAL = Post::ENEMIGO_ESPECIAL;
@@ -1907,30 +1913,30 @@ private function aplicarReduccionDanioPorTipo($danio, $poderes, $tipoDanio)
                 $danioElemental += $calcularDanioElemental($stats, $nivel) * self::FACTOR_DANIO_HIBRIDO;
 
                 if ($tipoAtaque === 'critico') {
-                    $danioFisico *= 0.5;
-                    $danioElemental *= 0.5;
+                    $danioFisico *= self::FACTOR_CRITICO;
+                    $danioElemental *= self::FACTOR_CRITICO;
                 } elseif ($tipoAtaque === 'especial') {
-                    $danioFisico *= 0.2;
-                    $danioElemental *= 0.2;
+                    $danioFisico *= self::FACTOR_ESPECIAL;
+                    $danioElemental *= self::FACTOR_ESPECIAL;
                 }
             } elseif ($tipo === 'fisico') {
                 $danioFisico += $calcularDanioFisico($stats, $nivel);
                 if ($tipoAtaque === 'critico') {
-                    $danioFisico *= 0.5;
+                    $danioFisico *= self::FACTOR_CRITICO;
                 }
 
                 if ($tipoAtaque === 'especial') {
-                    $danioFisico *= 0.2;
+                    $danioFisico *= self::FACTOR_ESPECIAL;
                 }
 
             } else {
                 $danioElemental += $calcularDanioElemental($stats, $nivel);
                 if ($tipoAtaque === 'critico') {
-                    $danioElemental *= 0.5;
+                    $danioElemental *= self::FACTOR_CRITICO;
                 }
 
                 if ($tipoAtaque === 'especial') {
-                    $danioElemental *= 0.2;
+                    $danioElemental *= self::FACTOR_ESPECIAL;
                 }
 
             }
@@ -2175,7 +2181,7 @@ $aplicarEstadoEspecial($statsBaseEnemigo, $this->enemigo->poderes ?? [], 'TRANCE
  $poderActivoFuriaCiegaEnemigo = false;
  $tiradasEstadoPelea = []; // [estado][lado] => si salió la chance (se tira una vez por pelea)
 
- for ($r = 1; $r <= 5; $r++) {
+ for ($r = 1; $r <= self::RONDAS; $r++) {
 
     $this->danioPoderesPersonaje = 0;
     $this->danioPoderesEnemigo   = 0;
@@ -2726,7 +2732,7 @@ $statsEnemigo   = $aplicarReduccionPorAturdido($statsEnemigo, $this->enemigo);
 
             // Retornar arreglo para agregar a resultados
             return [
-                'ronda'             => 6, // ronda extra
+                'ronda'             => self::RONDAS + 1, // ronda extra
                 'atacante'          => $atacanteStr,
                 'danio_fisico'      => $danioExtraFisico,
                 'danio_elemental'   => $danioExtraElemental,

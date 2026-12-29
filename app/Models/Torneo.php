@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\AnulacionPoder;
+use App\Support\PoderBatalla;
 use App\Support\RecompensasTorre;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
@@ -302,6 +303,12 @@ class Torneo extends Model
         return $mejor ?? [];
     }
 
+    // El Poder de Batalla con el que arrancan todos, sea cual sea el set que les toque
+    public static function poderInicial(): int
+    {
+        return (int) round((30 + 5 * self::NIVEL) * \App\Livewire\Explorar::refuerzoRivalMisionTorre(self::NIVEL, 1.0));
+    }
+
     // Stats del set llevados a nivel NIVEL: los puntos de ese nivel (30 + 5 por nivel) repartidos como el set, y con el
     // set equipado (como un rival de la Torre). Sin poderes, joya ni poción: eso lo suma la pelea
     public static function statsBase(Post $set): array
@@ -309,11 +316,13 @@ class Torneo extends Model
         $base = Personaje::decodificarStats($set->stats);
         $claves = ['fuerza', 'ataque', 'velocidad', 'resistencia', 'defensa', 'energia'];
         $total = array_sum(array_map(fn ($c) => (float) ($base[$c] ?? 0), $claves)) ?: 1;
-        $factor = (30 + 5 * self::NIVEL) / $total * \App\Livewire\Explorar::refuerzoRivalMisionTorre(self::NIVEL, 1.0);
+        $poder = self::poderInicial();
         $stats = [];
         foreach ($claves as $c) {
-            $stats[$c] = (int) round(($base[$c] ?? 0) * $factor);
+            $stats[$c] = (int) round(($base[$c] ?? 0) * $poder / $total);
         }
+        // Lo que se pierde o sobra al redondear va al más alto: así todos arrancan con el mismo poder exacto
+        $stats[array_search(max($stats), $stats, true)] += $poder - array_sum($stats);
         return $stats;
     }
 
@@ -336,10 +345,20 @@ class Torneo extends Model
         return $pj;
     }
 
-    // Lo que se muestra en "Tu set del torneo": los stats con los que pelea (set a nivel NIVEL + joya + poción + poderes)
-    public static function statsDeTorneo(TorneoParticipante $p): array
+    // Lo que se muestra en "Tu set del torneo": el Poder de Batalla con el que pelea y de dónde sale
+    // ['total', 'set', 'anillo' (sin su forja), 'pocion' (lo que suma), 'porcentaje' (de la poción), 'poderes' (los del set, si tiene)]
+    public static function poderDeTorneo(TorneoParticipante $p): array
     {
-        return self::personajeDeTorneo($p)->statsDeCombate($p->post->poderes ?? collect());
+        $pj = self::personajeDeTorneo($p);
+        $set = self::poderInicial();
+        $conAnillo = PoderBatalla::total($pj->statsDelPoder());
+        $conPocion = PoderBatalla::total($pj->statsDeCombate(collect()));
+        $total = PoderBatalla::total($pj->statsDeCombate($p->post->poderes ?? collect()));
+
+        return [
+            'total' => $total, 'set' => $set, 'anillo' => $conAnillo - $set, 'pocion' => $conPocion - $conAnillo,
+            'porcentaje' => (int) round((($pj->pocionDePoder()['multiplicador'] ?? 1) - 1) * 100), 'poderes' => $total - $conPocion,
+        ];
     }
 
     private function pelear(TorneoParticipante $a, TorneoParticipante $b): array

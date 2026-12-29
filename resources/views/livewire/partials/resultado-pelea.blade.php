@@ -389,10 +389,10 @@
 
         @foreach ($accionesRonda as $index => $res)
         {{-- =========================
-        Caso especial ronda 6 con atacante definido
+        Ataque extra (desesperado o traicionero), en la ronda que sigue a la última
         Mostrar texto y gif usando gifs oficiales
         ========================= --}}
-        @if($res['ronda'] == 6 && isset($res['atacante']))
+        @if(($res['tipo_ataque'] ?? '') === 'extra' && isset($res['atacante']))
         @php
         $atacante = $res['atacante'];
         $nombreAtacante = $atacante === 'personaje' ? $personaje->nombre : ($enemigo->titulo ?? $enemigo->nombre ??
@@ -416,8 +416,6 @@
         $tipoAtacante = $atacante === 'personaje' ? $tipoVistaPersonaje : $tipoVistaEnemigo;
         @endphp
 
-        {{-- <h3 class="text-2xl font-bold mb-2 text-center">Ronda 6</h3> --}}
-
         <p class="text-lg font-medium text-center mb-2 leading-relaxed">
           <strong class="text-indigo-600">{{ $nombreAtacante }}</strong> ataca a <strong>{{ $nombreDefensor }}</strong>.
         </p>
@@ -433,7 +431,7 @@
 
         @if ($gifAtaque)
         <div class="flex justify-center items-end w-full min-h-[160px] overflow-hidden mt-2 mb-4 {{ $tipoAtaque === 'critico' ? 'fondo-critico' : ($tipoAtaque === 'especial' ? 'fondo-especial' : '') }}">
-          <img src="{{ asset('storage/' . $gifAtaque) }}" alt="Gif ataque ronda 6"
+          <img src="{{ asset('storage/' . $gifAtaque) }}" alt="Gif ataque extra"
             style="{{ \App\Models\Post::estiloGif($gifAtaque) }}" class="block max-w-none {{ $claseFlip }} {{ $claseEstado[$atacante] ?? '' }}">
         </div>
         @endif
