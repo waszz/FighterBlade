@@ -187,6 +187,56 @@ class Aura:
                 for ex,co in ((1.5,c2),(0,c)):
                     for x1,y1,w in pts: d.ellipse([(x1-w/2-ex)*SS,(y1-w/2-ex)*SS,(x1+w/2+ex)*SS,(y1+w/2+ex)*SS],fill=rgba(co,1))
         s.e.append(f); return s
+    # Lo de las auras que siguen la silueta (las llamas pegadas al cuerpo las hace x-aura-silueta): alrededor queda hueco
+    def anillo(s,c,c2,r=80,a=.9):
+        yy,xx=np.mgrid[-1.15:1.15:300j,-1.15:1.15:300j]; ra=np.hypot(xx,yy); an=np.arctan2(yy,xx); g=[s.r.uniform(0,6) for _ in range(2)]
+        def f(t,A,D):
+            b=.62+.38*np.sin(3*an-2*math.pi*t+g[0]); b2=.5+.5*np.sin(5*an+4*math.pi*t+g[1])
+            al=paso(.05-abs(ra-.95),0,.04)*(.35+.65*b)+paso(.022-abs(ra-.74),0,.02)*b2*.9+.30*paso(ra,.55,.95)*(ra<.95)*b
+            to=np.clip(b*b,0,1)[...,None]; col=hexa(c)*(1-to)+hexa(c2)*to
+            pegar(A,Image.fromarray((np.dstack([col,np.clip(al,0,1)*a])*255).astype('u1'),'RGBA'),CX,PIE+2,r*2.3,r*2.3*.32)
+        s.e.insert(0,f); return s
+    def ramas(s,n,c,c2,ancho=2.6,rx=(58,80),ry=(74,98)):
+        se=int(s.r.integers(1e6))
+        def f(t,A,D):
+            k=int(round(t*F))
+            for i in range(n):
+                r=np.random.default_rng(se+i*997+((k+i)%F)//3*31); fase=(k+i)%3
+                if r.random()<.3: continue
+                th=r.uniform(0,2*math.pi); di=r.choice([-1,1]); X,Y=r.uniform(*rx),r.uniform(*ry); C=D if r.random()<.3 else A; al=(1,.85,.4)[fase]
+                P0=[]; ramita=[]
+                for z in range(int(r.integers(7,12))):
+                    a=th+di*z*.13; q=1+r.uniform(-.13,.13); P0.append((CX+X*math.cos(a)*q,PIE-78+Y*math.sin(a)*q))
+                    if z>1 and r.random()<.4:
+                        x,y=P0[-1]; b=[(x,y)]; an=a+r.uniform(-.9,.9)
+                        for _ in range(int(r.integers(2,5))): x+=math.cos(an)*r.uniform(5,10); y+=math.sin(an)*r.uniform(5,10); an+=r.uniform(-.9,.9); b.append((x,y))
+                        ramita.append(b)
+                im=Image.new('RGBA',C.size); d=ImageDraw.Draw(im)
+                for co,ex in ((c,4),(c2,0)):
+                    for l,g in [(P0,ancho)]+[(b,ancho*.55) for b in ramita]:
+                        for z in range(len(l)-1): d.line([l[z][0]*SS,l[z][1]*SS,l[z+1][0]*SS,l[z+1][1]*SS],fill=rgba(co,al),width=max(1,int(g*(1-.75*z/len(l))*SS+ex)))
+                C.alpha_composite(im)
+        s.e.append(f); return s
+    def destellos(s,n,c,largo=(80,135),a=.5):
+        """Rayos de luz que salen de atrás del cuerpo hacia arriba"""
+        yy,xx=np.mgrid[0:N,0:N].astype(float); X=xx-CX; Y=PIE-70-yy; ra=np.hypot(X,Y); an=np.arctan2(X,Y)
+        ps=[((i+.5)/n*3.5-1.75+s.r.uniform(-.08,.08),s.r.uniform(.035,.085),s.r.uniform(*largo),s.r.uniform(0,6),s.r.choice([1,2])) for i in range(n)]
+        def f(t,A,D):
+            al=np.zeros((N,N))
+            for th,g,l,w,v in ps: al=np.maximum(al,np.exp(-((an-th-.05*math.sin(2*math.pi*t+w))/g)**2)*(1-paso(ra,l*.35,l))*paso(ra,15,45)*(.45+.55*math.sin(2*math.pi*t*v+w)**2))
+            pegar(A,Image.fromarray((np.dstack([np.ones((N,N,3))*hexa(c),al*a])*255).astype('u1'),'RGBA'),CX,N/2,N,N)
+        s.e.append(f); return s
+    def burbujas(s,n,cs,tam=(3,8),x=78,sube=150):
+        ps=[(((i*.618)%1)*2-1,s.r.random(),s.r.uniform(*tam),cs[i%len(cs)],s.r.random()<.35,s.r.uniform(0,6),s.r.uniform(.5,1)) for i in range(n)]
+        def f(t,A,D):
+            for x0,fa,k,(c,c2),fr,w,su in ps:
+                e=(t+fa)%1; X=CX+(x0*.6+(.4 if x0>0 else -.4))*x+5*math.sin(e*9+w); Y=PIE-4-sube*su*e; q=k*(.35+.65*min(1,e*3)); d=ImageDraw.Draw(D if fr else A)
+                if e>.9:  # revienta
+                    for j in range(6): z=q*(1+(e-.9)*8); d.ellipse([(X+z*math.cos(j*1.05)-1)*SS,(Y+z*math.sin(j*1.05)-1)*SS,(X+z*math.cos(j*1.05)+1)*SS,(Y+z*math.sin(j*1.05)+1)*SS],fill=rgba(c2,.9))
+                    continue
+                d.ellipse([(X-q)*SS,(Y-q)*SS,(X+q)*SS,(Y+q)*SS],fill=rgba(c,.55),outline=rgba(c2,.95),width=2)
+                d.ellipse([(X-q*.55)*SS,(Y-q*.6)*SS,(X-q*.1)*SS,(Y-q*.15)*SS],fill=rgba('#ffffff',.9))
+        s.e.append(f); return s
 def luz(im,c,a,rad):
     al=im.getchannel('A').filter(ImageFilter.GaussianBlur(rad*SS)).point(lambda v:int(min(255,v*a)))
     o=Image.new('RGBA',im.size,rgba(c)); o.putalpha(al); o.alpha_composite(im); return o
@@ -205,7 +255,27 @@ def recetas(): return {
  'ruby':(lambda:A(11).sello('#ff3b5e','grieta',7,.9).humo(5,'#6b0016',.6).llamas(14,['#7a0018','#e01238','#ff6b81'],(50,90),50,45,.9).llamas(13,['#ffc2cb','#d10f33','#4a0010'],(85,140),54,80,.95,'trazo',.3).chispas(18,['#ff3b5e','#ffb3bf']),'#ff1f48',.55),
  'esmeralda':(lambda:A(12).sello('#3fe0a0','rayas',12,.85).humo(6,'#0a7a52',.5).llamas(12,['#04543a','#14b87c','#9bf5cf'],(45,82),48,45,.78).cintas(2,['#1fbf83','#8df0c6'],70,5,2.8,(45,120)).vuelan(20,[('#19b27a','#7ff0be','#04543a'),('#5fe08a','#c8ffd6','#0a7a42')],'hoja',(7,12),(52,86)),'#12c987',.5),
  'diamante':(lambda:A(13).sello('#c8f7ff','estrella',11,.9).halo('#ffffff','#7fe3f7',40,8).humo(6,'#a5f0ff',.42).llamas(9,['#5fd3ec','#d8faff','#ffffff'],(70,120),56,70,.75,'trazo',.25).vuelan(12,[('#a9f0ff','#ffffff','#3fb4d6'),('#f3c9ff','#ffffff','#a97be0'),('#fff0b8','#ffffff','#e0b84a')],'cristal',(8,14),(56,84)).chispas(20,['#ffffff'],(1.2,2.4),forma='estrella'),'#9bf0ff',.5),
+ # Estas van junto con x-aura-silueta
+ 'llama':(lambda:A(21).anillo('#ff4a0a','#ffd257').humo(12,'#5a1206',.3,72,(40,65),110).chispas(34,['#ffd257','#ff7a1a','#fff3b0'],(1.2,3),80,170),'#ff5a00',.6),
+ 'tormenta':(lambda:A(22).anillo('#3b5bff','#cfe0ff').ramas(12,'#4a6bff','#ffffff').chispas(18,['#dbe6ff','#8fa8ff'],(1,2.2),85),'#4f6bff',.75),
+ 'escarcha':(lambda:A(23).anillo('#4cc4ff','#ffffff').humo(16,'#dff6ff',.3,80,(45,75),25).vuelan(14,[('#8fdcff','#eafaff','#1c6fb0'),('#c9f1ff','#ffffff','#2b8fd6')],'cristal',(6,13),(66,88),(0,165)).chispas(16,['#ffffff'],(1,1.9),82,forma='estrella'),'#4cc4ff',.5),
+ 'sombra':(lambda:A(24).anillo('#3b0a6b','#c98bff').humo(20,'#1b0433',.62,76,(45,80),125).humo(8,'#6a1cc4',.3,80,(35,60),130).chispas(24,['#c98bff','#8a2be2'],(1,2.4),80),'#6a1cc4',.5),
+ 'sagrada':(lambda:A(25).anillo('#ffc83d','#fffbe0').destellos(13,'#fff0b0',(95,150),.85).chispas(26,['#fff6cf','#ffd95e'],(1.2,2.6),80,165).chispas(9,['#ffffff'],(1.4,2.4),82,forma='estrella'),'#ffd24a',.3),
+ 'veneno':(lambda:A(26).anillo('#3fae1e','#d6ff7a').humo(18,'#2f7d18',.4,76,(40,70),105).burbujas(20,[('#5fd62e','#d6ff7a'),('#9a4be0','#e3b6ff'),('#5fd62e','#d6ff7a')]).chispas(12,['#c9ff6b'],(1,2),80),'#5fd62e',.45),
+ 'furia':(lambda:A(27).anillo('#ff1f3d','#ffc2cb').humo(18,'#4a0010',.55,76,(42,75),130).ramas(5,'#ff1f3d','#ffd9de',2.2).chispas(30,['#ff3b5e','#ffb3bf','#ff1f3d'],(1,2.6),82,175),'#ff1f3d',.6),
+ 'prisma':(lambda:A(28).anillo('#ff5ac8','#7ff3ff').chispas(12,['#ff7ab8','#ffe27a','#8affc0','#7fd4ff','#c9a0ff'],(1.6,2.8),84,165,'estrella').vuelan(10,[('#ff9ad6','#ffe6f6','#c43f9a'),('#8ff0ff','#ffffff','#2fa6d0'),('#ffe58a','#ffffff','#d6a21a')],'cristal',(5,10),(66,88),(5,160)),'#c9a0ff',.45),
 }
+def lenguas(sal):
+    """La máscara de x-aura-silueta: manchas altas que se repiten sin cortes. La unión va por donde hay menos, y ahí queda vacía"""
+    r=np.random.default_rng(5); W,H=192,256; o=np.zeros((H,W))
+    for k in range(4):
+        cx,cy=4<<k,3<<k; a=np.pad(r.random((cy,cx)),3,'wrap').astype('f4')
+        m=np.asarray(Image.fromarray(a).resize((a.shape[1]*W//cx,a.shape[0]*H//cy),Image.BICUBIC)); y,x=3*H//cy,3*W//cx; o+=m[y:y+H,x:x+W]*.5**k
+    al=paso((o-o.min())/(o.max()-o.min()),.43,.52)
+    for eje in (0,1): al=np.roll(al,-int(al.sum(1-eje).argmin()),eje)
+    b=lambda n: np.clip(np.minimum(np.arange(n),n-1-np.arange(n))/8,0,1)
+    al=al*b(H)[:,None]*b(W)[None,:]
+    Image.fromarray((np.dstack([np.ones((H,W,3)),al])*255).astype('u1'),'RGBA').save(f'{sal}/lenguas.webp',lossless=True)
 def hacer(a):
     nom,sal=a; fn,c,g=recetas()[nom]; au=fn(); at,ad=[],[]
     for k in range(F):
@@ -220,6 +290,6 @@ def hacer(a):
         m[0].save(p,save_all=True,append_images=m[1:],duration=83,loop=0,quality=50,alpha_quality=60,method=4); r.append(os.path.getsize(p)//1024)
     return nom,r
 if __name__=='__main__':
-    sal=sys.argv[1]; q=sys.argv[2:] or list(recetas())
+    sal=sys.argv[1]; lenguas(sal); q=sys.argv[2:] or list(recetas())
     with Pool(4) as p:
         for x in p.imap_unordered(hacer,[(n,sal) for n in q]): print(*x,flush=True)

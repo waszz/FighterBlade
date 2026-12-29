@@ -5,7 +5,10 @@
 @php $medida = \App\Models\Post::medidaAura($gif, $factor); @endphp
 <div class="con-aura" style="--aura-alto:calc({{ $medida['alto'] }}px * var(--escala-gif, 1));--aura-x:{{ $medida['costado'] }}px">
     @foreach (['atras', 'adelante'] as $capa)
-        @if ($capa === 'adelante') {{ $slot }} @endif
+        @if ($capa === 'adelante')
+        <x-aura-silueta :aura="$aura" :mini="$mini">{{ $slot }}</x-aura-silueta>
+        {{ $slot }}
+        @endif
         @php $ruta = "images/auras/{$aura}-{$capa}"; @endphp
         <picture class="contents">
             <source media="(prefers-reduced-motion: reduce)" srcset="{{ asset($ruta . '-quieta.webp') }}">

@@ -212,6 +212,28 @@
 @media (prefers-reduced-motion: reduce) { .puesto-brillo, .parte::after, .puesto-chispas::before, .puesto-chispas::after { animation: none; } }
 .aura-capa { position: absolute; z-index: 0; bottom: calc(var(--aura-alto) * -.12); left: calc(50% + var(--aura-x, 0px)); height: var(--aura-alto); width: var(--aura-alto); max-width: none; transform: translateX(-50%); pointer-events: none; }
 .aura-adelante { z-index: 2; }
+/* Las auras que siguen la silueta (x-aura-silueta). La máscara sube a saltos, 12 por segundo: es más liviano y va con los dibujos.
+   La caja sobresale para que entren las llamas; la copia va justo sobre el personaje */
+.aura-silueta { --lado: 70px; --arriba: 90px; --abajo: 30px; position: absolute; z-index: 0; inset: calc(var(--arriba) * -1) calc(var(--lado) * -1) calc(var(--abajo) * -1); display: block; pointer-events: none; will-change: transform; }
+.aura-silueta > .aura-copia { position: absolute; inset: var(--arriba) var(--lado) var(--abajo); z-index: 0; display: block; }
+.aura-silueta > .heroe-tarjeta { overflow: visible; border: 0; background: none; box-shadow: none; }
+.aura-copia * { filter: none !important; will-change: auto !important; }
+/* El filtro va en la copia o, en x-heroe, en su dibujo, que es más chico que la tarjeta */
+.aura-copia:not(.con-su-aura) { filter: var(--pinta); }
+.aura-copia.con-su-aura > :is(img, .muneco) { filter: var(--pinta) !important; }
+.aura-copia :is(.muneco-capas, .puesto-brillo, .puesto-chispas) { animation: none; }
+.aura-s-fuera, .aura-s-llama { -webkit-mask: var(--lenguas) 0 0 / 120px 170px; mask: var(--lenguas) 0 0 / 120px 170px; animation: auraSube 1.5s steps(18) infinite; }
+.aura-s-fuera { opacity: .8; }
+.aura-s-llama { mix-blend-mode: screen; }
+.aura-s-llama:not(.aura-s-mini) { -webkit-mask-size: 90px 120px; mask-size: 90px 120px; animation: auraSubeCerca 1s steps(12) infinite; }
+/* El resplandor de un gif: una máscara llena que se mueve, no se nota. Sin eso, al cambiar de cuadro el navegador deja hilitos del contorno anterior */
+.aura-s-luz.aura-s-gif { -webkit-mask: linear-gradient(#000, #000) 0 0 / 100% 170px; mask: linear-gradient(#000, #000) 0 0 / 100% 170px; animation: auraSube 1.5s steps(18) infinite; }
+.aura-s-prisma { animation: auraPrisma 3s steps(36) infinite; }
+.aura-s-prisma:is(.aura-s-fuera, .aura-s-llama, .aura-s-luz.aura-s-gif) { animation: auraSube 1.5s steps(18) infinite, auraPrisma 3s steps(36) infinite; }
+@keyframes auraSube { to { -webkit-mask-position: 0 -170px; mask-position: 0 -170px; } }
+@keyframes auraSubeCerca { from { -webkit-mask-position: 30px 0; mask-position: 30px 0; } to { -webkit-mask-position: 30px -120px; mask-position: 30px -120px; } }
+@keyframes auraPrisma { to { filter: hue-rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .aura-silueta:not(.aura-s-luz.aura-s-gif) { animation: none !important; } }
 
 @keyframes cosMover { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
 @keyframes cosFuegoBrillo { from { box-shadow: 0 0 6px rgba(255, 106, 0, .6); } to { box-shadow: 0 0 14px rgba(255, 60, 0, .95); } }

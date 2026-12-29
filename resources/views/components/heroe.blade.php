@@ -15,6 +15,12 @@
 <span {{ $attributes->merge(['class' => ($suelto ? 'heroe-suelto' : 'heroe-tarjeta') . ($aura ? ' con-su-aura' : ''), 'title' => $nombre, 'style' => '--heroe: ' . ($skin['color'] ?? \App\Support\Muneco::ROPA[\App\Support\Muneco::colores($jugador)[2]])]) }}>
     @foreach ($aura ? ['atras', 'adelante'] : ['adelante'] as $capa)
     @if ($capa === 'adelante')
+    {{-- Lo mismo sin alas ni reflejos, para la silueta del aura --}}
+    <x-aura-silueta :aura="$aura" :mini="! $suelto" :clase="($suelto ? 'heroe-suelto' : 'heroe-tarjeta') . ' con-su-aura'">
+        @if ($skin)<img src="{{ asset("storage/heroes/{$skin['dibujo']}.webp") }}" alt="" loading="lazy">
+        @else<span class="muneco"><span class="muneco-capas"><span class="muneco-tramo" style="{{ $fondo(collect($tramos)->pluck('capas')->flatten()->all()) }}"></span></span></span>
+        @endif
+    </x-aura-silueta>
     @if ($skin)
     {{-- Dos skins ya traen sus alas --}}
     @if ($alas && empty($skin['alada']))<span class="muneco"><x-alas :dibujo="$alas" :mini="! $suelto" /></span>@endif

@@ -62,6 +62,15 @@ class Cosmeticos
         'aura_ruby'          => ['tipo' => 'aura', 'nombre' => 'Aura Ruby',      'precio' => 500, 'dibujo' => 'ruby'],
         'aura_esmeralda'     => ['tipo' => 'aura', 'nombre' => 'Aura Esmeralda', 'precio' => 500, 'dibujo' => 'esmeralda'],
         'aura_diamante'      => ['tipo' => 'aura', 'nombre' => 'Aura Diamante',  'precio' => 600, 'dibujo' => 'diamante'],
+        // Estas además siguen la silueta (SILUETAS)
+        'aura_llama'         => ['tipo' => 'aura', 'nombre' => 'Aura Llama Viva',     'precio' => 650, 'dibujo' => 'llama'],
+        'aura_tormenta'      => ['tipo' => 'aura', 'nombre' => 'Aura de Tormenta',    'precio' => 650, 'dibujo' => 'tormenta'],
+        'aura_escarcha'      => ['tipo' => 'aura', 'nombre' => 'Aura de Escarcha',    'precio' => 650, 'dibujo' => 'escarcha'],
+        'aura_veneno'        => ['tipo' => 'aura', 'nombre' => 'Aura Venenosa',       'precio' => 650, 'dibujo' => 'veneno'],
+        'aura_sombra'        => ['tipo' => 'aura', 'nombre' => 'Aura de las Sombras', 'precio' => 700, 'dibujo' => 'sombra'],
+        'aura_furia'         => ['tipo' => 'aura', 'nombre' => 'Aura Furia Carmesí',  'precio' => 700, 'dibujo' => 'furia'],
+        'aura_sagrada'       => ['tipo' => 'aura', 'nombre' => 'Aura Sagrada',        'precio' => 750, 'dibujo' => 'sagrada'],
+        'aura_prisma'        => ['tipo' => 'aura', 'nombre' => 'Aura Prisma',         'precio' => 800, 'dibujo' => 'prisma'],
         // Alas y capas. dibujo: storage/app/public/alas/{dibujo}.webp, -mini y -quieta (resources/alas/instalar.py)
         'alas_cerezo'     => ['tipo' => 'alas', 'nombre' => 'Alas de Flor de Cerezo',      'precio' => 400, 'dibujo' => 'cerezo'],
         'alas_murcielago' => ['tipo' => 'alas', 'nombre' => 'Alas de las Sombras',         'precio' => 500, 'dibujo' => 'murcielago'],
@@ -119,6 +128,19 @@ class Cosmeticos
         'heroe_demonio'     => ['tipo' => 'heroe', 'nombre' => 'Serafín Demoníaco',        'pide' => ['nivel', 100], 'dibujo' => 'demonio', 'alada' => true, 'color' => '#e11d48'],
         'heroe_magister'    => ['tipo' => 'heroe', 'nombre' => 'Magíster del Rayo',        'precio' => 400, 'dibujo' => 'magister', 'color' => '#facc15'],
         'heroe_neon'        => ['tipo' => 'heroe', 'nombre' => 'Espadachina de Neón',      'precio' => 600, 'dibujo' => 'neon', 'color' => '#d946ef'],
+    ];
+
+    // Auras con llamas pegadas a la silueta del personaje, sea cual sea (x-aura-silueta). dibujo => [color de afuera, color de adentro,
+    // cuánto se retuercen las llamas, cuánto suben]
+    const SILUETAS = [
+        'llama'    => ['#ff3b00', '#ffb520', 34, 1],
+        'tormenta' => ['#2b3cff', '#8fbcff', 52, .8],
+        'escarcha' => ['#1c8fe0', '#c4f0ff', 22, .7],
+        'veneno'   => ['#1e8a12', '#8cf04a', 34, .9],
+        'sombra'   => ['#3a0a78', '#9a3cf0', 44, 1.15],
+        'furia'    => ['#a30018', '#ff3b52', 38, 1.2],
+        'sagrada'  => ['#e08a00', '#ffeaa0', 20, 1],
+        'prisma'   => ['#ff2ea6', '#ff8ad8', 30, .9],
     ];
 
     // Lo que hay que hacer para ganar un título, un marco o una skin
