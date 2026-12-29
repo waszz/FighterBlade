@@ -167,6 +167,15 @@ class Muneco
         return $capas ? [...$tramos, ['capas' => $capas, 'brillo' => null]] : $tramos;
     }
 
+    // La reliquia que flota al lado (las mágicas que no se cuelgan): ['ruta' => ..., 'brillo' => 'brillo-25'|null], o null
+    public static function flota(Personaje $jugador): ?array
+    {
+        $clave = self::clave($jugador->reliquia);
+
+        return $clave && self::esta("{$clave}-flota")
+            ? ['ruta' => self::CARPETA . "{$clave}-flota.webp", 'brillo' => Herreria::brillo((int) $jugador->reliquia->forja) ?: null] : null;
+    }
+
     // Su cara con el casco y la armadura que lleva puestos, para asset('storage/' . ...), o null. Se arma la primera vez que hace falta
     // y queda guardada. En una lista, traer antes las relaciones casco y armadura
     public static function cara(Personaje $jugador): ?string

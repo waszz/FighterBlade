@@ -31,7 +31,11 @@
         <span class="muneco-tramo" style="{{ $fondo($tramo['capas']) }}"></span>
         @if ($tramo['brillo'])<span class="muneco-reflejo {{ $tramo['brillo'] }}" style="--silueta:url('{{ asset('storage/' . end($tramo['capas'])) }}')"></span>@endif
         @endforeach
-    </span></span>
+    </span>
+    @if ($flota = \App\Support\Muneco::flota($jugador))
+    <span class="muneco-flota"><span class="muneco-tramo" style="{{ $fondo([$flota['ruta']]) }}"></span>@if ($flota['brillo'])<span class="muneco-reflejo {{ $flota['brillo'] }}" style="--silueta:url('{{ asset('storage/' . $flota['ruta']) }}')"></span>@endif</span>
+    @endif
+    </span>
     @endif
     @endif
     @if ($aura)
