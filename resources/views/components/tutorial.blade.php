@@ -58,6 +58,14 @@
             'Las misiones de explorador avanzan solas y dan premios. Descubriendo también ganás títulos y marcos para tu foto: se ponen en Extras, en Cosméticos.',
             'Cada mascota sabe hacer algo: puesta, te da más chance de encontrar criaturas, cofres, minerales, hierbas o reliquias. Tocala en tu inventario para ver qué hace.',
         ]],
+        ['Actividades', '🧰', [
+            'Los trabajos y los minijuegos se pueden hacer siempre, también mientras entrenás. No frenan ni cambian tu entrenamiento.',
+            ['Ayudante de herrero: consigue gemas para la Herrería.', 'Pescador: vende lo que pesca y completa la colección de peces de Hallazgos.', 'Alquimista: junta hierbas para preparar pociones.', 'Comerciante: gana oro.', 'Explorador: encuentra hallazgos de la zona donde estás, hierbas y gemas.'],
+            'Los trabajos avanzan solos, no hace falta que estés conectado. Podés tener uno a la vez y sumar hasta ' . intdiv(\App\Support\Actividades::MINUTOS_POR_DIA, 60) . ' horas por día. Si lo dejás antes, no cobrás nada.',
+            'Cada profesión sube de nivel por su cuenta: Principiante, Aprendiz, Oficial, Experto y Maestro. Los rangos abren trabajos que pagan más y, desde Oficial, un encargo especial por día.',
+            ['Memoria: encontrar las parejas.', 'Ganzúas: buscar el punto justo de cada traba para abrir un cofre.', 'Reflejos: tocar en el momento justo.', 'Runas mágicas: descubrir una combinación con pistas.'],
+            'Cada minijuego da premio ' . \App\Support\Minijuegos::PREMIOS_POR_DIA . ' veces por día y tiene ' . \App\Support\Minijuegos::NIVEL_MAXIMO . ' niveles. Practicar no tiene límite, pero no da premios.',
+        ]],
         ['Pelear', '⚔️', [
             'Cuando aparece un enemigo elegís "Atacar" o "Huir". La pelea se juega sola, en ' . \App\Livewire\Explorar::RONDAS . ' rondas: en cada una ataca uno solo, por sorteo (el más rápido tiene más chance), y gana el que hizo más daño en total. El Poder de Batalla, el tipo de daño y los poderes de cada uno son los que pesan: tener más poder te da más chance, pero no te asegura ganar.',
             'Si el golpe del rival no supera tu defensa, frenás la mitad. En los golpes críticos, si están parejos, se tiran dados.',

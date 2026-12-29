@@ -11,11 +11,8 @@
     <h2 class="text-center text-3xl font-extrabold text-orange-400 mb-2 [text-shadow:0_3px_0_#000]"><x-icono-seccion nombre="entrenar" class="align-middle" /> Entrenamiento</h2>
 
     {{-- Escena: la zona de fondo, mi personaje a la izquierda y el maestro a la derecha --}}
-    <div class="relative w-full min-h-[300px] sm:min-h-[340px] metal-marco rounded-xl overflow-hidden select-none"
-         @if ($estado === 'entrenando')
-             x-data="{ fin: Date.now() / 1000 + {{ $segundos }}, s: {{ $segundos }}, avisado: false }"
-             x-init="setInterval(() => { s = Math.max(0, Math.ceil(fin - Date.now() / 1000)); if (s <= 0 && !avisado) { avisado = true; $wire.$refresh() } }, 500)"
-         @endif>
+    {{-- Sin @if adentro de la etiqueta: Livewire le mete su marca y el contador no arranca --}}
+    <div wire:key="escena-{{ $estado }}" x-data="cuentaActividad({{ $estado === 'entrenando' ? $segundos : 0 }})" class="relative w-full min-h-[300px] sm:min-h-[340px] metal-marco rounded-xl overflow-hidden select-none">
         @if ($lugar?->gif)
             <img src="{{ asset('storage/posts/' . $lugar->gif) }}" alt="{{ $lugar->nombre }}" class="absolute inset-0 w-full h-full object-cover object-bottom">
         @endif
@@ -79,6 +76,12 @@
                 <button type="button" wire:click="reclamar" wire:loading.attr="disabled" class="{{ $boton }} !text-green-400">Reclamar +{{ $expTexto }} EXP</button>
             @endif
         </div>
+    </div>
+
+    {{-- Los trabajos y los minijuegos no frenan el entrenamiento --}}
+    <div class="metal-panel mt-3 flex flex-wrap items-center justify-center gap-3 rounded-xl p-3 text-center">
+        <p class="text-sm text-gray-200">{{ $estado === 'entrenando' ? 'Mientras esperás, podés hacer trabajos y jugar minijuegos.' : 'También podés hacer trabajos y jugar minijuegos, incluso mientras entrenás.' }}</p>
+        <button type="button" x-on:click="Livewire.dispatch('cambiarSeccion', { nuevaSeccion: 'actividades' })" class="boton-metal boton-oro flex items-center gap-2"><x-icono-seccion nombre="actividades" class="!h-6 !w-6" /> Actividades</button>
     </div>
 
     <p class="mt-2 text-center text-xs text-gray-400">Mientras entrenás no podés salir de expedición, atacar, hacer misiones, torre ni caza, ni viajar. Te pueden atacar y podés aceptar duelos e intercambios. La recompensa es siempre la mitad de la experiencia que pide el nivel en el que estás al reclamarla.</p>

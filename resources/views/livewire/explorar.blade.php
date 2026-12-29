@@ -521,6 +521,13 @@
         <x-icono-seccion nombre="entrenar" />
         Entrenar
       </button>
+      {{-- Trabajos y minijuegos: se puede mientras se entrena --}}
+      <button type="button" x-on:click="Livewire.dispatch('cambiarSeccion', { nuevaSeccion: 'actividades' })"
+        class="{{ $botonCiudad }} relative" style="--c:#eab308">
+        @if ($trabajoListo = \App\Support\Actividades::pendientes($personaje->id))<span class="aviso-numero" title="Terminaste un trabajo">{{ $trabajoListo }}</span>@endif
+        <x-icono-seccion nombre="actividades" />
+        Actividades
+      </button>
       </div>
       @endif
     </div>

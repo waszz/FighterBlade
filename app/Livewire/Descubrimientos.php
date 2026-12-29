@@ -17,7 +17,7 @@ class Descubrimientos extends Component
 
     const PESTANAS = ['zonas' => 'Zonas', 'coleccion' => 'Colección', 'misiones' => 'Misiones', 'pociones' => 'Pociones'];
     // Los números de cada zona (Exploracion::TIPOS) que entran en cada parte de la colección
-    const COLECCIONES = ['criaturas' => ['Bestiario', [1, 2, 3]], 'materiales' => ['Materiales', [4]], 'reliquias' => ['Reliquias', [5]], 'tesoros' => ['Tesoros', [6]], 'extraordinarios' => ['Extraordinarios', []]];
+    const COLECCIONES = ['criaturas' => ['Bestiario', [1, 2, 3]], 'materiales' => ['Materiales', [4]], 'reliquias' => ['Reliquias', [5]], 'tesoros' => ['Tesoros', [6]], 'extraordinarios' => ['Extraordinarios', []], 'peces' => ['Peces', []]];
 
     #[Locked]
     public string $pestana = 'zonas';

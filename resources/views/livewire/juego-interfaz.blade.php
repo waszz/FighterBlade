@@ -287,6 +287,7 @@
                     ['seccion' => 'viajar', 'nombre' => 'Viajar'],
                     ['seccion' => 'mercado', 'nombre' => 'Mercado'],
                     ['seccion' => 'forja', 'nombre' => 'Herrería'],
+                    ['seccion' => 'actividades', 'nombre' => 'Actividades'],
                     ['seccion' => 'extra', 'nombre' => 'Extras'],
                 ];
                 $botonesMovilDer = [
@@ -299,13 +300,14 @@
                     ['seccion' => 'calendario', 'nombre' => 'Calendario'],
                     ['seccion' => 'torneo', 'nombre' => 'Torneo'],
                 ];
-                // En el inventario se necesita el ancho: quedan solo Extras y Ranking (la Ciudad está en la barra de arriba)
-                if ($seccion === 'inventario') {
+                // En el inventario y en Actividades (los minijuegos) se necesita el ancho: quedan solo Extras y Ranking (la Ciudad está en la barra de arriba)
+                if (in_array($seccion, ['inventario', 'actividades'], true)) {
                     $botonesMovilIzq = array_values(array_filter($botonesMovilIzq, fn ($b) => $b['seccion'] === 'extra'));
                     $botonesMovilDer = array_values(array_filter($botonesMovilDer, fn ($b) => $b['seccion'] === 'ranking'));
                 }
                 // Premios del Pase de batalla sin reclamar: el número rojo de su botón
                 $premiosPase = \App\Support\PaseBatalla::cantidadPendientes($personaje);
+                $trabajoListo = \App\Support\Actividades::pendientes($personaje->id);
                 $botonRedondo = 'metal-boton flex items-center justify-center rounded-full text-white bg-gradient-to-b';
                 $botonCuadrado = 'metal-boton w-11 h-11 shrink-0 flex items-center justify-center rounded-lg text-white bg-gradient-to-b from-slate-600 to-slate-900';
             @endphp
@@ -341,6 +343,7 @@
                             class="relative {{ $botonRedondo }} w-11 h-11 text-lg {{ $seccion === $boton['seccion'] ? 'border-yellow-400 from-green-600 to-green-900' : 'from-slate-600 to-slate-900' }}">
                             <x-icono-seccion :nombre="$boton['seccion']" />
                             @if ($boton['seccion'] === 'pase' && $premiosPase)<span class="aviso-numero">{{ $premiosPase }}</span>@endif
+                            @if ($boton['seccion'] === 'actividades' && $trabajoListo)<span class="aviso-numero" title="Terminaste un trabajo">{{ $trabajoListo }}</span>@endif
                         </button>
                     @endforeach
                 </div>
@@ -359,7 +362,7 @@
                 {{-- Ícono arriba y nombre abajo; la sección abierta queda con el borde dorado. Personajes, Poderes y Equipos van en la ciudad, debajo de los usuarios de la zona --}}
                 <div class="flex flex-wrap justify-center items-center gap-1.5">
                     @foreach ([
-                        'inicio' => 'Ciudad', 'inventario' => 'Inventario', 'pase' => 'Pase', 'mercado' => 'Mercado', 'forja' => 'Herrería', 'viajar' => 'Viajar', 'clan' => 'Clan', 'ranking' => 'Ranking', 'casino' => 'Casino',
+                        'inicio' => 'Ciudad', 'inventario' => 'Inventario', 'pase' => 'Pase', 'mercado' => 'Mercado', 'forja' => 'Herrería', 'actividades' => 'Actividades', 'viajar' => 'Viajar', 'clan' => 'Clan', 'ranking' => 'Ranking', 'casino' => 'Casino',
                         'extra' => 'Extras', 'galeria' => 'Mis Personajes', 'peleas' => 'Mis Peleas', 'drops' => 'Mis Drops', 'calendario' => 'Calendario', 'torneo' => 'Torneo',
                     ] as $clave => $nombre)
                         <button type="button" wire:key="nav-{{ $clave }}" wire:click="cambiarSeccion('{{ $clave }}')"
@@ -367,6 +370,7 @@
                             <x-icono-seccion :nombre="$clave === 'inicio' ? 'ciudad' : $clave" />
                             {{ $nombre }}
                             @if ($clave === 'pase' && $premiosPase)<span class="aviso-numero">{{ $premiosPase }}</span>@endif
+                            @if ($clave === 'actividades' && $trabajoListo)<span class="aviso-numero" title="Terminaste un trabajo">{{ $trabajoListo }}</span>@endif
                         </button>
                     @endforeach
                     {{-- Notificaciones del juego y transacciones --}}
@@ -420,6 +424,8 @@
                 @livewire('jefe', ['personaje' => $personaje], key('jefe-'.($reloadCounters['jefe'] ?? 0)))
                 @elseif ($seccion === 'mazmorra')
                 @livewire('mazmorra', ['personaje' => $personaje], key('mazmorra-'.($reloadCounters['mazmorra'] ?? 0)))
+                @elseif ($seccion === 'actividades')
+                @livewire('actividades', ['personaje' => $personaje], key('actividades-'.($reloadCounters['actividades'] ?? 0)))
                 @elseif ($seccion === 'entrenar')
                 @livewire('entrenar', ['personaje' => $personaje], key('entrenar-'.($reloadCounters['entrenar'] ?? 0)))
                 @elseif ($seccion === 'pase')

@@ -24,7 +24,7 @@ class ReinicioJuego
         'peleas', 'torneo_peleas', 'torneo_participantes', 'torneos', 'casino_tiradas', 'cazas', 'desafios', 'estados_temporales',
         'exploracion_rapida', 'guerra_viajeros', 'guerras_clanes', 'inventario', 'objeto_personaje', 'clan_inventario', 'jefe_intentos', 'mazmorras',
         'mision_personaje', 'notificaciones_juego', 'pases', 'personaje_post_historial', 'transacciones', 'solicitud_clans',
-        'clans', 'buffs', 'mensajes', 'descubrimientos', 'exploradores',
+        'clans', 'buffs', 'mensajes', 'descubrimientos', 'exploradores', 'profesiones', 'trabajos', 'minijuegos',
     ];
 
     // No se borran, pero van en el respaldo: al restaurarlo vuelven a como estaban

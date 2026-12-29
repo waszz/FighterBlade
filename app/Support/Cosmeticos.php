@@ -101,6 +101,11 @@ class Cosmeticos
         'titulo_arqueologo' => ['tipo' => 'titulo', 'nombre' => 'Arqueólogo', 'pide' => ['reliquias', 10]],
         'titulo_cazatesoros' => ['tipo' => 'titulo', 'nombre' => 'Cazatesoros', 'pide' => ['tesoros', 10]],
         'titulo_cartografo' => ['tipo' => 'titulo', 'nombre' => 'Cartógrafo', 'pide' => ['zonas', 10]],
+        // Los de la sección Actividades (App\Support\Actividades)
+        'titulo_artesano' => ['tipo' => 'titulo', 'nombre' => 'Artesano', 'pide' => ['oficios', 1]],
+        'titulo_maestro' => ['tipo' => 'titulo', 'nombre' => 'Maestro de Oficio', 'pide' => ['maestrias', 1]],
+        'titulo_oficios' => ['tipo' => 'titulo', 'nombre' => 'Leyenda de los Oficios', 'pide' => ['maestrias', 5]],
+        'titulo_mares' => ['tipo' => 'titulo', 'nombre' => 'Señor de los Mares', 'pide' => ['peces', 12]],
         'titulo_suerte' => ['tipo' => 'titulo', 'nombre' => 'Elegido por la Suerte', 'pide' => ['extraordinarios', 1]],
         'titulo_leyenda' => ['tipo' => 'titulo', 'nombre' => 'Leyenda Viviente', 'pide' => ['zonas', 41]],
         'marco_viajero' => ['tipo' => 'marco', 'nombre' => 'Marco del Viajero', 'pide' => ['zonas', 3], 'clase' => 'cos-marco-viajero'],
@@ -149,13 +154,18 @@ class Cosmeticos
         'reliquias' => ['Encontrá una reliquia', 'Encontrá %d reliquias distintas'], 'tesoros' => ['Encontrá un tesoro', 'Encontrá %d tesoros distintos'],
         'extraordinarios' => ['Encontrá un hallazgo extraordinario', 'Encontrá %d hallazgos extraordinarios'],
         'nivel' => ['', 'Llegá al nivel %d'], 'torre' => ['', 'Superá %d pisos de la Torre'], 'jefes' => ['Vencé al jefe de la semana', 'Vencé %d veces al jefe de la semana'],
+        'oficios' => ['Llegá a Oficial en una profesión', 'Llegá a Oficial en %d profesiones'], 'maestrias' => ['Llegá a Maestro en una profesión', 'Llegá a Maestro en %d profesiones'],
+        'peces' => ['Pescá un pez', 'Pescá los %d peces distintos'],
     ];
+
+    // Los que no se ganan en las expediciones
+    const PIDE_APARTE = ['nivel', 'torre', 'jefes', 'oficios', 'maestrias', 'peces'];
 
     public static function comoSeGana(array $cosmetico): string
     {
         [$que, $cuantos] = $cosmetico['pide'];
 
-        return sprintf(self::PIDE[$que][$cuantos > 1], $cuantos) . (in_array($que, ['nivel', 'torre', 'jefes'], true) ? '' : ' en tus expediciones');
+        return sprintf(self::PIDE[$que][$cuantos > 1], $cuantos) . (in_array($que, self::PIDE_APARTE, true) ? '' : ' en tus expediciones');
     }
 
     public static function delTipo(string $tipo): array

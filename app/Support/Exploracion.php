@@ -130,6 +130,14 @@ class Exploracion
             return $texto ? ['clave' => $clave, 'zona' => 'x', 'n' => $n, 'grupo' => 'extraordinario', 'tipo' => 'Hallazgo extraordinario', 'rareza' => 'legendario',
                 'nombre' => strtok($texto, '|'), 'imagen' => "images/hallazgos/{$clave}.webp", 'detalle' => self::EXTRAORDINARIOS[$n]] : null;
         }
+        // Los peces de los trabajos y los minijuegos (App\Support\Actividades)
+        if ($zona === 'p') {
+            $texto = config("hallazgos.otros.{$clave}");
+            $rareza = collect(Actividades::PECES)->search(fn ($peces) => in_array($n, $peces, true));
+
+            return $texto && $rareza ? ['clave' => $clave, 'zona' => 'p', 'n' => $n, 'grupo' => 'pez', 'tipo' => 'Pez', 'rareza' => $rareza,
+                'nombre' => strtok($texto, '|'), 'imagen' => "images/hallazgos/{$clave}.webp"] : null;
+        }
         $texto = config('hallazgos.zonas')[$zona][$n - 1] ?? null;
 
         return $texto ? ['clave' => $clave, 'zona' => $zona, 'n' => $n, 'grupo' => self::TIPOS[$n]['grupo'], 'tipo' => self::TIPOS[$n]['nombre'],
@@ -219,7 +227,7 @@ class Exploracion
         };
     }
 
-    private static function elegir(string $zona, string $grupo, array $tiene): string
+    public static function elegir(string $zona, string $grupo, array $tiene): string
     {
         $pesos = [];
         foreach (self::TIPOS as $n => $tipo) {
@@ -298,7 +306,7 @@ class Exploracion
     }
 
     // Da un hallazgo: el oro y lo demás quedan en $personaje (lo guarda el que llama) y los objetos se crean. Devuelve lo que se muestra
-    private static function aplicar(Personaje $personaje, array $suceso, int $nivel, array &$suma): array
+    public static function aplicar(Personaje $personaje, array $suceso, int $nivel, array &$suma): array
     {
         $base = Explorar::ORO_ZONA_INICIAL + Explorar::ORO_POR_NIVEL_ZONA * $nivel;
         $da = [];
@@ -393,7 +401,7 @@ class Exploracion
     }
 
     // Suma una vez ese descubrimiento. Devuelve si es la primera
-    private static function anotar(Personaje $personaje, string $clave): bool
+    public static function anotar(Personaje $personaje, string $clave): bool
     {
         $fila = DB::table('descubrimientos')->where('personaje_id', $personaje->id)->where('clave', $clave);
         if ($fila->increment('veces', 1, ['updated_at' => now()])) {
@@ -404,13 +412,13 @@ class Exploracion
         return true;
     }
 
-    private static function pocion(array $datos): array
+    public static function pocion(array $datos): array
     {
         return ['nombre' => $datos['nombre'], 'tipo' => 'pocion', 'pocion' => true, 'nivel' => 1, 'imagen' => $datos['imagen'], 'descripcion' => $datos['descripcion'],
             'stats' => ['usos_restantes' => 1, 'usos_totales' => 1, 'multiplicador' => $datos['multiplicador'], 'afecta' => $datos['afecta']]];
     }
 
-    private static function guardar(Personaje $personaje, array $objeto): void
+    public static function guardar(Personaje $personaje, array $objeto): void
     {
         Objeto::create(array_intersect_key($objeto, array_flip((new Objeto)->getFillable())) + ['personaje_id' => $personaje->id]);
     }
@@ -434,12 +442,12 @@ class Exploracion
     public static function cuenta(array $descubiertos): array
     {
         $claves = collect(array_keys($descubiertos))->filter(fn ($clave) => self::dato($clave));
-        $de = fn (array $numeros) => $claves->filter(fn ($c) => $c[0] !== 'x' && in_array((int) substr($c, -1), $numeros, true))->count();
+        $de = fn (array $numeros) => $claves->filter(fn ($c) => ctype_digit($c[0]) && in_array((int) substr($c, -1), $numeros, true))->count();
 
         return [
             'criaturas' => $de([1, 2, 3]), 'reliquias' => $de([5]), 'tesoros' => $de([6]),
-            'extraordinarios' => $claves->filter(fn ($c) => $c[0] === 'x')->count(),
-            'zonas' => $claves->reject(fn ($c) => $c[0] === 'x')->countBy(fn ($c) => substr($c, 0, -2))->filter(fn ($n) => $n === count(self::TIPOS))->keys()->all(),
+            'extraordinarios' => $claves->filter(fn ($c) => $c[0] === 'x')->count(), 'peces' => $claves->filter(fn ($c) => $c[0] === 'p')->count(),
+            'zonas' => $claves->filter(fn ($c) => ctype_digit($c[0]))->countBy(fn ($c) => substr($c, 0, -2))->filter(fn ($n) => $n === count(self::TIPOS))->keys()->all(),
         ];
     }
 
@@ -552,6 +560,9 @@ class Exploracion
         $cuenta['nivel'] = (int) $personaje->nivel;
         $cuenta['torre'] = $personaje->torre_vuelta ? PHP_INT_MAX : (int) $personaje->torre_piso; // en otra vuelta: ya llegó a la cima
         $cuenta['jefes'] = DB::table('jefe_intentos')->where('personaje_id', $personaje->id)->where('derrotado', true)->count();
+        $rangos = array_column(Actividades::profesiones($personaje->id), 'rango'); // sección Actividades
+        $cuenta['oficios'] = count(array_filter($rangos, fn ($rango) => $rango >= 2));
+        $cuenta['maestrias'] = count(array_filter($rangos, fn ($rango) => $rango >= 4));
         foreach ($faltan as $clave => $cosmetico) {
             if ($cuenta[$cosmetico['pide'][0]] < $cosmetico['pide'][1]) {
                 continue;
@@ -560,7 +571,7 @@ class Exploracion
                 $que = $cosmetico['tipo'] === 'titulo' ? 'el título' : 'el marco';
                 NotificacionJuego::avisar($personaje->id, '🏆', $cosmetico['tipo'] === 'heroe'
                     ? "¡Desbloqueaste la skin {$cosmetico['nombre']}! Ponétela en Extras → Cosméticos → Skins."
-                    : "¡Ganaste {$que} {$cosmetico['nombre']} explorando! Ponételo en Extras → Cosméticos.");
+                    : "¡Ganaste {$que} {$cosmetico['nombre']}" . (in_array($cosmetico['pide'][0], Cosmeticos::PIDE_APARTE, true) ? '' : ' explorando') . '! Ponételo en Extras → Cosméticos.');
             }
         }
     }

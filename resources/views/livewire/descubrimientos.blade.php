@@ -66,14 +66,17 @@
             @endforeach
         </div>
         @php
-            $datos = $coleccion === 'extraordinarios'
-                ? array_map(fn ($n) => Exploracion::dato("x-{$n}"), array_keys(Exploracion::EXTRAORDINARIOS))
-                : $zonas->sortBy('nivel')->keys()->flatMap(fn ($zona) => array_map(fn ($n) => Exploracion::dato("{$zona}-{$n}"), \App\Livewire\Descubrimientos::COLECCIONES[$coleccion][1]))->all();
+            $datos = match ($coleccion) {
+                'extraordinarios' => array_map(fn ($n) => Exploracion::dato("x-{$n}"), array_keys(Exploracion::EXTRAORDINARIOS)),
+                'peces' => array_map(fn ($n) => Exploracion::dato("p-{$n}"), array_merge(...array_values(\App\Support\Actividades::PECES))),
+                default => $zonas->sortBy('nivel')->keys()->flatMap(fn ($zona) => array_map(fn ($n) => Exploracion::dato("{$zona}-{$n}"), \App\Livewire\Descubrimientos::COLECCIONES[$coleccion][1]))->all(),
+            };
             $tiene = count(array_filter($datos, fn ($d) => isset($descubiertos[$d['clave']])));
         @endphp
         <section wire:key="coleccion-{{ $coleccion }}" class="metal-panel rounded-xl p-3">
             <p class="mb-3 text-center text-sm text-gray-300">
                 @if ($coleccion === 'extraordinarios') Pueden aparecer en cualquier zona, pero casi nunca pasa. @endif
+                @if ($coleccion === 'peces') Se pescan en Actividades, con los trabajos de Pescador y el minijuego Reflejos. @endif
                 Descubriste <b class="text-white">{{ $tiene }} de {{ count($datos) }}</b>
             </p>
             <div class="grid gap-y-1 [grid-template-columns:repeat(auto-fill,minmax(6.25rem,1fr))]">
@@ -107,7 +110,7 @@
     </div>
     @else
     <div wire:key="pestana-pociones">
-        <p class="mb-3 text-center text-sm text-gray-300">Tenés <b class="text-white">{{ $miles($personaje->hierbas) }} hierbas</b>. Se juntan en las expediciones. La poción va a tu inventario.</p>
+        <p class="mb-3 text-center text-sm text-gray-300">Tenés <b class="text-white">{{ $miles($personaje->hierbas) }} hierbas</b>. Se juntan en las expediciones y con los trabajos de Alquimista, en Actividades. La poción va a tu inventario.</p>
         <div class="mx-auto grid max-w-4xl gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr))]">
             @foreach (Exploracion::recetas() as $clave => $receta)
             <section wire:key="receta-{{ $clave }}" class="metal-panel flex flex-col items-center rounded-xl p-3 text-center">
@@ -142,7 +145,7 @@
                     <img src="{{ asset($dato['imagen']) }}" alt="" @class(['sin-descubrir' => ! $veces])>
                 </x-marco-parte>
             </div>
-            <p class="text-sm text-gray-200">{{ $lugar ? "Se encuentra en {$lugar->nombre} (nivel {$lugar->nivel})." : 'Puede aparecer en cualquier zona.' }}</p>
+            <p class="text-sm text-gray-200">{{ $lugar ? "Se encuentra en {$lugar->nombre} (nivel {$lugar->nivel})." : ($dato['zona'] === 'p' ? 'Se pesca en Actividades, con los trabajos de Pescador y el minijuego Reflejos.' : 'Puede aparecer en cualquier zona.') }}</p>
             <p class="mt-1 text-sm {{ $veces ? 'text-yellow-300' : 'text-gray-400' }}">{{ $veces ? 'Lo encontraste ' . ($veces === 1 ? 'una vez.' : $miles($veces) . ' veces.') : 'Todavía no lo encontraste.' }}</p>
         </div>
     </div>

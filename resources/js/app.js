@@ -1,6 +1,7 @@
 import './bootstrap';
 import './forja';
 import './equipos';
+import './minijuegos';
 import './pedidos';
 import 'swiper/css';
 import 'swiper/css/navigation';

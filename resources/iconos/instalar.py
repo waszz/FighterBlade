@@ -16,7 +16,7 @@ def tono(im,h,s=1,v=1):
     al=im.getchannel('A'); H=np.asarray(im.convert('RGB').convert('HSV')).astype(float); H[...,0]=h*255; H[...,1]=np.clip(H[...,1]*s,0,255); H[...,2]=np.clip(H[...,2]*v,0,255)
     o=Image.fromarray(H.astype('uint8'),'HSV').convert('RGBA'); o.putalpha(al); return o
 oro=ab(P+'oro.png')
-for k in 'avisos calendario casino caza chat ciudad clan drops entrenar expedicion extra forja galeria gema-accesorio gema-entrenamiento gema-equipo guerra inventario jefe mazmorra mercado misiones pase peleas perfil ranking torneo torre viajar'.split(): guardar(ab(k),f'{P}iconos/{k}.png')
+for k in 'actividades herrero pescador alquimista comerciante explorador memoria ganzuas reflejos runas profesiones encargo avisos calendario casino caza chat ciudad clan drops entrenar expedicion extra forja galeria gema-accesorio gema-entrenamiento gema-equipo guerra inventario jefe mazmorra mercado misiones pase peleas perfil ranking torneo torre viajar'.split(): guardar(ab(k),f'{P}iconos/{k}.png')
 for k,v in {'buff-exp':'buff-exp','buff-combo':'buff-combo','buff-drop':'drops','casino/nada':'nada','casino/premio':'extra','casino/rapida':'rapida','casino/set':'set','casino/vida':'vida'}.items(): guardar(ab(v),f'{P}{k}.png')
 v=ab('vida'); guardar(tono(v,.36),P+'casino/vida-comun.png'); guardar(tono(v,.58,.95,1.1),P+'casino/vida-super.png'); guardar(tono(v,.78,.9,1.05),P+'casino/vida-ultra.png'); guardar(tono(oro,.6,.12,1.05),P+'casino/par.png')
 J=P+'torre/joya3.png'
