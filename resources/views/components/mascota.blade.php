@@ -2,8 +2,7 @@
 @props(['objeto'])
 @php
     $mascota = \App\Support\Mascota::de($objeto);
-    // ?v: el dibujo cambia de versión y el navegador no se queda con el viejo
-    $url = fn ($final) => asset("images/mascotas/{$mascota}{$final}.webp") . '?v=' . @filemtime(public_path("images/mascotas/{$mascota}{$final}.webp"));
+    $url = fn ($final) => \App\Support\Mascota::dibujo($mascota, $final);
 @endphp
 @if ($mascota)
 <span {{ $attributes->merge(['class' => 'mascota ' . \App\Support\Mascota::TODAS[$mascota]['clase'], 'style' => '--talla: ' . (\App\Support\Mascota::TODAS[$mascota]['talla'] ?? 1)]) }}>

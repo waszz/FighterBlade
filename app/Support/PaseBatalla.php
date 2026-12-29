@@ -134,10 +134,10 @@ class PaseBatalla
         return $todos[self::numero($temporada) % count($todos)];
     }
 
-    // La mascota (clave de Mascota::TODAS) de esa temporada: una de las épicas de Extras
+    // La mascota (clave de Mascota::TODAS) de esa temporada: una de las épicas de Extras (sin las que van aparte, como arriba)
     public static function mascota(string $temporada): string
     {
-        $epicas = array_keys(array_filter(Mascota::EXTRAS, fn ($mascota) => $mascota['rareza'] === 'epico'));
+        $epicas = array_keys(array_filter(Mascota::EXTRAS, fn ($mascota, $clave) => $mascota['rareza'] === 'epico' && empty(Mascota::TODAS[$clave]['aparte']), ARRAY_FILTER_USE_BOTH));
 
         return $epicas[self::numero($temporada) % count($epicas)];
     }

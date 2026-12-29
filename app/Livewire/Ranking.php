@@ -57,6 +57,7 @@ public function enviarSolicitudIngreso()
 // Pestañas del ranking: clave => [título, tipo que entiende ranking-list, ícono, qué muestra]
 const PESTANAS = [
     'nivel'      => ['Nivel', 'Nivel', 'extra', 'Los de mayor nivel'],
+    'poder'      => ['Poder', 'Poder', 'entrenar', 'Los de mayor Poder de Batalla, con todo lo que llevan puesto'],
     'pvp'        => ['PvP', 'PvP', 'guerra', 'Peleas contra jugadores: ganadas y perdidas'],
     'pve'        => ['Expedición', 'PvE', 'expedicion', 'Peleas de expedición: ganadas y perdidas'],
     'misiones'   => ['Misiones', 'Misiones', 'misiones', 'Los que más misiones completaron'],
@@ -80,6 +81,9 @@ public function render()
                 DB::raw('COALESCE(pvp_ganadas,0) as ganadas'),
                 DB::raw('(COALESCE(pvp_ganadas,0) - COALESCE(pvp_perdidas,0)) as puntaje'))
             ->sinAdmins()->sinBots()->orderByDesc('puntaje')->orderByDesc('ganadas')->take(50)->get(),
+
+        'poder' => Personaje::whereIn('id', $primeros = array_keys(array_slice(Personaje::rankingPoder(), 0, 50, true)))->get()
+            ->sortBy(fn ($pj) => array_search($pj->id, $primeros))->values(),
 
         // PvE: solo exploraciones (misiones y torre tienen su pestaña)
         'pve' => Personaje::select('personajes.*',

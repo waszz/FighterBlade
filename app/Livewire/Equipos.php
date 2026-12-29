@@ -9,7 +9,7 @@ use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 // Todos los equipamientos del juego (App\Support\Equipamiento), con las piezas que ya tiene el jugador marcadas.
-// Se abre desde la ciudad, al lado de Personajes y Poderes
+// Se abre desde la ciudad, al lado de Personajes y Poderes. Lo que se toca adentro lo resuelve resources/js/equipos.js
 class Equipos extends Component
 {
     #[Locked]
@@ -18,31 +18,9 @@ class Equipos extends Component
     // Con qué + se muestran las piezas (solo para verlas: no cambia ningún objeto): sin forjar o donde cambian los reflejos
     const FORJAS = [0, 25, 50, 75, 100];
 
-    #[Locked]
-    public int $forja = 0;
-
-    // La pieza abierta en grande: [equipamiento, tipo]
-    #[Locked]
-    public ?array $viendo = null;
-
     public function mount(Personaje $personaje)
     {
         $this->personajeId = $personaje->id;
-    }
-
-    public function verForja(int $forja)
-    {
-        $this->forja = in_array($forja, self::FORJAS, true) ? $forja : 0;
-    }
-
-    public function ver(string $clave, string $tipo)
-    {
-        $this->viendo = isset(Equipamiento::buscar($clave)['objetos'][$tipo]) ? [$clave, $tipo] : null;
-    }
-
-    public function cerrar()
-    {
-        $this->viendo = null;
     }
 
     public function render()
@@ -51,6 +29,18 @@ class Equipos extends Component
         $tiene = Objeto::where('personaje_id', $this->personajeId)->whereIn('equipamiento', array_keys(Equipamiento::disponibles()))
             ->select('equipamiento', 'tipo')->distinct()->get()->groupBy('equipamiento')->map(fn ($piezas) => $piezas->pluck('tipo')->all());
 
-        return view('livewire.equipos', ['equipos' => Equipamiento::disponibles(), 'tiene' => $tiene]);
+        $equipos = Equipamiento::disponibles();
+
+        return view('livewire.equipos', [
+            'equipos' => $equipos,
+            'tiene'   => $tiene,
+            // Lo que usa equipos.js
+            'datos'   => collect($equipos)->map(fn ($equipo, $clave) => [
+                'nombre' => $equipo['nombre'],
+                'texto'  => $equipo['texto'],
+                'piezas' => $equipo['objetos'],
+                'fotos'  => collect($equipo['objetos'])->map(fn ($nombre, $tipo) => Equipamiento::imagen($clave, $tipo)),
+            ]),
+        ]);
     }
 }

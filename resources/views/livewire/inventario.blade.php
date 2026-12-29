@@ -561,7 +561,7 @@
         </div>
         <p class="mt-3 mb-2 text-center text-xs text-gray-400">O una mascota:</p>
         <div class="grid grid-cols-2 gap-2">
-        @foreach (\App\Support\Mascota::TODAS as $clave => $mascota)
+        @foreach (\App\Support\Mascota::disponibles() as $clave => $mascota)
         <button wire:click="agregarMascotaAdmin('{{ $clave }}')" wire:loading.attr="disabled" class="boton-metal w-full"><span class="{{ $mascota['texto'] }}">{{ $mascota['nombre'] }}</span></button>
         @endforeach
         </div>

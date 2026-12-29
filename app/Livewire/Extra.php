@@ -88,7 +88,7 @@ public function comprarGemas($tipo, $cantidad)
 // Mascotas por esmeraldas (App\Support\Mascota::EXTRAS), del nivel que puede usar
 public function comprarMascota($clave)
 {
-    $oferta = \App\Support\Mascota::EXTRAS[$clave] ?? null;
+    $oferta = \App\Support\Mascota::enVenta()[$clave] ?? null;
     $personaje = Personaje::where('user_id', auth()->id())->find($this->personaje->id);
     if (! $oferta || ! $personaje) {
         return;

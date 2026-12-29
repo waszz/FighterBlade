@@ -8,6 +8,7 @@ use App\Models\Objeto;
 // inventario se ven animadas en su tarjeta (x-mascota); también en la zona, al lado del personaje, salvo que se oculten con el ojo.
 // Unas caen en las expediciones, otras las tira el jefe de la semana, y algunas se compran en Extras.
 // Dibujos: public/images/mascotas/{clave}.webp (resources/mascotas) y su ícono, botin/mascota-{clave}.webp
+// aparte: sus dibujos no van al repo, que es público; se suben a mano a storage/app/public/mascotas y posts/botin. Sin ellos no aparecen
 class Mascota
 {
     // sale: de dónde caen. clase: cómo se muestra (app.css): suave, un dibujo grande con más detalle; vuela, en el aire
@@ -34,6 +35,11 @@ class Mascota
         'centauro'   => ['nombre' => 'Centauro de Cobre', 'texto' => 'text-orange-400', 'sale' => 'jefe', 'clase' => 'mascota-suave mascota-ancha', 'talla' => 1.75],
         'rex'        => ['nombre' => 'Tiranosaurio de Hielo', 'texto' => 'text-orange-400', 'sale' => 'jefe', 'clase' => 'mascota-suave mascota-ancha', 'talla' => 1.85],
         'aguila'     => ['nombre' => 'Águila Esmeralda', 'texto' => 'text-emerald-300', 'sale' => 'jefe', 'clase' => 'mascota-suave mascota-ancha', 'talla' => 1.75],
+        'cabra'      => ['nombre' => 'Cabra Exploradora', 'texto' => 'text-sky-300', 'sale' => 'expedicion', 'clase' => 'mascota-suave mascota-ancha', 'talla' => 1.6, 'aparte' => true],
+        'renek'      => ['nombre' => 'Cocodrilo de las Arenas', 'texto' => 'text-amber-300', 'sale' => 'jefe', 'clase' => 'mascota-suave mascota-ancha', 'talla' => 1.85, 'aparte' => true],
+        'neon'       => ['nombre' => 'Centauro de Neón', 'texto' => 'text-fuchsia-300', 'sale' => 'jefe', 'clase' => 'mascota-suave mascota-ancha', 'talla' => 1.9, 'aparte' => true],
+        'glacial'    => ['nombre' => 'Águila Glacial', 'texto' => 'text-blue-300', 'sale' => 'jefe', 'clase' => 'mascota-suave mascota-ancha', 'talla' => 1.8, 'aparte' => true],
+        'trol'       => ['nombre' => 'Trol de Hielo', 'texto' => 'text-teal-300', 'sale' => 'jefe', 'clase' => 'mascota-suave mascota-ancha', 'talla' => 1.8, 'aparte' => true],
     ];
 
     // % de que salga una mascota en vez del botín: en la expedición [desde cuántos minutos => %] y en el jefe
@@ -63,7 +69,34 @@ class Mascota
         'centauro'   => ['precio' => 3000, 'rareza' => 'epico'],
         'rex'        => ['precio' => 3000, 'rareza' => 'epico'],
         'aguila'     => ['precio' => 3000, 'rareza' => 'epico'],
+        'cabra'      => ['precio' => 1000, 'rareza' => 'raro'],
+        'renek'      => ['precio' => 3000, 'rareza' => 'epico'],
+        'neon'       => ['precio' => 3000, 'rareza' => 'epico'],
+        'glacial'    => ['precio' => 3000, 'rareza' => 'epico'],
+        'trol'       => ['precio' => 3000, 'rareza' => 'epico'],
     ];
+
+    // Las de TODAS que tienen sus dibujos
+    public static function disponibles(): array
+    {
+        static $disponibles = null;
+
+        return $disponibles ??= array_filter(self::TODAS, fn ($mascota, $clave) => empty($mascota['aparte'])
+            || (is_file(storage_path("app/public/mascotas/{$clave}.webp")) && is_file(storage_path("app/public/posts/botin/mascota-{$clave}.webp"))), ARRAY_FILTER_USE_BOTH);
+    }
+
+    public static function enVenta(): array
+    {
+        return array_intersect_key(self::EXTRAS, self::disponibles());
+    }
+
+    // Su dibujo, animado o -quieta. ?v: cuando cambia, el navegador no se queda con el viejo
+    public static function dibujo(string $clave, string $final = ''): string
+    {
+        [$url, $archivo] = empty(self::TODAS[$clave]['aparte']) ? ['images/mascotas', public_path('images/mascotas')] : ['storage/mascotas', storage_path('app/public/mascotas')];
+
+        return asset("{$url}/{$clave}{$final}.webp") . '?v=' . @filemtime("{$archivo}/{$clave}{$final}.webp");
+    }
 
     public static function chanceExpedicion(int $minutos, bool $zonaInicial): int
     {
@@ -73,13 +106,13 @@ class Mascota
     // Los nombres de las que salen de ahí, separados por comas
     public static function nombres(string $sale): string
     {
-        return collect(self::TODAS)->where('sale', $sale)->pluck('nombre')->join(', ', ' y ');
+        return collect(self::disponibles())->where('sale', $sale)->pluck('nombre')->join(', ', ' y ');
     }
 
     // Una al azar de las que salen de ahí
     public static function alAzar(string $sale, int $nivel, string $rareza): array
     {
-        return self::objeto(array_rand(array_filter(self::TODAS, fn ($mascota) => $mascota['sale'] === $sale)), $nivel, $rareza);
+        return self::objeto(array_rand(array_filter(self::disponibles(), fn ($mascota) => $mascota['sale'] === $sale)), $nivel, $rareza);
     }
 
     public static function objeto(string $clave, int $nivel, string $rareza): array

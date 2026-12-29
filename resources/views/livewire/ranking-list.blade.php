@@ -12,11 +12,13 @@
             $miId = $personajeActual?->id;
             $misiones = $tipo === 'Misiones' ? \DB::table('mision_personaje')->selectRaw('personaje_id, COUNT(*) as c')->groupBy('personaje_id')->pluck('c', 'personaje_id') : [];
             $campeones = $tipo === 'Campeones' ? \DB::table('campeones')->pluck('alcanzado_en', 'personaje_id') : [];
+            $poderes = $tipo === 'Poder' ? \App\Models\Personaje::rankingPoder() : [];
             $color = fn ($clase, $texto) => new \Illuminate\Support\HtmlString('<span class="' . $clase . '">' . e($texto) . '</span>');
             // Torre y Misiones ordenan primero por vuelta: se muestra desde la segunda
             $vuelta = fn ($v) => $v > 0 ? ' · Vuelta ' . ($v + 1) : '';
             $filas = $ranking->map(fn ($pj) => $pj->filaRanking(match ($tipo) {
                 'Nivel'     => $color($pj->claseNivel() ?: 'text-yellow-300', 'Nivel ' . $pj->nivel),
+                'Poder'     => $color('text-yellow-300', '⚔️ ' . number_format($poderes[$pj->id] ?? \App\Support\PoderBatalla::total($pj->statsDeCombate()), 0, ',', '.')),
                 'Campeones' => $color('text-yellow-300', \Carbon\Carbon::parse($campeones[$pj->id] ?? now())->locale('es')->isoFormat('D MMM YYYY')),
                 'Misiones'  => $color('text-amber-300', ($n = $misiones[$pj->id] ?? 0) . ($n == 1 ? ' misión' : ' misiones') . $vuelta((int) $pj->misiones_vuelta)),
                 'Torre'     => $color('text-violet-300', 'Piso ' . ($pj->torre_piso ?? 0) . $vuelta((int) $pj->torre_vuelta)),

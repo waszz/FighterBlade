@@ -54,7 +54,7 @@ class ObjetosSemana
             'parte'        => $sets->map(fn ($id) => $id . '-' . Herreria::PARTES[array_rand(Herreria::PARTES)]),
             'botin'        => collect(array_keys(array_intersect_key(...array_values(Botin::OBJETOS)))),
             'equipamiento' => collect(Equipamiento::disponibles())->flatMap(fn ($e, $clave) => array_map(fn ($tipo) => "{$clave}-{$tipo}", array_keys($e['objetos'])))->values(),
-            'mascota'      => collect(Mascota::EXTRAS)->where('rareza', 'raro')->keys(),
+            'mascota'      => collect(Mascota::enVenta())->where('rareza', 'raro')->keys(),
         ];
         $opciones = array_map(fn ($lista) => $lista->shuffle(), $opciones);
 

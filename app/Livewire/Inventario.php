@@ -317,7 +317,7 @@ class Inventario extends Component
     public function agregarMascotaAdmin($clave)
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
-        if (! isset(\App\Support\Mascota::TODAS[$clave])) {
+        if (! isset(\App\Support\Mascota::disponibles()[$clave])) {
             return;
         }
 

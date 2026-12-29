@@ -8,3 +8,4 @@ Mascotas (App\Support\Mascota): dibujos animados de 88 px y sus íconos.
 
 Los íconos además van a storage/app/public/posts/botin (los copian las migraciones 2026_12_26_000020 y 2026_12_28_000007).
 Los dragones y osos 3D que había antes están en el historial de git (7b1aba5).
+Las que llevan `aparte` en Mascota::TODAS (cabra, renek, neon, glacial y trol) no tienen sus dibujos acá: van en storage/app/public/mascotas y posts/botin, y al hosting se suben a mano.

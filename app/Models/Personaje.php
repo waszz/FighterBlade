@@ -413,6 +413,15 @@ protected $casts = [
         return ($this->nivel ?? 1) <= \App\Livewire\Explorar::NIVEL_MAX_ENEMIGO_ESPECIAL;
     }
 
+    // Ranking de poder: [id => Poder de Batalla], de mayor a menor. Es el mismo número que muestra su ficha. Se calcula con lo que
+    // lleva puesto cada uno, así que se guarda un minuto
+    public static function rankingPoder(): array
+    {
+        return \Illuminate\Support\Facades\Cache::remember('ranking_poder', 60, fn () => static::sinAdmins()->sinBots()
+            ->with([...self::LUGARES_EQUIPO, 'equipo.post', 'post'])->orderByDesc('nivel')->orderByDesc('experiencia')->get()
+            ->mapWithKeys(fn ($pj) => [$pj->id => \App\Support\PoderBatalla::total($pj->statsDeCombate())])->sortDesc()->all());
+    }
+
     // Excluye a los personajes de cuentas admin (no aparecen en los rankings)
     public function scopeSinAdmins($query)
     {

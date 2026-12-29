@@ -214,7 +214,7 @@
             <p class="mt-1 text-sm text-gray-300">Te acompañan en la ciudad y suman Poder de Batalla. También salen peleando. En las expediciones: {{ \App\Support\Mascota::nombres('expedicion') }}. En el jefe de la semana: {{ \App\Support\Mascota::nombres('jefe') }}.</p>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-center">
-            @foreach (\App\Support\Mascota::EXTRAS as $claveMascota => $oferta)
+            @foreach (\App\Support\Mascota::enVenta() as $claveMascota => $oferta)
             @php $enVenta = new \App\Models\Objeto(\App\Support\Mascota::objeto($claveMascota, (int) $personaje->nivel, $oferta['rareza'])); @endphp
             <div wire:key="mascota-{{ $claveMascota }}" class="metal-caja p-3 rounded-lg">
                 <div class="mascota-escena">
@@ -228,7 +228,7 @@
                 @php $alcanza = $personaje->diamante >= $oferta['precio']; $precioMascota = number_format($oferta['precio'], 0, ',', '.'); @endphp
                 @if ($alcanza)
                 <x-confirmar :titulo="'¿Comprar ' . $enVenta->nombre . '?'" :texto="'Cuesta <b>' . $precioMascota . ' esmeraldas</b> y va a tu inventario.'" accion="comprarMascota" :parametros="[$claveMascota]" boton="Comprar" color="from-green-500 to-green-800">
-                    <x-slot:arriba><img src="{{ asset("images/botin/mascota-{$claveMascota}.webp") }}" alt="" class="mx-auto my-2 h-24 w-24 object-contain"></x-slot:arriba>
+                    <x-slot:arriba><img src="{{ asset('storage/posts/' . $enVenta->imagen) }}" alt="" class="mx-auto my-2 h-24 w-24 object-contain"></x-slot:arriba>
                     <button type="button" wire:loading.attr="disabled" class="metal-boton mt-2 w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded text-sm font-bold text-white bg-gradient-to-b from-green-500 to-green-800 disabled:opacity-50">
                         Comprar <span class="flex items-center gap-1"><img src="{{ asset('images/diamante.png?v=3') }}" alt="Esmeraldas" class="h-4 w-4">{{ $precioMascota }}</span>
                     </button>
