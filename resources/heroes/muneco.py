@@ -66,7 +66,7 @@ MANGO = [(262, 722), (285, 700), (335, 658), (352, 676), (318, 712), (286, 742)]
 MANO = [(238, 661), (300, 661), (314, 652), (332, 654), (352, 680), (352, 752), (238, 752)]
 PALMA = [(284, 752), (284, 744), (322, 706), (322, 752)]
 PUNO_ENTERO = [(236, 640), (360, 640), (356, 728), (330, 750), (262, 750), (236, 722)]
-SIN_MANGO = ['garras', 'hierro', 'karateka', 'patriota', 'sol', 'espectral', 'huesos', 'demoniaco', 'murcielago', 'ninja', 'z30']
+SIN_MANGO = ['garras', 'hierro', 'karateka', 'patriota', 'sol', 'espectral', 'huesos', 'demoniaco', 'murcielago', 'ninja', 'z30', 'z80', 'z90', 'z100', 'jinete']
 
 # casco: el corte, si no es el común. tope: desde qué altura puede haber pelo o cara en la abertura. abierto: se ve toda la cabeza.
 # vincha: del corte queda solo lo que no es pelo. metal: hasta qué luz es sombra de adentro del casco, si el casco es gris. rodilla: dónde empiezan las botas, con sus rodilleras (si no, 772).
@@ -75,6 +75,7 @@ SIN_MANGO = ['garras', 'hierro', 'karateka', 'patriota', 'sol', 'espectral', 'hu
 # cerrado: el casco tapa la cara entera (y va en CASCOS_CERRADOS de App\Support\Muneco). pelo: hasta dónde llega el casco a los costados: más afuera, lo
 # negro es pelo. espejar: las zonas de la armadura y las botas que salen del otro lado, porque ahí las tapa otra cosa.
 # cabeza: saca de la armadura la cara que el casco abierto deja a la vista.
+# tapar: la mano de su dibujo es más chica que la del muñeco: el contorno sigue hasta cubrirla.
 # simetrico: la abertura es igual de los dos lados. pie: hasta dónde llega el pie para afuera (si no, 320)
 EQUIPOS = {
     'glacial': {'rodilla': 754, 'tope': 335, 'arma': [
@@ -187,6 +188,19 @@ EQUIPOS |= {
         [(60, 940), (60, 800), (130, 750), (230, 748)] + HACHA + [(262, 790), (265, 880), (180, 930)], [(330, 690), (348, 650), (372, 622), (396, 622), (396, 665), (350, 712)]]},
     'z75': {'rodilla': 744, 'cerrado': True, 'casco': casco_de([(762, 388), (628, 388), (622, 450), (599, 472), (549, 488), (512, 498)]), 'arma': [
         [(20, 960), (20, 900), (205, 730), (205, 680), (240, 680), (262, 704), (290, 692), (300, 712), (304, 730), (322, 766), (312, 782), (276, 768), (130, 960)], POMO]},
+    'z80': {'tapar': True, 'rodilla': 736, 'cerrado': True, 'casco': casco_de([(762, 434), (636, 434), (628, 460), (598, 466), (512, 496)]), 'arma': [
+        [(40, 940), (40, 900), (130, 790), (205, 730), (250, 728), (246, 700), (262, 694), (290, 702), (312, 722), (324, 745), (322, 765), (296, 768), (280, 760), (180, 880), (120, 940)], POMO]},
+    'z85': {'tapar': True, 'rodilla': 728, 'cerrado': True, 'casco': casco_de([(762, 400), (628, 400), (610, 436), (572, 448), (548, 475), (530, 512), (512, 526)]), 'arma': [
+        [(40, 980), (40, 800), (110, 720), (190, 725), (210, 745)] + HACHA + [(262, 790), (250, 860), (200, 980)], POMO]},
+    'z90': {'tapar': True, 'rodilla': 722, 'cerrado': True, 'casco': casco_de([(762, 420), (640, 420), (625, 409), (604, 418), (586, 444), (574, 472), (548, 488), (512, 494)]), 'arma': [
+        [(40, 930), (40, 885), (120, 805), (175, 755), (205, 700), (235, 706), (262, 712), (283, 700), (306, 702), (318, 716), (312, 738), (298, 745), (306, 770), (300, 790), (262, 786), (235, 830), (120, 930)], POMO]},
+    'z95': {'tapar': True, 'rodilla': 712, 'tope': 335, 'metal': 52, 'simetrico': True, 'casco': casco_de([(762, 460), (676, 460), (655, 452), (630, 470), (606, 490), (588, 490), (570, 484), (560, 486)]), 'arma': [
+        [(30, 950), (30, 690), (210, 690), (208, 745), (225, 748)] + HACHA + [(262, 775), (250, 790), (312, 780), (316, 900), (230, 950)], POMO]},
+    'z100': {'tapar': True, 'rodilla': 733, 'cerrado': True, 'casco': casco_de([(762, 396), (650, 396), (640, 424), (630, 436), (584, 464), (548, 490), (512, 494)]), 'arma': [
+        [(10, 950), (10, 905), (90, 790), (160, 748), (232, 722), (218, 690), (222, 668), (250, 662), (285, 694), (308, 705), (318, 730), (342, 755), (340, 778), (318, 780), (300, 760), (285, 760), (200, 870), (80, 950)], POMO]},
+    # Este no es de una zona
+    'jinete': {'tapar': True, 'rodilla': 736, 'cerrado': True, 'casco': casco_de([(762, 390), (606, 392), (598, 415), (580, 451), (569, 481), (541, 497), (512, 500)]), 'arma': [
+        [(156, 791), (156, 958), (263, 958), (273, 888), (295, 877), (315, 809), (327, 759), (323, 723), (308, 706), (301, 715), (284, 725), (263, 723), (241, 710), (250, 691), (246, 675), (220, 675), (193, 723), (193, 791)]]},
 }
 
 
@@ -369,6 +383,9 @@ def base():
 def equipo(nombre):
     datos = EQUIPOS[nombre]
     im = abrir(os.path.join(ORIGINALES, nombre + '.jpeg'))
+    if datos.get('tapar'):
+        mano = (abrir(os.path.join(ORIGINALES, 'base.jpeg'))[..., 3] > 128) & mascara(GUANTE)
+        im = np.where((mano & (im[..., 3] < 200))[..., None], np.array([16, 11, 15, 255.]), im)
     luz, saturacion, piel = partes(im)
     fila = np.arange(1024)[:, None]
     corte = datos.get('casco', CASCO)

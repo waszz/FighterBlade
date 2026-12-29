@@ -92,6 +92,10 @@ class Equipamiento
             'arma' => 'Espada de Brasas', 'casco' => 'Yelmo Espartano', 'armadura' => 'Arnés del León',
             'guantes' => 'Brazales Encadenados', 'botas' => 'Grebas Espartanas', 'reliquia' => 'Medallón del León',
         ]],
+        'jinete' => ['nombre' => 'Jinete en Llamas', 'texto' => 'text-orange-400', 'tela' => '#26262a', 'desde' => '2027-01', 'objetos' => [
+            'arma' => 'Cadena en Llamas', 'casco' => 'Calavera en Llamas', 'armadura' => 'Campera de Púas',
+            'guantes' => 'Puños en Llamas', 'botas' => 'Botas con Hebillas', 'reliquia' => 'Medallón del Jinete',
+        ]],
         // Los de las skins de elie automata. aparte: sus dibujos no van al repo (resources/equipado/iconos_autor.py), se suben a mano;
         // sin ellos no salen en ningún lado (ver disponibles)
         'huesos' => ['nombre' => 'Serafín Demoníaco', 'texto' => 'text-rose-300', 'tela' => '#2a2a30', 'aparte' => true, 'objetos' => [
@@ -128,8 +132,7 @@ class Equipamiento
         ]],
     ];
 
-    // Los inspirados en una zona, por el nivel de esa zona: sus piezas son las de Botin::OBJETOS y su clave es z y ese nivel. Los que todavía
-    // no tienen las 6 (por los dibujos) salen igual, sueltos: sin nombre de equipamiento ni bonus
+    // Los inspirados en una zona, por el nivel de esa zona: sus piezas son las de Botin::OBJETOS y su clave es z y ese nivel
     const ZONAS = [
         5   => ['nombre' => 'Recluta', 'texto' => 'text-stone-300'],
         10  => ['nombre' => 'Pirata', 'texto' => 'text-orange-300'],

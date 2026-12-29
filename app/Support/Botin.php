@@ -41,11 +41,11 @@ class Botin
         65  => ['arma' => 'Cetro de Esmeralda', 'casco' => 'Yelmo Élfico', 'armadura' => 'Escamas de Esmeralda', 'guantes' => 'Guanteletes de Esmeralda', 'botas' => 'Botas de Esmeralda', 'reliquia' => 'Corazón de Esmeralda'],
         70  => ['arma' => 'Bastón Ígneo', 'casco' => 'Yelmo del Vampiro', 'armadura' => 'Armadura del Vampiro', 'guantes' => 'Garras del Vampiro', 'botas' => 'Botas del Vampiro', 'reliquia' => 'Corazón Maldito'],
         75  => ['arma' => 'Mandoble de Brasas', 'casco' => 'Yelmo Volcánico', 'armadura' => 'Coraza Volcánica', 'guantes' => 'Guanteletes Volcánicos', 'botas' => 'Botas Volcánicas', 'reliquia' => 'Núcleo de Lava'],
-        80  => ['arma' => 'Katana de las Mareas', 'casco' => 'Casco Abisal', 'armadura' => 'Escamas del Abismo', 'reliquia' => 'Anillo de Zafiro'],
-        85  => ['arma' => 'Maza de la Plaga', 'casco' => 'Máscara de la Plaga', 'armadura' => 'Armadura de Huesos', 'reliquia' => 'Cráneo Encendido'],
-        90  => ['arma' => 'Dagas Gemelas', 'casco' => 'Cráneo del Demonio', 'armadura' => 'Escudo Carmesí', 'reliquia' => 'Anillo de Sello'],
-        95  => ['arma' => 'Hacha del Conquistador', 'casco' => 'Casco Bárbaro', 'armadura' => 'Coraza de Dragón', 'reliquia' => 'Cuerno de Guerra'],
-        100 => ['arma' => 'Mandoble Sangriento', 'casco' => 'Yelmo del Campeón', 'armadura' => 'Coraza Oscura', 'reliquia' => 'Amuleto de Calavera'],
+        80  => ['arma' => 'Katana de las Mareas', 'casco' => 'Casco Abisal', 'armadura' => 'Escamas del Abismo', 'guantes' => 'Guanteletes del Abismo', 'botas' => 'Botas del Abismo', 'reliquia' => 'Anillo de Zafiro'],
+        85  => ['arma' => 'Maza de la Plaga', 'casco' => 'Máscara de la Plaga', 'armadura' => 'Armadura de Huesos', 'guantes' => 'Guantes de la Plaga', 'botas' => 'Botas de la Plaga', 'reliquia' => 'Cráneo Encendido'],
+        90  => ['arma' => 'Dagas Gemelas', 'casco' => 'Cráneo del Demonio', 'armadura' => 'Armadura Carmesí', 'guantes' => 'Guanteletes Carmesí', 'botas' => 'Botas Carmesí', 'reliquia' => 'Anillo de Sello'],
+        95  => ['arma' => 'Hacha del Conquistador', 'casco' => 'Casco Bárbaro', 'armadura' => 'Coraza de Dragón', 'guantes' => 'Guanteletes del Conquistador', 'botas' => 'Botas del Conquistador', 'reliquia' => 'Cuerno de Guerra'],
+        100 => ['arma' => 'Mandoble Sangriento', 'casco' => 'Yelmo del Campeón', 'armadura' => 'Coraza Oscura', 'guantes' => 'Guanteletes del Campeón', 'botas' => 'Botas del Campeón', 'reliquia' => 'Amuleto de Calavera'],
     ];
 
     // poder: × el nivel del objeto. brillo: el metal del marco (.brillo-X en app.css)
