@@ -88,6 +88,10 @@ class Equipamiento
             'arma' => 'Orbe Solar', 'casco' => 'Yelmo del Cielo', 'armadura' => 'Coraza del Cielo',
             'guantes' => 'Guanteletes del Cielo', 'botas' => 'Botas del Cielo', 'reliquia' => 'Cristal del Cielo',
         ]],
+        'espartano' => ['nombre' => 'Espartano', 'texto' => 'text-red-400', 'tela' => '#8a1c1c', 'desde' => '2027-01', 'objetos' => [
+            'arma' => 'Espada de Brasas', 'casco' => 'Yelmo Espartano', 'armadura' => 'Arnés del León',
+            'guantes' => 'Brazales Encadenados', 'botas' => 'Grebas Espartanas', 'reliquia' => 'Medallón del León',
+        ]],
         // Los de las skins de elie automata. aparte: sus dibujos no van al repo (resources/equipado/iconos_autor.py), se suben a mano;
         // sin ellos no salen en ningún lado (ver disponibles)
         'huesos' => ['nombre' => 'Serafín Demoníaco', 'texto' => 'text-rose-300', 'tela' => '#2a2a30', 'aparte' => true, 'objetos' => [

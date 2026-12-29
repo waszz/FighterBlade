@@ -21,6 +21,18 @@ def colas_kitsune(X,Y,T):   # se abren y se cierran como un abanico
     dx,dy=X-115,Y-125; r=np.hypot(dx,dy)/110; m=np.where(X>103,np.clip((113-Y)/30,0,1),1)*(X<184); g=.055*np.sin(T-1.3*r+.5*np.arctan2(dy,-dx))*suave(r,.15,.7)*m; return -g*dy,g*dx
 def cola_encadenado(X,Y,T):
     v=np.clip((82-X)/72,0,1); return 0*X,6*np.sin(T-1.5*v)*v**1.3*np.where(X>45,suave(-Y,-128,-105),1)
+def cola_escorpion(X,Y,T):  # el aguijón, arriba, se mece
+    v=np.clip((165-Y)/165,0,1); return ((X<120)|(Y<118)|((Y<128)&(X>180)))*6*np.sin(T-1.5*v)*v**1.3
+def cola_mecanico(X,Y,T):
+    v=np.clip((150-Y)/150,0,1); return ((X<118)|(Y<108))*6*np.sin(T-1.5*v)*v**1.3
+def cola_cocodrilo(X,Y,T):
+    v=np.clip((88-X)/86,0,1)*((Y>255)&(Y<335)); return 0*X,4.5*np.sin(T-1.3*v)*v**1.2
+def cola_centauro(X,Y,T):   # de energía: ondula más
+    v=np.clip((58-X)/56,0,1)*((Y>135)&(Y<240)&((X<36)|(Y<185))); return 0*X,6*np.sin(T-1.6*v)*v**1.2
+def alas_aguila(X,Y,T):     # como las del halcón: apenas suben y bajan
+    return 0*X,5*np.sin(T)*(np.clip((180-X)/175,0,1)**1.2*(Y<205-np.clip(X-35,0,None)*.35)+np.clip((X-292)/68,0,1)**1.2*(Y<240))
+def cola_rex(X,Y,T):
+    v=np.clip((108-X)/64,0,1)*(Y>122); return 0*X,4.5*np.sin(T-1.3*v)*v**1.3
 # visor: (x0,y0,x1,y1) que late, para los robots. flota: px que sube y baja entero
 # alto: tamaño final. cuerpo: de dónde a dónde baja la respiración. cab: hasta dónde llega la cabeza. ojos: (cx,cy,rx,ry). halo: el del ícono
 M={'tigrillo':dict(alto=140,cuerpo=(110,205),cab=(100,140),ojos=((117,71,14.5,12),(160,70,11,11.5)),parpado=(243,160,62),linea=(74,32,20),halo=(255,170,60),cola=cola_tigrillo),
@@ -33,7 +45,15 @@ M={'tigrillo':dict(alto=140,cuerpo=(110,205),cab=(100,140),ojos=((117,71,14.5,12
    'halcon':dict(nitidez=1.4,alto=145,cuerpo=(900,901),cab=(900,901),visor=(174,44,206,66),flota=3.5,respira=0,halo=(255,80,80),cola=alas_halcon),
    'grifo':dict(nitidez=1.4,alto=142,cuerpo=(120,212),cab=(95,135),ojos=((224,49,7,5),),parpado=(196,178,158),linea=(70,42,26),halo=(255,205,90),cola=ala_grifo),
    'kitsune':dict(nitidez=1.4,alto=142,cuerpo=(125,215),cab=(100,135),ojos=((223,78,10.5,6),(249,80.5,4,5.5)),parpado=(241,229,207),linea=(120,40,36),halo=(255,120,100),cola=colas_kitsune),
-   'encadenado':dict(nitidez=1.4,alto=124,cuerpo=(95,185),cab=(90,125),ojos=((253,60,6.5,4.5),(278.5,60,4,4.5)),parpado=(58,58,64),linea=(18,17,22),halo=(150,170,255),cola=cola_encadenado)}
+   'encadenado':dict(nitidez=1.4,alto=124,cuerpo=(95,185),cab=(90,125),ojos=((253,60,6.5,4.5),(278.5,60,4,4.5)),parpado=(58,58,64),linea=(18,17,22),halo=(150,170,255),cola=cola_encadenado),
+   'escorpion':dict(nitidez=1.4,alto=148,cuerpo=(180,300),cab=(170,290),visor=(205,232,266,258),halo=(90,190,255),cola=cola_escorpion),
+   'mecanico':dict(nitidez=1.4,alto=144,cuerpo=(180,300),cab=(170,290),visor=(203,212,256,237),halo=(150,190,230),cola=cola_mecanico),
+   'cocodrilo':dict(nitidez=1.4,alto=164,cuerpo=(200,340),cab=(95,150),ojos=((184,63,6,5),),parpado=(108,110,48),linea=(30,34,16),halo=(90,220,190),cola=cola_cocodrilo),
+   'centauro':dict(nitidez=1.4,alto=168,cuerpo=(200,330),cab=(85,130),visor=(210,65,231,91),halo=(60,230,230),cola=cola_centauro),
+   'aguila':dict(nitidez=1.4,alto=150,cuerpo=(170,270),cab=(80,130),ojos=((265,34,6.5,5),),parpado=(224,219,211),linea=(60,50,50),halo=(90,230,130),cola=alas_aguila),
+   'gorila':dict(nitidez=1.4,alto=150,cuerpo=(170,340),cab=(110,160),visor=(205,64,260,82),halo=(140,220,255)),
+   'titan':dict(nitidez=1.4,alto=150,cuerpo=(170,330),cab=(110,160),visor=(199,54,254,74),halo=(255,160,60)),
+   'rex':dict(nitidez=1.4,alto=146,cuerpo=(105,185),cab=(55,90),ojos=((219.5,21,8,6.5),),parpado=(176,84,46),linea=(62,24,20),halo=(110,200,255),cola=cola_rex)}
 def hacer(k,m):
     g=m.get('nitidez',1); LADO=round(264*g)   # las que se ven grandes llevan más resolución
     base=np.asarray(Image.open(f'{AQUI}/{k}.png').convert('RGBA')).astype(float); base=np.pad(base,((10,4),(10,10),(0,0))); H,W=base.shape[:2]; Y,X=np.mgrid[:H,:W].astype(float); X-=10; Y-=10; esc=g*m['alto']/(np.ptp(np.nonzero(base[...,3])[0])+1)

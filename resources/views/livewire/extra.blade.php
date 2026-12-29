@@ -145,7 +145,7 @@
                     @elseif ($cos['tipo'] === 'ranking')
                         <div class="w-full flex items-center gap-2 p-2 rounded-lg border border-gray-600 bg-gray-800 text-left {{ $cos['clase'] }}">
                             <span class="text-yellow-400 font-extrabold">1°</span>
-                            <img src="{{ asset('storage/' . $personaje->fotoChat()) }}" alt="" class="w-9 h-9 rounded-full object-cover">
+                            <img src="{{ asset('storage/' . $personaje->fotoRanking()) }}" alt="" class="w-9 h-9 rounded-full object-cover">
                             <div class="min-w-0">
                                 <p class="text-sm font-bold text-white truncate">{{ $personaje->nombre }}</p>
                                 <p class="text-xs font-bold text-yellow-400">Nivel {{ $personaje->nivel }}</p>
@@ -163,8 +163,8 @@
                     @elseif ($cos['tipo'] === 'heroe')
                         <x-heroe :clave="$claveCos" class="h-36 w-32 {{ $comprado ? '' : 'heroe-cerrado' }}" />
                     @elseif ($cos['tipo'] === 'alas')
-                        {{-- En su muñeco; si todavía no lo armó, solas --}}
-                        @if (\App\Support\Muneco::tiene($personaje))
+                        {{-- En su muñeco; si faltan los dibujos, solas --}}
+                        @if (\App\Support\Muneco::hay())
                         <x-heroe :jugador="$personaje" sin-skin :alas="$cos['dibujo']" class="h-44 w-full" />
                         @else
                         <img src="{{ asset("storage/alas/{$cos['dibujo']}-mini.webp") }}" alt="" loading="lazy" class="max-h-full">

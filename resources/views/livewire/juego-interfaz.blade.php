@@ -376,7 +376,8 @@
             </nav>
 
             {{-- Sección principal --}}
-            <main class="flex-grow min-h-0 overflow-auto p-2 bg-gray-800/50">
+            {{-- Al cambiar de sección se empieza desde arriba --}}
+            <main x-init="$watch('$wire.seccion', () => $nextTick(() => $el.scrollTop = 0))" class="flex-grow min-h-0 overflow-auto p-2 bg-gray-800/50">
                 @if ($seccion === 'inicio')
                     @livewire('explorar', ['personajeId' => $personaje->id, 'ciudadId' => $ciudadActual->id], key('inicio-'.$reloadCounters['inicio']))
                 @elseif ($seccion === 'viajar')

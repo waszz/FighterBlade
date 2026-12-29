@@ -28,8 +28,8 @@
             <div wire:key="entrante-{{ $entrante->id }}" x-data="{{ $cuenta($entrante->segundosRestantes()) }}" x-init="{{ $cuentaInit }}"
                  class="p-3 {{ $panel3d }} border-yellow-500/70">
                 <div class="flex items-center gap-2">
-                    @if ($entrante->de?->post?->imagen)
-                        <img src="{{ asset('storage/' . $entrante->de->post->imagen) }}" alt="" class="w-10 h-10 shrink-0 rounded-full object-cover border border-black">
+                    @if ($fotoDe = $entrante->de?->fotoRanking())
+                        <img src="{{ asset('storage/' . $fotoDe) }}" alt="" class="w-10 h-10 shrink-0 rounded-full object-cover border border-black">
                     @endif
                     <div class="min-w-0 flex-1">
                         <p class="text-sm leading-tight">

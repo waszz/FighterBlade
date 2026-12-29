@@ -25,7 +25,7 @@
     @php $conHeroe = (bool) $jugador->cara(); @endphp
     <div class="{{ $conHeroe ? 'flex items-center justify-center gap-3 pr-6' : '' }}">
     {{-- Con skin, el ojo deja mirar la armadura: solo cambia lo que ve quien lo toca --}}
-    @if (isset(\App\Support\Cosmeticos::heroes()[$jugador->skin() ?? '']) && \App\Support\Muneco::tiene($jugador))
+    @if (isset(\App\Support\Cosmeticos::heroes()[$jugador->skin() ?? '']) && \App\Support\Muneco::hay())
     <div class="relative shrink-0">
         <x-heroe :jugador="$jugador" class="h-28 w-24" x-show="! sinSkin" />
         <x-heroe :jugador="$jugador" sin-skin class="h-28 w-24" x-show="sinSkin" x-cloak />

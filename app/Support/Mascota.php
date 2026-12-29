@@ -19,6 +19,8 @@ class Mascota
         'kitsune'    => ['nombre' => 'Kitsune', 'texto' => 'text-pink-300', 'sale' => 'expedicion', 'clase' => 'mascota-suave mascota-ancha', 'talla' => 2],
         'encadenado' => ['nombre' => 'Lobo Encadenado', 'texto' => 'text-gray-400', 'sale' => 'expedicion', 'clase' => 'mascota-suave mascota-ancha', 'talla' => 2.25],
         'coloso'     => ['nombre' => 'Coloso', 'texto' => 'text-lime-400', 'sale' => 'expedicion', 'clase' => 'mascota-suave mascota-ancha', 'talla' => 2],
+        'cocodrilo'  => ['nombre' => 'Cocodrilo Guerrero', 'texto' => 'text-teal-300', 'sale' => 'expedicion', 'clase' => 'mascota-suave mascota-ancha', 'talla' => 1.8],
+        'gorila'     => ['nombre' => 'Gorila de Cristal', 'texto' => 'text-rose-300', 'sale' => 'expedicion', 'clase' => 'mascota-suave mascota-ancha', 'talla' => 1.75],
         'dragoncito' => ['nombre' => 'Dragoncito', 'texto' => 'text-red-400', 'sale' => 'jefe', 'clase' => 'mascota-vuela', 'talla' => 1.67],
         'bulldog'    => ['nombre' => 'Bulldog de Hierro', 'texto' => 'text-sky-300', 'sale' => 'jefe', 'clase' => 'mascota-suave mascota-ancha', 'talla' => 1.25],
         'lobo'       => ['nombre' => 'Lobo de Bronce', 'texto' => 'text-gray-300', 'sale' => 'jefe', 'clase' => 'mascota-suave mascota-ancha', 'talla' => 1.4],
@@ -26,6 +28,12 @@ class Mascota
         'grifo'      => ['nombre' => 'Grifo Dorado', 'texto' => 'text-yellow-300', 'sale' => 'jefe', 'clase' => 'mascota-suave mascota-ancha', 'talla' => 2.05],
         'centella'   => ['nombre' => 'Centella', 'texto' => 'text-cyan-300', 'sale' => 'jefe', 'clase' => 'mascota-suave', 'talla' => 1.9],
         'halcon'     => ['nombre' => 'Halcón Rojo', 'texto' => 'text-rose-400', 'sale' => 'jefe', 'clase' => 'mascota-suave mascota-vuela', 'talla' => 2.05],
+        'escorpion'  => ['nombre' => 'Escorpión de Escarcha', 'texto' => 'text-sky-400', 'sale' => 'jefe', 'clase' => 'mascota-suave mascota-ancha', 'talla' => 1.7],
+        'mecanico'   => ['nombre' => 'Escorpión Mecánico', 'texto' => 'text-gray-300', 'sale' => 'jefe', 'clase' => 'mascota-suave mascota-ancha', 'talla' => 1.7],
+        'titan'      => ['nombre' => 'Gorila de Hierro', 'texto' => 'text-orange-300', 'sale' => 'jefe', 'clase' => 'mascota-suave mascota-ancha', 'talla' => 1.75],
+        'centauro'   => ['nombre' => 'Centauro de Cobre', 'texto' => 'text-orange-400', 'sale' => 'jefe', 'clase' => 'mascota-suave mascota-ancha', 'talla' => 1.75],
+        'rex'        => ['nombre' => 'Tiranosaurio de Hielo', 'texto' => 'text-orange-400', 'sale' => 'jefe', 'clase' => 'mascota-suave mascota-ancha', 'talla' => 1.85],
+        'aguila'     => ['nombre' => 'Águila Esmeralda', 'texto' => 'text-emerald-300', 'sale' => 'jefe', 'clase' => 'mascota-suave mascota-ancha', 'talla' => 1.75],
     ];
 
     // % de que salga una mascota en vez del botín: en la expedición [desde cuántos minutos => %] y en el jefe
@@ -40,6 +48,8 @@ class Mascota
         'kitsune'    => ['precio' => 1000, 'rareza' => 'raro'],
         'encadenado' => ['precio' => 1000, 'rareza' => 'raro'],
         'coloso'     => ['precio' => 1000, 'rareza' => 'raro'],
+        'cocodrilo'  => ['precio' => 1000, 'rareza' => 'raro'],
+        'gorila'     => ['precio' => 1000, 'rareza' => 'raro'],
         'dragoncito' => ['precio' => 3000, 'rareza' => 'epico'],
         'bulldog'    => ['precio' => 3000, 'rareza' => 'epico'],
         'lobo'       => ['precio' => 3000, 'rareza' => 'epico'],
@@ -47,6 +57,12 @@ class Mascota
         'grifo'      => ['precio' => 3000, 'rareza' => 'epico'],
         'centella'   => ['precio' => 3000, 'rareza' => 'epico'],
         'halcon'     => ['precio' => 3000, 'rareza' => 'epico'],
+        'escorpion'  => ['precio' => 3000, 'rareza' => 'epico'],
+        'mecanico'   => ['precio' => 3000, 'rareza' => 'epico'],
+        'titan'      => ['precio' => 3000, 'rareza' => 'epico'],
+        'centauro'   => ['precio' => 3000, 'rareza' => 'epico'],
+        'rex'        => ['precio' => 3000, 'rareza' => 'epico'],
+        'aguila'     => ['precio' => 3000, 'rareza' => 'epico'],
     ];
 
     public static function chanceExpedicion(int $minutos, bool $zonaInicial): int

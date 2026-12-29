@@ -80,10 +80,16 @@ class Muneco
         return null;
     }
 
-    // Si ya eligió los colores y están los dibujos
-    public static function tiene(Personaje $jugador): bool
+    // Los colores que eligió [pelo, ojos, ropa]. El que todavía no eligió tiene unos que salen de su número, siempre los mismos:
+    // así todos muestran su muñeco en los rankings y el chat, aunque no hayan vuelto a entrar
+    public static function colores(Personaje $jugador): array
     {
-        return self::vale($jugador->pelo, $jugador->ojos, $jugador->ropa) && self::hay();
+        if (self::vale($jugador->pelo, $jugador->ojos, $jugador->ropa)) {
+            return [$jugador->pelo, $jugador->ojos, $jugador->ropa];
+        }
+        $elegir = fn (array $de, string $cual) => array_keys($de)[crc32($cual . $jugador->id) % count($de)];
+
+        return [$elegir(self::PELO, 'pelo'), $elegir(self::OJOS, 'ojos'), $elegir(self::ROPA, 'ropa')];
     }
 
     // Los dibujos que lo forman, de atrás hacia adelante.
@@ -127,7 +133,7 @@ class Muneco
         $tramos = [];
         $capas = [];
         $hombros = $alas && is_file(storage_path("app/public/alas/{$alas}-hombros.webp")) ? "alas/{$alas}-hombros.webp" : null;
-        foreach (self::capas($jugador->pelo, $jugador->ojos, $jugador->ropa, $jugador) as $ruta) {
+        foreach (self::capas(...self::colores($jugador), jugador: $jugador) as $ruta) {
             if ($hombros && str_starts_with(basename($ruta), 'cabeza')) {
                 $capas[] = $hombros;
             }
@@ -149,12 +155,13 @@ class Muneco
     // y queda guardada. En una lista, traer antes las relaciones casco y armadura
     public static function cara(Personaje $jugador): ?string
     {
-        if (! self::tiene($jugador)) {
+        if (! self::hay()) {
             return null;
         }
-        $capas = self::capas($jugador->pelo, $jugador->ojos, $jugador->ropa, $jugador, ['casco', 'armadura']);
+        [$pelo, $ojos, $ropa] = self::colores($jugador);
+        $capas = self::capas($pelo, $ojos, $ropa, $jugador, ['casco', 'armadura']);
         $puesto = array_values(preg_grep('/-(casco|armadura)\.webp$/', preg_grep('~/(cabeza|pelo|cuerpo|ropa)-~', $capas, PREG_GREP_INVERT)));
-        $nombre = "caras/{$jugador->pelo}-{$jugador->ojos}-{$jugador->ropa}" . implode('', array_map(fn ($capa) => '-' . basename($capa, '.webp'), $puesto));
+        $nombre = "caras/{$pelo}-{$ojos}-{$ropa}" . implode('', array_map(fn ($capa) => '-' . basename($capa, '.webp'), $puesto));
         $ruta = self::CARPETA . $nombre . '.webp';
         if (self::esta($nombre)) {
             return $ruta;
@@ -163,7 +170,7 @@ class Muneco
         [$x, $y, $lado] = str_contains($nombre, '-casco') ? [136, 6, 220] : [155, 67, 182];
         $cara = imagecreatetruecolor($lado, $lado);
         // Fondo del color de la ropa, más oscuro hacia abajo
-        [$r, $g, $b] = sscanf(self::ROPA[$jugador->ropa], '#%02x%02x%02x');
+        [$r, $g, $b] = sscanf(self::ROPA[$ropa], '#%02x%02x%02x');
         for ($fila = 0; $fila < $lado; $fila++) {
             $luz = 0.5 - 0.34 * $fila / $lado;
             imageline($cara, 0, $fila, $lado, $fila, imagecolorallocate($cara, (int) ($r * $luz), (int) ($g * $luz), (int) ($b * $luz)));

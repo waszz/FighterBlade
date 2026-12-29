@@ -8,11 +8,11 @@
     $fondo = fn ($rutas) => 'background-image:' . collect(array_reverse($rutas))->map(fn ($ruta) => "url('" . asset("storage/{$ruta}") . "')")->join(',');
     $aura = $alas ? null : $jugador?->dibujoAura();
     $alas ??= $jugador?->dibujoAlas();
-    $tramos = ! $skin && $jugador?->pelo && \App\Support\Muneco::hay() ? \App\Support\Muneco::tramos($jugador, $alas) : null;
+    $tramos = ! $skin && $jugador && \App\Support\Muneco::hay() ? \App\Support\Muneco::tramos($jugador, $alas) : null;
     $nombre = $skin['nombre'] ?? $jugador?->nombre;
 @endphp
 @if ($skin || $tramos)
-<span {{ $attributes->merge(['class' => ($suelto ? 'heroe-suelto' : 'heroe-tarjeta') . ($aura ? ' con-su-aura' : ''), 'title' => $nombre, 'style' => '--heroe: ' . ($skin['color'] ?? \App\Support\Muneco::ROPA[$jugador->ropa])]) }}>
+<span {{ $attributes->merge(['class' => ($suelto ? 'heroe-suelto' : 'heroe-tarjeta') . ($aura ? ' con-su-aura' : ''), 'title' => $nombre, 'style' => '--heroe: ' . ($skin['color'] ?? \App\Support\Muneco::ROPA[\App\Support\Muneco::colores($jugador)[2]])]) }}>
     @foreach ($aura ? ['atras', 'adelante'] : ['adelante'] as $capa)
     @if ($capa === 'adelante')
     @if ($skin)

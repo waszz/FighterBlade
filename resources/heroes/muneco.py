@@ -71,6 +71,7 @@ SIN_MANGO = ['garras', 'hierro', 'karateka', 'patriota', 'sol', 'espectral', 'hu
 # casco: el corte, si no es el común. tope: desde qué altura puede haber pelo o cara en la abertura. abierto: se ve toda la cabeza.
 # vincha: del corte queda solo lo que no es pelo. metal: hasta qué luz es sombra de adentro del casco, si el casco es gris. rodilla: dónde empiezan las botas, con sus rodilleras (si no, 772).
 # correr: cuánto se mueve cada parte del arma con otra mano, si en su dibujo la agarra en otro lugar (en -suelta).
+# falda: lo que cuelga de la armadura por delante de las botas.
 # simetrico: la abertura es igual de los dos lados. pie: hasta dónde llega el pie para afuera (si no, 320)
 EQUIPOS = {
     'glacial': {'rodilla': 754, 'tope': 335, 'arma': [
@@ -128,6 +129,11 @@ EQUIPOS = {
     'samurai': {'rodilla': 768, 'tope': 355, 'casco': [
         (262, 30), (762, 30), (762, 465), (680, 465), (640, 435), (625, 455), (585, 489), (560, 497), (465, 497), (440, 489), (400, 455), (385, 435), (345, 465), (262, 465)], 'arma': [
         [(45, 920), (45, 870), (190, 780), (245, 740), (240, 700), (255, 690), (285, 695), (322, 735), (322, 760), (290, 775), (180, 875), (110, 915)], [(328, 700), (335, 665), (365, 628), (392, 628), (392, 655), (355, 712)]]},
+    'espartano': {'rodilla': 742, 'tope': 335, 'simetrico': True, 'falda': [(447, 730), (577, 730), (577, 778), (550, 795), (512, 825), (474, 795), (447, 778)],
+        'casco': [(262, 30), (762, 30), (762, 300), (657, 390), (645, 432), (624, 464), (602, 500), (586, 514), (572, 512), (568, 494), (560, 486)] + espejo([
+            (560, 486), (568, 494), (572, 512), (586, 514), (602, 500), (624, 464), (645, 432), (657, 390), (762, 300)]),
+        'arma': [[(20, 965), (20, 900), (90, 830), (200, 745), (212, 712), (240, 712)] + PUNO + [(290, 770), (290, 795), (200, 880), (80, 965)],
+                 [(330, 690), (338, 650), (372, 646), (374, 670), (358, 700), (364, 780), (322, 784), (322, 745), (334, 735), (334, 712)]]},
     'sol': {'tope': 335, 'rodilla': 738, 'casco': [(262, 30), (762, 30), (762, 335), (680, 385), (678, 446), (640, 470)] + MENTON[2:-3] + [(384, 470), (346, 446), (344, 385), (262, 335)], 'arma': [[(165, 565), (240, 560), (290, 575), (345, 600), (366, 660), (350, 740), (300, 765), (165, 760)]]},
     'trueno': {'tope': 345, 'metal': 52, 'rodilla': 752, 'casco': [
         (262, 30), (762, 30), (762, 335), (690, 385), (690, 432), (645, 448), (622, 478), (590, 514), (570, 512), (562, 486), (466, 486), (455, 512), (436, 514), (402, 478), (378, 448), (334, 432), (334, 385), (262, 335)], 'arma': [
@@ -368,11 +374,12 @@ def equipo(nombre):
     guardar(np.where((mano[..., 3] > 0)[..., None], mano, izquierda), f'{nombre}-agarre', limpio=True)
     # Lo del medio, hasta donde empiezan casi todas las botas, es el faldón de la armadura
     botas &= ~(mascara([(478, 0), (546, 0), (546, 1023), (478, 1023)]) & (fila < 772))
-    botas &= ~arma & ~guante & ~otra_mano
+    falda = mascara(datos['falda']) if 'falda' in datos else np.zeros((1024, 1024), bool)
+    botas &= ~arma & ~guante & ~otra_mano & ~falda
     guardar(con(im, botas), f'{nombre}-botas', limpio=True)
     # Y la armadura sigue un píxel por debajo de los guantes, que van encima
     guante, otra_mano = (np.asarray(Image.fromarray(m).convert('L').filter(ImageFilter.MinFilter(4 * PIXEL + 1))) > 0 for m in (guante, otra_mano))
-    armadura = con(im, ~(mascara(corte) if corte else casco) & ~arma & ~guante & ~otra_mano & (fila > 390) & (fila < 795) & ~botas)
+    armadura = con(im, ~(mascara(corte) if corte else casco) & ~arma & ~guante & ~otra_mano & (fila > 390) & ((fila < 795) | falda) & ~botas)
     if datos.get('reflejar'):
         armadura = np.where(mascara([(0, 390), (420, 390), (400, 1000), (0, 1000)])[..., None], armadura[:, ::-1], armadura)
     guardar(armadura, f'{nombre}-armadura', limpio=True)

@@ -28,9 +28,6 @@
             @if ($esFusion)
                 Los sets no traen poderes: fusionalos con oro y esmeraldas para que les salga uno al azar.
                 Desde el nivel {{ \App\Support\Herreria::FUSION_NIVEL_DOS_PODERES }} pueden salir 2. Si falla, perdés solo lo que invertiste.
-            @elseif ($pestana === 'pasar')
-                ¿Conseguiste algo mejor? Pasale el + de lo que usabas a otro objeto del mismo lugar: de un casco a otro casco, de unas botas a otras botas.
-                Cuesta {{ \App\Support\Herreria::PASAR_ORO }} de oro por cada + y <b class="text-green-400">no puede fallar</b>. Los dos cambian su +: no se pierde ninguno.
             @elseif ($pestana === 'destruir')
                 Destruí lo que no uses y recibí oro según su nivel, su rareza y su forja. También tiene chance de darte gemas del tipo que gasta para forjarse: más chance cuanto más raro y más forjado.
                 Lo destruido <b class="text-red-400">se pierde para siempre</b>. Lo que llevás puesto y lo que está en venta no aparece.
@@ -68,8 +65,6 @@
 
     @if ($pestana === 'destruir')
         @include('livewire.partials.forja-destruir')
-    @elseif ($pestana === 'pasar')
-        @include('livewire.partials.forja-pasar')
     @elseif (! $esFusion && ! $parte)
         <p class="p-6 rounded-xl text-center text-gray-300 {{ $panel3d }}">No tenés nada para forjar (lo que está en venta no aparece).</p>
     @elseif ($esFusion && ! $set)

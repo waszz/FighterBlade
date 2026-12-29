@@ -257,7 +257,7 @@ class Inventario extends Component
     public function alternarSkin()
     {
         $pj = Personaje::where('user_id', auth()->id())->find($this->personaje->id);
-        if (! $pj?->heroe || ! \App\Support\Muneco::tiene($pj)) {
+        if (! $pj?->heroe || ! \App\Support\Muneco::hay()) {
             return;
         }
         $pj->skin_oculta = ! $pj->skin_oculta;

@@ -165,11 +165,13 @@ public function toggleChat()
 
 public function cambiarSeccion(string $nuevaSeccion)
 {
+    $yaEstaba = $this->seccion === $nuevaSeccion;
     $this->seccion = $nuevaSeccion;
     $this->peleaCompartidaId = null;
 
-    // Si la sección seleccionada es 'inicio', disparamos el evento para recargar la página
-    if ($this->seccion === 'inicio') {
+    // Tocar Ciudad estando en la Ciudad recarga la página. Viniendo de otra sección no hace falta (se arma de nuevo),
+    // y si recargara, lo que se toque mientras tanto se cruza y la pantalla queda vacía
+    if ($yaEstaba && $nuevaSeccion === 'inicio') {
         $this->dispatch('recargar-pagina');
     }
 }

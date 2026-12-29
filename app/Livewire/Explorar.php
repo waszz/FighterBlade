@@ -27,12 +27,15 @@ class Explorar extends Component
 
     // PvP: exp por victoria según la diferencia de nivel con el rival
     const PVP_DIFERENCIA_MAX = 5;
-    const PVP_EXP_CERCA = 0.04;
-    const PVP_EXP_LEJOS = 0.01;
+    const PVP_EXP_CERCA = 0.05;
+    const PVP_EXP_LEJOS = 0.015;
 
     // Exp por victoria según el nivel del personaje: [nivel desde, nivel hasta, fracción de la exp del nivel]
     // Las misiones dan esta cantidad de veces la exp de una pelea común
     const MISION_MULTIPLICADOR_EXP = 1.5;
+
+    // Las expediciones, esta cantidad de veces la exp de una pelea común (la caza no)
+    const EXPEDICION_MULTIPLICADOR_EXP = 1.25;
 
     // Los rivales de la Mazmorra, esta parte de la exp de una pelea común
     const MAZMORRA_MULTIPLICADOR_EXP = 0.75;
@@ -3518,7 +3521,7 @@ foreach (['personaje', 'enemigo'] as $tipoAbsorvedor) {
         $esEnemigoEspecial = ($this->enemigo->es_enemigo ?? null) == self::ENEMIGO_ESPECIAL;
         $porcentajeExp = match (true) {
             $esEnemigoEspecial => self::EXP_ENEMIGO_ESPECIAL,
-            // PvP: 4% si el rival está a 5 niveles o menos, 1% si la diferencia es mayor
+            // PvP: 5% si el rival está a 5 niveles o menos, 1,5% si la diferencia es mayor
             // (en la ciudad del jefe de la semana el PvP no da exp)
             $this->esPvp && \App\Models\JefeSemanal::esCiudadDelJefe($this->personaje->ciudad_id) => 0,
             // (en la zona de la guerra de clanes tampoco: ahí se gana prestigio para el clan)
@@ -3538,7 +3541,8 @@ foreach (['personaje', 'enemigo'] as $tipoAbsorvedor) {
             // Mazmorra: algo menos que una pelea común (sin el descuento por zona)
             $this->mazmorraActiva() !== null => self::porcentajeExpPorNivel($nivelPersonaje) * self::MAZMORRA_MULTIPLICADOR_EXP,
             // Exploración y caza: menos exp si la zona es de menor nivel que el personaje
-            default => self::porcentajeExpPorNivel($nivelPersonaje) * self::factorExpZona($nivelPersonaje, (int) $nivelCiudad),
+            default => self::porcentajeExpPorNivel($nivelPersonaje) * self::factorExpZona($nivelPersonaje, (int) $nivelCiudad)
+                * ($this->cazaActiva() ? 1 : self::EXPEDICION_MULTIPLICADOR_EXP),
         };
 
 // 🔥 Esta es la experiencia real a sumar
@@ -3965,7 +3969,7 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
 
     // Misión que se está peleando (su rival es el enemigo actual), o null si es un combate normal
     // PvP perdido: el rival (que no está peleando, solo lo atacaron) cobra la exp de la victoria
-    // con la misma regla que el que ataca: 4% de la exp de su nivel si la diferencia es de 5 o menos, 1% si es mayor
+    // con la misma regla que el que ataca: 5% de la exp de su nivel si la diferencia es de 5 o menos, 1,5% si es mayor
     private function darExpAlRivalPvp(): void
     {
         $rival = Personaje::find($this->enemigo->id ?? null);

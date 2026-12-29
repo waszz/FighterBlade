@@ -12,10 +12,10 @@ trait EligeAspecto
     public ?string $ropa = null;
     public $nuevoNombre = '';
 
-    // Los que ya tiene o, si no eligió, unos al azar
+    // Los que ya tiene o, si está creando el personaje, unos al azar
     protected function prepararAspecto(?\App\Models\Personaje $personaje = null): void
     {
-        $colores = $personaje?->pelo ? $personaje->only(['pelo', 'ojos', 'ropa']) : Muneco::alAzar();
+        $colores = $personaje ? Muneco::colores($personaje) : Muneco::alAzar();
         [$this->pelo, $this->ojos, $this->ropa] = array_values($colores);
     }
 

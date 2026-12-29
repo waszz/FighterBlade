@@ -10,12 +10,11 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 // Herrería:
-//  - Forja: sube una parte, un anillo (joya) o un objeto de botín (equipado o en el inventario) de a +1 hasta +100; cada + suma 1 de poder. Puede fallar y,
+//  - Forja: sube una parte, un anillo (joya) o un objeto de botín (equipado o en el inventario) de a +1 hasta +100; cada + suma 1 de poder y queda en ese objeto (no se pasa a otro). Puede fallar y,
 //    desde el +11, romperse: se pierde esa parte. En +25, +50, +75 y +100 la parte cambia de reflejos
 //  - Fusión: trabaja sobre un set completo (las 3 partes del mismo personaje) y le pone un poder al azar (los sets no traen). Desde el nivel 50 puede salir con 2. Si falla solo se pierde
 //    lo invertido; si sale, reemplaza los poderes que tenía
 //    Con una piedra protectora (se encuentran explorando, App\Support\Exploracion) no se rompe: se gasta la piedra
-//  - Pasar el +: dos objetos del mismo lugar (casco con casco) cambian su + entre ellos. Cuesta oro y no puede fallar
 //  - Destruir: cambia objetos del inventario por oro y, a veces, gemas (cuánto da cada uno: App\Support\Desguace)
 // La forja gasta además gemas del tipo de la parte (ver App\Support\Gemas): las mismas con cualquier inversión.
 // En las dos, cuanto más se invierte, más probabilidad. Los porcentajes van en centésimas (10000 = 100%)
@@ -39,7 +38,6 @@ class Herreria
     ];
 
     const FORJA_MEJORA_MIN = 100; // centésimas
-    const PASAR_ORO = 50; // × el + que se pasa
 
     const BRILLOS = [100, 75, 50, 25]; // desde qué + cambian los reflejos (.brillo-X en app.css)
 
@@ -149,48 +147,6 @@ class Herreria
             ->get()
             ->sortByDesc(fn ($o) => [in_array($o->id, $equipadas), (int) $o->forja, (int) $o->nivel, -$o->id])
             ->values();
-    }
-
-    public static function costoPasar(int $forja): int
-    {
-        return self::PASAR_ORO * $forja;
-    }
-
-    // Los que pueden dar su +: los que tienen otro del mismo lugar con menos
-    public static function puedenPasar(Collection $partes): Collection
-    {
-        $minimos = $partes->groupBy('tipo')->map(fn ($delTipo) => (int) $delTipo->min('forja'));
-
-        return $partes->filter(fn ($o) => (int) $o->forja > $minimos[$o->tipo])->values();
-    }
-
-    // A cuáles se lo puede pasar, con los de más poder sin contar el + primero
-    public static function reciben(Collection $partes, Objeto $de): Collection
-    {
-        return $partes->filter(fn ($o) => $o->tipo === $de->tipo && (int) $o->forja < (int) $de->forja)
-            ->sortByDesc(fn ($o) => PoderBatalla::total($o->stats) - (int) $o->forja)->values();
-    }
-
-    // Cambia el + entre los dos: el que lo da se queda con el del otro. $esperado: el + que se veía en la pantalla (si cambió, no se cobra)
-    public static function pasar(int $personajeId, int $deId, int $aId, int $esperado): array
-    {
-        return self::trabajar($personajeId, function ($personaje) use ($deId, $aId, $esperado) {
-            $partes = self::partes($personaje, true);
-            $de = $partes->firstWhere('id', $deId);
-            $a  = $de ? self::reciben($partes, $de)->firstWhere('id', $aId) : null;
-            if (! $a || (int) $de->forja !== $esperado) {
-                return self::error('Tus objetos cambiaron: volvé a elegirlos.');
-            }
-            if ($falta = self::cobrar($personaje, ['oro' => self::costoPasar($esperado), 'esmeraldas' => 0])) {
-                return self::error($falta);
-            }
-            $de->forja = (int) $a->forja;
-            $a->forja  = $esperado;
-            $de->save();
-            $a->save();
-
-            return ['resultado' => 'exito', 'mensaje' => "¡Listo! {$a->nombre} ahora es +{$a->forja} y {$de->nombre} quedó en +{$de->forja}."];
-        });
     }
 
     // Lo que se puede destruir: lo mismo, sin lo que lleva puesto

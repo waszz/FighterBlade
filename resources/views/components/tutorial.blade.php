@@ -42,7 +42,7 @@
                 'Tocando a tu rival antes de pelear ves su Poder de Batalla, para compararlo con el tuyo.',
                 'El poder de los rivales del juego depende de su nivel y de un + al azar, como el de tus partes en la Herrería: cada + les suma 3 de poder. Pueden salir hasta con su nivel (uno de nivel 40, hasta +40) y los más altos son más raros. Si les ganás, cada + te da ' . str_replace('.', ',', (string) \App\Support\PoderRival::PREMIO_POR_FORJA) . '% más de oro y experiencia. Recién desde el nivel ' . \App\Support\PoderRival::PODERES_DESDE . ' pelean con poderes.',
             ],
-            'Cada victoria te da un porcentaje de la experiencia que pide tu nivel: 3% hasta el nivel 25 y 2% después (1% en los niveles 50 y 75). Las misiones y la Torre dan 50% más si el rival es de tu nivel o más alto; contra rivales de menor nivel dan menos (10% menos por cada nivel que les llevás), igual que ir de expedición a una zona baja.',
+            'Cada victoria te da un porcentaje de la experiencia que pide tu nivel: 3% hasta el nivel 25 y 2% después (1% en los niveles 50 y 75). Las expediciones dan 25% más. Las misiones y la Torre dan 50% más si el rival es de tu nivel o más alto; contra rivales de menor nivel dan menos (10% menos por cada nivel que les llevás), igual que ir de expedición a una zona baja.',
         ]],
         ['Expedición', '🧭', [
             'En la Ciudad elegís cuánto dura la expedición. Al terminar te aparece un enemigo de la zona.',
@@ -82,7 +82,7 @@
                 'En +25, +50, +75 y +100 gana reflejos nuevos, y los ven los demás en el mercado, el clan y el chat.',
                 'Fusión: le da un poder al azar a un set completo (las 3 partes del mismo personaje). Desde el nivel ' . \App\Support\Herreria::FUSION_NIVEL_DOS_PODERES . ' pueden salir 2. Si ya tenía poderes, los nuevos los reemplazan.',
                 'En las dos, invertir más oro y esmeraldas te da más probabilidad. En los + bajos ya es casi segura: ahí solo aparece la inversión que sirve.',
-                'Pasar +: si conseguís algo mejor, le pasás el + de lo que usabas (de un casco a otro casco, de una parte a otra del mismo tipo). Cuesta ' . \App\Support\Herreria::PASAR_ORO . ' de oro por cada +, no puede fallar y los dos cambian su +, así no perdés lo que forjaste.',
+                'El + es de cada objeto y no se puede pasar a otro: si conseguís algo mejor, hay que forjarlo desde cero.',
                 'Destruir: cambia lo que no uses por oro, según su nivel, su rareza y su forja, con chance de que te dé gemas. Da más que tirarlo desde el inventario.',
                 'Los poderes funcionan con las 3 partes del set fusionado puestas.',
             ],
@@ -154,7 +154,7 @@
         ]],
         ['Pelear contra jugadores (PvP)', '🤺', [
             'Podés atacar a otro jugador desde la lista de usuarios de la zona o desde el Ranking.',
-            ['Los dos tienen que estar en la misma zona.', "Los dos tienen que ser nivel " . ($nivelMaxNovato + 1) . " o más.", 'Si le ganás, cobrás el 4% de la experiencia de tu nivel si la diferencia de nivel es de 5 o menos, y el 1% si es mayor.', 'Si te atacan y el otro pierde, esa experiencia la cobrás vos.', 'Si te atacan, vos también quedás en recuperación, igual que el que atacó.'],
+            ['Los dos tienen que estar en la misma zona.', "Los dos tienen que ser nivel " . ($nivelMaxNovato + 1) . " o más.", 'Si le ganás, cobrás el 5% de la experiencia de tu nivel si la diferencia de nivel es de 5 o menos, y el 1,5% si es mayor.', 'Si te atacan y el otro pierde, esa experiencia la cobrás vos.', 'Si te atacan, vos también quedás en recuperación, igual que el que atacó.'],
         ]],
         ['Mercado', '🛒', [
             ['Sets completos para comprar con esmeraldas.', 'Pociones.', 'Objetos de la Semana: partes de sets, botín, piezas de equipamientos y una mascota. Lo Raro se compra con oro, y lo Épico y la mascota, con esmeraldas.', 'Vendidos por jugadores: lo que otros pusieron a la venta. Para vender algo tuyo, tocalo en el inventario, poné el precio y elegí si lo cobrás en oro o en esmeraldas.'],

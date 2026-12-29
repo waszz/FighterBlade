@@ -690,7 +690,7 @@ public function claseMarco(): string
     return \App\Support\Cosmeticos::clase($this->marco_foto);
 }
 
-// La cara de quien lo representa: su skin o su muñeco con lo que lleva puesto. null si no eligió los colores o faltan los dibujos
+// La cara de quien lo representa: su skin o su muñeco con lo que lleva puesto. null solo si faltan los dibujos
 public function cara(): ?string
 {
     return \App\Support\Cosmeticos::caraHeroe($this->skin()) ?? \App\Support\Muneco::cara($this);
@@ -699,10 +699,10 @@ public function cara(): ?string
 // La skin con la que se lo ve, o null si no lleva o la ocultó con el ojo del inventario para que se vea su armadura
 public function skin(): ?string
 {
-    return $this->skin_oculta && \App\Support\Muneco::tiene($this) ? null : $this->heroe;
+    return $this->skin_oculta && \App\Support\Muneco::hay() ? null : $this->heroe;
 }
 
-// Su foto en los rankings: su cara o, si no tiene, la del set completo que lleva puesto o la de su personaje
+// Su foto en los rankings: su cara o, si faltan los dibujos, la del set completo que lleva puesto o la de su personaje
 public function fotoRanking(): ?string
 {
     if ($cara = $this->cara()) {

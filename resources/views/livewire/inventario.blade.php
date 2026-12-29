@@ -1,6 +1,7 @@
 <div class="text-white">
  
-  <div wire:key="inventario-{{ $reloadInventario }}">
+  {{-- Clave fija: si cambia al equipar, se rehace toda la pantalla y en el celular salta para abajo --}}
+  <div wire:key="inventario">
     @php
     $equipo = $personaje->equipo;
     $entrenamiento = $personaje->entrenamiento;
@@ -101,7 +102,7 @@
             </div>
             <x-heroe suelto :jugador="$personaje" x-show="ver === 'heroe'" x-cloak />
             {{-- El ojo de la skin: con ella no se ve la armadura --}}
-            @if (isset(\App\Support\Cosmeticos::heroes()[$personaje->heroe ?? '']) && \App\Support\Muneco::tiene($personaje))
+            @if (isset(\App\Support\Cosmeticos::heroes()[$personaje->heroe ?? '']) && \App\Support\Muneco::hay())
             @php $sinSkin = $personaje->skin() === null; $textoOjo = $sinSkin ? 'Mostrar la skin' : 'Ocultar la skin y ver la armadura'; @endphp
             <button type="button" wire:click="alternarSkin" wire:loading.attr="disabled" wire:target="alternarSkin" x-show="ver === 'heroe'" x-cloak title="{{ $textoOjo }}" aria-label="{{ $textoOjo }}"
                     class="metal-boton absolute top-12 right-2 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-b {{ $sinSkin ? 'from-gray-600 to-gray-800 text-gray-300' : 'from-sky-500 to-sky-800 text-white' }}">
@@ -580,7 +581,7 @@
     @endif
     @endif
 
-
+    </div>{{-- .inventario-bolsa --}}
     </div>{{-- .inventario-dos --}}
 
     {{-- Descripción del objeto tocado en la bolsa --}}

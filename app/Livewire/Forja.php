@@ -7,15 +7,13 @@ use App\Models\Poder;
 use App\Support\Herreria;
 use Livewire\Component;
 
-// Pantalla de la Herrería: forja (+0 a +100), pasar el + a otro objeto, fusión de poderes y destruir objetos. Las reglas y los costos están en App\Support\Herreria
+// Pantalla de la Herrería: forja (+0 a +100), fusión de poderes y destruir objetos. Las reglas y los costos están en App\Support\Herreria
 class Forja extends Component
 {
     public $personajeId;
     public $parteId = null; // forja
     public $setId = null;   // fusión
-    public $pasaDe = null;  // pasar +: el que lo da y el que lo recibe
-    public $pasaA = null;
-    const PESTANAS = ['forja' => 'Forja', 'pasar' => 'Pasar +', 'fusion' => 'Fusión de poderes', 'destruir' => 'Destruir'];
+    const PESTANAS = ['forja' => 'Forja', 'fusion' => 'Fusión de poderes', 'destruir' => 'Destruir'];
     public $pestana = 'forja'; // una de PESTANAS
     public $inversion = 'normal';
     public $niveles = 1; // cuántos + subir de una
@@ -37,33 +35,6 @@ class Forja extends Component
     {
         $this->parteId = (int) $objetoId;
         $this->ultimo  = null;
-    }
-
-    public function elegirPasaDe($objetoId)
-    {
-        $this->pasaDe = (int) $objetoId;
-        $this->pasaA  = null;
-        $this->ultimo = null;
-    }
-
-    public function elegirPasaA($objetoId)
-    {
-        $this->pasaA  = (int) $objetoId;
-        $this->ultimo = null;
-    }
-
-    // $de, $a y $esperado vienen del botón: es lo que se vio al confirmar
-    public function pasar($de, $a, $esperado)
-    {
-        $recibe = Herreria::partes($this->personaje())->firstWhere('id', (int) $a);
-        $antes  = $recibe ? $this->piezas([$recibe]) : '';
-        $resultado = Herreria::pasar((int) $this->personajeId, (int) $de, (int) $a, (int) $esperado);
-        if ($recibe && $resultado['resultado'] === 'exito') {
-            $recibe->refresh();
-            $this->animar($resultado, $antes, $this->piezas([$recibe]), "¡+{$recibe->forja}!", (int) $recibe->forja);
-            $this->pasaDe = $this->pasaA = null;
-        }
-        $this->terminar($resultado);
     }
 
     public function elegirPestana($pestana)
@@ -179,15 +150,6 @@ class Forja extends Component
         $esFusion  = $this->pestana === 'fusion';
         $destruibles = $this->pestana === 'destruir' ? Herreria::destruibles($personaje) : collect();
 
-        // Pasar +: quién lo puede dar y, elegido uno, quién lo puede recibir
-        $todas  = $this->pestana === 'pasar' ? Herreria::partes($personaje) : collect();
-        $dan    = Herreria::puedenPasar($todas);
-        $da     = $dan->firstWhere('id', $this->pasaDe) ?? $dan->first();
-        $reciben = $da ? Herreria::reciben($todas, $da) : collect();
-        $recibe = $reciben->firstWhere('id', $this->pasaA) ?? $reciben->first();
-        $this->pasaDe = $da?->id;
-        $this->pasaA  = $recibe?->id;
-
         $sets = $esFusion ? Herreria::sets($personaje) : collect();
         $set  = $sets->get($this->setId) ?? $sets->first();
         $this->setId = $set ? $set['post']->id : null;
@@ -213,6 +175,6 @@ class Forja extends Component
         // Los poderes que le pueden tocar al set
         $posibles = $set ? Herreria::poderesPosibles($set['post']->tipo) : collect();
 
-        return view('livewire.forja', compact('dan', 'da', 'reciben', 'recibe', 'destruibles', 'posibles', 'personaje', 'sets', 'set', 'partes', 'parte', 'cuentas', 'subir'));
+        return view('livewire.forja', compact('destruibles', 'posibles', 'personaje', 'sets', 'set', 'partes', 'parte', 'cuentas', 'subir'));
     }
 }
