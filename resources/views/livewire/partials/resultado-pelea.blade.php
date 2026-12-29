@@ -871,7 +871,7 @@
           {{-- Gemas de la Herrería (App\Support\Gemas) --}}
           @foreach ($recompensas['gemas'] ?? [] as $tipoGema => $cantidadGema)
           <p class="text-lg font-semibold flex items-center justify-center gap-2">
-            <x-gema :tipo="$tipoGema" class="!w-8 !h-8" />
+            <x-gema :tipo="$tipoGema" class="!w-5 !h-5" />
             <span class="{{ \App\Support\Gemas::TIPOS[$tipoGema]['texto'] }}">+{{ number_format($cantidadGema, 0, ',', '.') }}</span>
             <span class="text-white">{{ \App\Support\Gemas::TIPOS[$tipoGema]['nombre'] }}</span>
           </p>

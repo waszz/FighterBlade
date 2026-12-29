@@ -60,7 +60,7 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-center">
             @foreach (\App\Support\Gemas::TIPOS as $tipoGema => $datosGema)
             <div wire:key="gema-{{ $tipoGema }}" class="metal-caja p-3 rounded-lg {{ $datosGema['borde'] }}">
-                <x-gema :tipo="$tipoGema" class="!w-16 !h-16" />
+                <x-gema :tipo="$tipoGema" class="!w-11 !h-11" />
                 <h4 class="font-bold {{ $datosGema['texto'] }}">{{ $datosGema['nombre'] }}</h4>
                 <p class="text-xs text-gray-400">Tenés {{ number_format(\App\Support\Gemas::tiene($personaje, $tipoGema), 0, ',', '.') }}</p>
                 <div class="mt-2 space-y-1.5">
@@ -211,7 +211,7 @@
     <div class="metal-panel p-4 mt-6 rounded-xl border-amber-500 space-y-4">
         <div class="text-center">
             <h2 class="text-xl font-bold text-amber-300 [text-shadow:0_2px_0_#000]">Mascotas</h2>
-            <p class="mt-1 text-sm text-gray-300">Te acompañan en la ciudad y suman Poder de Batalla. También salen peleando. En las expediciones: {{ \App\Support\Mascota::nombres('expedicion') }}. En el jefe de la semana: {{ \App\Support\Mascota::nombres('jefe') }}.</p>
+            <p class="mt-1 text-sm text-gray-300">Te acompañan en la ciudad y suman Poder de Batalla. Además, puesta, cada una te ayuda en las expediciones con lo que dice en verde. También salen peleando. En las expediciones: {{ \App\Support\Mascota::nombres('expedicion') }}. En el jefe de la semana: {{ \App\Support\Mascota::nombres('jefe') }}.</p>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-center">
             @foreach (\App\Support\Mascota::enVenta() as $claveMascota => $oferta)
@@ -225,6 +225,10 @@
                 </div>
                 <h4 class="font-bold {{ \App\Support\Mascota::TODAS[$claveMascota]['texto'] }}">{{ $enVenta->nombre }}</h4>
                 <p class="text-xs {{ \App\Support\Botin::RAREZAS[$oferta['rareza']]['texto'] }}">{{ $enVenta->etiqueta() }} · Poder +{{ \App\Support\PoderBatalla::total($enVenta->stats) }}</p>
+                {{-- Lo que hace en las expediciones --}}
+                @if ($habilidad = \App\Support\Exploracion::habilidad($enVenta))
+                <p class="mt-1 text-xs text-gray-300"><b class="text-green-400">{{ $habilidad['nombre'] }}:</b> {{ $habilidad['porcentaje'] }}% más de chance de {{ $habilidad['texto'] }}</p>
+                @endif
                 @php $alcanza = $personaje->diamante >= $oferta['precio']; $precioMascota = number_format($oferta['precio'], 0, ',', '.'); @endphp
                 @if ($alcanza)
                 <x-confirmar :titulo="'¿Comprar ' . $enVenta->nombre . '?'" :texto="'Cuesta <b>' . $precioMascota . ' esmeraldas</b> y va a tu inventario.'" accion="comprarMascota" :parametros="[$claveMascota]" boton="Comprar" color="from-green-500 to-green-800">

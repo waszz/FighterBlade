@@ -10,7 +10,7 @@
         <p class="mt-1 text-sm text-gray-300">En las expediciones podés cruzarte con criaturas, cofres, hierbas, minerales, reliquias y tesoros. Cada zona tiene los suyos.</p>
         <div class="mt-3 flex flex-wrap justify-center gap-2 text-sm font-bold">
             <span class="metal-etiqueta flex items-center gap-1.5 rounded-lg bg-[#07090d] px-2.5 py-1" title="Para preparar pociones"><img src="{{ asset('images/hallazgos/hierbas.webp') }}" alt="" class="h-5 w-5"> {{ $miles($personaje->hierbas) }} hierbas</span>
-            <span class="metal-etiqueta flex items-center gap-1.5 rounded-lg bg-[#07090d] px-2.5 py-1" title="Evitan que se rompa lo que forjás"><img src="{{ asset('images/hallazgos/piedra.webp') }}" alt="" class="h-5 w-5"> {{ $miles($personaje->piedras_protectoras) }} {{ $personaje->piedras_protectoras === 1 ? 'piedra protectora' : 'piedras protectoras' }}</span>
+            <span class="metal-etiqueta flex items-center gap-1.5 rounded-lg bg-[#07090d] px-2.5 py-1" title="Evitan que se rompa lo que forjás"><img src="{{ asset('images/hallazgos/piedra.webp?v=2') }}" alt="" class="h-5 w-5"> {{ $miles($personaje->piedras_protectoras) }} {{ $personaje->piedras_protectoras === 1 ? 'piedra protectora' : 'piedras protectoras' }}</span>
             <span class="metal-etiqueta flex items-center gap-1.5 rounded-lg bg-[#07090d] px-2.5 py-1" title="Lo que ganaste completando zonas">Poder +{{ $miles($personaje->poder_explorador) }}</span>
         </div>
         <div class="mt-3 flex flex-wrap justify-center gap-2">

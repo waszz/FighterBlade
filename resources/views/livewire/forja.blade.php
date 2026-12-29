@@ -223,7 +223,7 @@
                 {{-- Piedras protectoras (se encuentran explorando): solo cuando se puede romper --}}
                 @if (! $esFusion && $elegida['rotura'] > 0)
                 <label wire:key="piedra-{{ $personaje->piedras_protectoras > 0 ? 'si' : 'no' }}" class="mt-3 flex items-center gap-3 rounded-lg p-2 text-sm {{ $caja3d }} {{ $personaje->piedras_protectoras > 0 ? 'cursor-pointer' : '' }}">
-                    <img src="{{ asset('images/hallazgos/piedra.webp') }}" alt="" class="h-9 w-9 shrink-0">
+                    <img src="{{ asset('images/hallazgos/piedra.webp?v=2') }}" alt="" class="h-9 w-9 shrink-0">
                     <span class="min-w-0 flex-1 leading-tight"><b>Usar piedra protectora</b> (tenés {{ $personaje->piedras_protectoras }})<br>
                         <span class="text-xs text-gray-300">{{ $personaje->piedras_protectoras > 0 ? 'Si se iba a romper, gastás una y no lo perdés.' : 'Evita que se rompa. Se encuentran en las expediciones.' }}</span></span>
                     @if ($personaje->piedras_protectoras > 0)<input type="checkbox" wire:model.live="piedra" class="h-5 w-5 shrink-0 rounded border-gray-600 bg-black/50 text-yellow-500 focus:ring-yellow-500">@endif

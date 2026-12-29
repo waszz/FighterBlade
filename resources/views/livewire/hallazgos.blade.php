@@ -29,7 +29,7 @@
         <ul class="mt-3 space-y-3">
             @foreach ($hallazgos as $hallazgo)
             <li class="flex items-center gap-3">
-                <x-marco-parte marco tipo="recurso" :rareza="$hallazgo['rareza']" class="h-14 w-14 shrink-0">
+                <x-marco-parte marco tipo="recurso" :rareza="$hallazgo['rareza']" class="h-14 w-14 shrink-0" :style="str_contains($hallazgo['imagen'], '/gema-') ? '--sale: .88' : null">
                     <img src="{{ asset($hallazgo['imagen']) }}" alt="">
                 </x-marco-parte>
                 <div class="min-w-0 flex-1 leading-tight">
@@ -37,7 +37,7 @@
                         @if ($hallazgo['nuevo'])<span class="metal-etiqueta ml-1 inline-block rounded bg-gradient-to-b from-green-600 to-green-900 px-1.5 text-[11px]">¡Nuevo!</span>@endif
                     </p>
                     @if ($hallazgo['tipo'])<p class="text-xs font-bold {{ \App\Support\Botin::RAREZAS[$hallazgo['rareza']]['texto'] }}">{{ $hallazgo['tipo'] }}</p>@endif
-                    <p class="text-sm text-yellow-300">{{ $hallazgo['da'] }}</p>
+                    <p class="text-sm text-yellow-300">@if (preg_match('/piedras? protectora/', $hallazgo['da']))<img src="{{ asset('images/hallazgos/piedra.webp?v=2') }}" alt="" class="mr-0.5 inline-block h-6 w-6 align-middle"> @endif{{ $hallazgo['da'] }}</p>
                 </div>
             </li>
             @endforeach
