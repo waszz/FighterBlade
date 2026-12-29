@@ -2,7 +2,7 @@
 <div class="mx-auto max-w-6xl p-2 text-white">
     <div class="metal-panel mx-auto mb-4 max-w-2xl rounded-xl p-3 text-center">
         <h2 class="text-lg font-bold text-yellow-300 [text-shadow:0_2px_0_#000]">Equipos</h2>
-        <p class="mt-1 text-sm text-gray-300">Hay {{ count($equipos) }}, de 6 piezas cada uno. Caen desde la zona de nivel {{ \App\Support\Botin::NIVEL_MINIMO_ZONA }}, con el nivel de la zona y en cualquier rareza.</p>
+        <p class="mt-1 text-sm text-gray-300">Hay {{ count($equipos) }}, de 6 piezas cada uno. Caen todos en cualquier zona desde la de nivel {{ \App\Support\Botin::NIVEL_MINIMO_ZONA }}, con el nivel de la zona y en cualquier rareza.</p>
         <div class="mt-2 flex flex-wrap justify-center gap-1.5">
             @foreach (array_reverse(Equipamiento::BONUS, true) as $piezas => $porcentaje)
                 <span class="metal-etiqueta rounded bg-gradient-to-b from-green-600 to-green-900 px-2 py-0.5 text-xs font-bold">{{ $piezas }} puestas: +{{ $porcentaje }}%</span>
@@ -27,7 +27,7 @@
                     @foreach ($equipo['objetos'] as $tipo => $nombre)
                         <button type="button" wire:click="ver('{{ $clave }}', '{{ $tipo }}')" title="Ver {{ $nombre }}" class="casilla !justify-start !gap-2">
                             <x-marco-parte marco :tipo="$tipo" :forja="$forja" rareza="comun" class="h-[4.5rem] w-[4.5rem]">
-                                <img src="{{ asset("storage/posts/botin/{$clave}-{$tipo}.webp") }}" alt="" loading="lazy">
+                                <img src="{{ asset('storage/posts/' . Equipamiento::imagen($clave, $tipo)) }}" alt="" loading="lazy">
                             </x-marco-parte>
                             <span class="text-[11px] font-semibold leading-tight">@if (in_array($tipo, $mias, true))<span title="Ya la tenés" class="text-green-400">✓<span class="sr-only"> Ya la tenés:</span></span> @endif{{ $nombre }}</span>
                         </button>
@@ -41,7 +41,7 @@
     @if ($viendo)
         @php
             [$clave, $tipo] = $viendo;
-            $equipo = $equipos[$clave];
+            $equipo = Equipamiento::buscar($clave);
         @endphp
         <div class="fixed inset-0 z-50 flex justify-center overflow-y-auto bg-black/70 p-3" wire:click.self="cerrar" wire:keydown.escape.window="cerrar">
             <div class="tarjeta-objeto panel-metal marco-{{ $tipo }} rareza-comun {{ \App\Support\Herreria::brillo($forja) }} text-center" role="dialog" aria-label="{{ $equipo['objetos'][$tipo] }}">
@@ -51,7 +51,7 @@
                 <p class="mt-1 text-xs font-bold {{ $equipo['texto'] }}">{{ $equipo['nombre'] }} · {{ \App\Support\Botin::LUGARES[$tipo]['nombre'] }}</p>
                 <div class="flex justify-center py-8">
                     <x-marco-parte marco vitrina :tipo="$tipo" :forja="$forja" rareza="comun" class="h-44 w-44" wire:key="grande-{{ $clave }}-{{ $tipo }}">
-                        <img src="{{ asset("storage/posts/botin/{$clave}-{$tipo}.webp") }}" alt="">
+                        <img src="{{ asset('storage/posts/' . Equipamiento::imagen($clave, $tipo)) }}" alt="">
                     </x-marco-parte>
                 </div>
                 @include('livewire.partials.equipos-forja')
@@ -60,7 +60,7 @@
                         <button type="button" wire:key="chica-{{ $clave }}-{{ $otra }}" wire:click="ver('{{ $clave }}', '{{ $otra }}')" title="{{ $nombre }}" aria-label="{{ $nombre }}"
                             class="casilla rounded-md {{ $otra === $tipo ? 'outline outline-2 outline-offset-4 outline-yellow-400' : '' }}">
                             <x-marco-parte marco :tipo="$otra" :forja="$forja" rareza="comun" class="aspect-square w-full">
-                                <img src="{{ asset("storage/posts/botin/{$clave}-{$otra}.webp") }}" alt="">
+                                <img src="{{ asset('storage/posts/' . Equipamiento::imagen($clave, $otra)) }}" alt="">
                             </x-marco-parte>
                         </button>
                     @endforeach

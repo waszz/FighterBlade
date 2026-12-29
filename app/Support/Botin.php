@@ -7,7 +7,7 @@ use App\Models\Objeto;
 use App\Models\Personaje;
 
 // Botín: armas, cascos, armaduras, guantes, botas y reliquias que se equipan aparte del set. Cada nivel de zona (5, 10, ..., 100)
-// tiene sus 4 objetos propios (los guantes y las botas salen solo de los equipamientos, ver App\Support\Equipamiento), y suman su nivel de Poder de Batalla (más si son raros). Caen en las expediciones, los cofres,
+// tiene sus objetos con el mismo tema, y con los 6 son un equipamiento (ver App\Support\Equipamiento); caen en cualquier zona, con el nivel de esa zona. Suman su nivel de Poder de Batalla (más si son raros). Caen en las expediciones, los cofres,
 // la Mazmorra y el jefe de la semana. No son de ningún set ni se fusionan, pero se forjan (cada + suma 1), y en el Torneo no cuentan.
 // Imágenes: storage/app/public/posts/botin/{tipo}-{nivel}.webp (las migraciones las copian desde public/images/botin). Íconos de
 // ParkEusung (CC0) y Subeen Studio (uso comercial permitido); el resto, generados para el juego con la IA de imágenes de Canva
@@ -24,23 +24,23 @@ class Botin
         'mascota'  => ['nombre' => 'Mascota'], // App\Support\Mascota
     ];
 
-    // nivel de la zona => sus 4 objetos
+    // nivel de la zona que los inspiró => sus objetos. Con los 6, son un equipamiento más (Equipamiento::zonas)
     const OBJETOS = [
-        5   => ['arma' => 'Espada de Práctica', 'casco' => 'Casco de Recluta', 'armadura' => 'Peto de Cuero', 'reliquia' => 'Talismán de Runa'],
-        10  => ['arma' => 'Daga de Contrabando', 'casco' => 'Capucha de Pirata', 'armadura' => 'Chaleco de Bandido', 'reliquia' => 'Llave Maestra'],
-        15  => ['arma' => 'Hacha del Bosque', 'casco' => 'Casco de Astas', 'armadura' => 'Coraza de Hojas', 'reliquia' => 'Semilla Viva'],
-        20  => ['arma' => 'Espada de Escarcha', 'casco' => 'Casco Glacial', 'armadura' => 'Armadura de Hielo', 'reliquia' => 'Corazón de Hielo'],
-        25  => ['arma' => 'Garrote de Púas', 'casco' => 'Casco del Verdugo', 'armadura' => 'Coraza de Púas', 'reliquia' => 'Collar de Colmillos'],
-        30  => ['arma' => 'Arco del Desierto', 'casco' => 'Turbante del Sultán', 'armadura' => 'Túnica de Arena', 'reliquia' => 'Reloj de Arena'],
-        35  => ['arma' => 'Lanza de Jade', 'casco' => 'Kabuto de Jade', 'armadura' => 'Armadura Samurái', 'reliquia' => 'Disco de Jade'],
-        40  => ['arma' => 'Katana Sombría', 'casco' => 'Capucha Espectral', 'armadura' => 'Manto de Sombras', 'reliquia' => 'Orbe Oscuro'],
-        45  => ['arma' => 'Hacha del Berserker', 'casco' => 'Casco de Gladiador', 'armadura' => 'Coraza de Gladiador', 'reliquia' => 'Cáliz de Rubíes'],
-        50  => ['arma' => 'Martillo de la Tormenta', 'casco' => 'Yelmo de Valquiria', 'armadura' => 'Armadura del Trueno', 'reliquia' => 'Rayo Embotellado'],
-        55  => ['arma' => 'Espada Rúnica', 'casco' => 'Corona Real', 'armadura' => 'Escudo del León', 'reliquia' => 'Tomo Arcano'],
-        60  => ['arma' => 'Hacha del Sol', 'casco' => 'Casco Solar', 'armadura' => 'Coraza del Paladín', 'reliquia' => 'Disco Solar'],
-        65  => ['arma' => 'Cetro de Esmeralda', 'casco' => 'Yelmo Élfico', 'armadura' => 'Escamas de Esmeralda', 'reliquia' => 'Corazón de Esmeralda'],
-        70  => ['arma' => 'Bastón Ígneo', 'casco' => 'Yelmo del Vampiro', 'armadura' => 'Capa de Sombras', 'reliquia' => 'Corazón Maldito'],
-        75  => ['arma' => 'Mandoble de Brasas', 'casco' => 'Yelmo Volcánico', 'armadura' => 'Guanteletes del Demonio', 'reliquia' => 'Núcleo de Lava'],
+        5   => ['arma' => 'Espada de Práctica', 'casco' => 'Casco de Recluta', 'armadura' => 'Peto de Cuero', 'guantes' => 'Guantes de Recluta', 'botas' => 'Botas de Recluta', 'reliquia' => 'Talismán de Runa'],
+        10  => ['arma' => 'Daga de Contrabando', 'casco' => 'Capucha de Pirata', 'armadura' => 'Chaleco de Bandido', 'guantes' => 'Guantes de Pirata', 'botas' => 'Botas de Pirata', 'reliquia' => 'Llave Maestra'],
+        15  => ['arma' => 'Hacha del Bosque', 'casco' => 'Casco de Astas', 'armadura' => 'Coraza de Hojas', 'guantes' => 'Brazales de Corteza', 'botas' => 'Botas del Bosque', 'reliquia' => 'Semilla Viva'],
+        20  => ['arma' => 'Espada de Escarcha', 'casco' => 'Casco Glacial', 'armadura' => 'Armadura de Hielo', 'guantes' => 'Guanteletes de Hielo', 'botas' => 'Botas de Hielo', 'reliquia' => 'Corazón de Hielo'],
+        25  => ['arma' => 'Garrote de Púas', 'casco' => 'Casco del Verdugo', 'armadura' => 'Coraza de Púas', 'guantes' => 'Guanteletes de Púas', 'botas' => 'Botas de Púas', 'reliquia' => 'Collar de Colmillos'],
+        30  => ['arma' => 'Arco del Desierto', 'casco' => 'Turbante del Sultán', 'armadura' => 'Túnica de Arena', 'guantes' => 'Vendas del Sultán', 'botas' => 'Botas de Arena', 'reliquia' => 'Reloj de Arena'],
+        35  => ['arma' => 'Lanza de Jade', 'casco' => 'Kabuto de Jade', 'armadura' => 'Armadura Samurái', 'guantes' => 'Guantes de Jade', 'botas' => 'Canilleras de Jade', 'reliquia' => 'Disco de Jade'],
+        40  => ['arma' => 'Katana Sombría', 'casco' => 'Capucha Espectral', 'armadura' => 'Manto de Sombras', 'guantes' => 'Guanteletes de Sombras', 'botas' => 'Botas de Sombras', 'reliquia' => 'Orbe Oscuro'],
+        45  => ['arma' => 'Hacha del Berserker', 'casco' => 'Casco de Gladiador', 'armadura' => 'Coraza de Gladiador', 'guantes' => 'Brazales de Gladiador', 'botas' => 'Sandalias de Gladiador', 'reliquia' => 'Cáliz de Rubíes'],
+        50  => ['arma' => 'Martillo de la Tormenta', 'casco' => 'Yelmo de Valquiria', 'armadura' => 'Armadura del Trueno', 'guantes' => 'Guanteletes de la Tormenta', 'botas' => 'Botas de Valquiria', 'reliquia' => 'Rayo Embotellado'],
+        55  => ['arma' => 'Espada Rúnica', 'casco' => 'Corona Real', 'armadura' => 'Armadura del León', 'guantes' => 'Guantes Reales', 'botas' => 'Botas Reales', 'reliquia' => 'Tomo Arcano'],
+        60  => ['arma' => 'Hacha del Sol', 'casco' => 'Casco Solar', 'armadura' => 'Coraza del Paladín', 'guantes' => 'Guanteletes del Paladín', 'botas' => 'Botas del Paladín', 'reliquia' => 'Disco Solar'],
+        65  => ['arma' => 'Cetro de Esmeralda', 'casco' => 'Yelmo Élfico', 'armadura' => 'Escamas de Esmeralda', 'guantes' => 'Guanteletes de Esmeralda', 'botas' => 'Botas de Esmeralda', 'reliquia' => 'Corazón de Esmeralda'],
+        70  => ['arma' => 'Bastón Ígneo', 'casco' => 'Yelmo del Vampiro', 'armadura' => 'Armadura del Vampiro', 'guantes' => 'Garras del Vampiro', 'botas' => 'Botas del Vampiro', 'reliquia' => 'Corazón Maldito'],
+        75  => ['arma' => 'Mandoble de Brasas', 'casco' => 'Yelmo Volcánico', 'armadura' => 'Coraza Volcánica', 'guantes' => 'Guanteletes Volcánicos', 'botas' => 'Botas Volcánicas', 'reliquia' => 'Núcleo de Lava'],
         80  => ['arma' => 'Katana de las Mareas', 'casco' => 'Casco Abisal', 'armadura' => 'Escamas del Abismo', 'reliquia' => 'Anillo de Zafiro'],
         85  => ['arma' => 'Maza de la Plaga', 'casco' => 'Máscara de la Plaga', 'armadura' => 'Armadura de Huesos', 'reliquia' => 'Cráneo Encendido'],
         90  => ['arma' => 'Dagas Gemelas', 'casco' => 'Cráneo del Demonio', 'armadura' => 'Escudo Carmesí', 'reliquia' => 'Anillo de Sello'],
@@ -116,27 +116,20 @@ class Botin
         return 'comun';
     }
 
-    // Uno de los 4 objetos de ese nivel, al azar. Con $personaje (para quién es) a veces sale una pieza de un equipamiento
+    // Con $personaje (para quién es), una pieza de cualquier equipamiento. Con $tipo, el objeto de ese nivel que va en esa ranura
     public static function objeto(int $nivel, ?string $rareza = null, ?string $tipo = null, ?Personaje $personaje = null): array
     {
         $nivel = self::nivelDeZona($nivel);
         $rareza ??= self::rarezaAlAzar();
-        if ($personaje && ! $tipo && random_int(1, 100) <= Equipamiento::CHANCE) {
+        if ($personaje && ! $tipo) {
             return Equipamiento::objeto($personaje, $nivel, $rareza);
         }
         $tipo ??= array_rand(self::OBJETOS[$nivel]);
 
-        return [
-            'nombre' => self::OBJETOS[$nivel][$tipo],
-            'tipo'   => $tipo,
-            'nivel'  => $nivel,
-            'rareza' => $rareza,
-            'stats'  => ['poder' => self::poder($nivel, $rareza)],
-            'imagen' => "botin/{$tipo}-{$nivel}.webp",
-        ];
+        return Equipamiento::pieza("z{$nivel}", $tipo, $nivel, $rareza);
     }
 
-    // Lo que cae al ganar una expedición, o null: uno de los 4 objetos de la zona donde está o, cada tanto, una mascota (App\Support\Mascota)
+    // Lo que cae al ganar una expedición, o null: una pieza de equipamiento con el nivel de la zona donde está o, cada tanto, una mascota (App\Support\Mascota)
     public static function deExpedicion(Personaje $personaje, int $minutos, bool $zonaInicial): ?array
     {
         $nivel = (int) ($personaje->ciudadActual?->nivel ?? $personaje->nivel);

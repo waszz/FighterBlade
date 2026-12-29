@@ -6,7 +6,7 @@ use App\Models\Personaje;
 
 // Equipamientos: 6 objetos del botín (uno por ranura) con el mismo tema. Juntar piezas del mismo suma un % más de lo que dan esas
 // piezas. No se ven puestas sobre el personaje: ver $seVen.
-// Los guantes y las botas solo salen de acá. Salen con el nivel de la zona, como el resto del botín
+// Son los de TODOS más los de zonas(), y salen todos en cualquier zona, con el nivel de esa zona
 class Equipamiento
 {
     // Dibujar las piezas puestas sobre el personaje (x-gif-personaje). Apagado: todos muestran su gif de siempre y el inventario
@@ -128,11 +128,33 @@ class Equipamiento
         ]],
     ];
 
-    // De lo que cae de botín, % que es de un equipamiento
-    const CHANCE = 30;
+    // Los inspirados en una zona, por el nivel de esa zona: sus piezas son las de Botin::OBJETOS y su clave es z y ese nivel. Los que todavía
+    // no tienen las 6 (por los dibujos) salen igual, sueltos: sin nombre de equipamiento ni bonus
+    const ZONAS = [
+        5   => ['nombre' => 'Recluta', 'texto' => 'text-stone-300'],
+        10  => ['nombre' => 'Pirata', 'texto' => 'text-orange-300'],
+        15  => ['nombre' => 'Bosque', 'texto' => 'text-lime-400'],
+        20  => ['nombre' => 'Escarcha', 'texto' => 'text-sky-200'],
+        25  => ['nombre' => 'Verdugo', 'texto' => 'text-red-400'],
+        30  => ['nombre' => 'Desierto', 'texto' => 'text-amber-200'],
+        35  => ['nombre' => 'Samurái de Jade', 'texto' => 'text-emerald-300'],
+        40  => ['nombre' => 'Sombras', 'texto' => 'text-violet-400'],
+        45  => ['nombre' => 'Gladiador', 'texto' => 'text-yellow-500'],
+        50  => ['nombre' => 'Valquiria', 'texto' => 'text-cyan-300'],
+        55  => ['nombre' => 'Realeza', 'texto' => 'text-blue-400'],
+        60  => ['nombre' => 'Paladín del Sol', 'texto' => 'text-yellow-300'],
+        65  => ['nombre' => 'Esmeralda', 'texto' => 'text-green-400'],
+        70  => ['nombre' => 'Vampiro', 'texto' => 'text-rose-500'],
+        75  => ['nombre' => 'Volcán', 'texto' => 'text-orange-500'],
+        80  => ['nombre' => 'Abismo', 'texto' => 'text-teal-300'],
+        85  => ['nombre' => 'Plaga', 'texto' => 'text-lime-300'],
+        90  => ['nombre' => 'Demonio Carmesí', 'texto' => 'text-red-500'],
+        95  => ['nombre' => 'Conquistador', 'texto' => 'text-purple-300'],
+        100 => ['nombre' => 'Campeón', 'texto' => 'text-yellow-400'],
+    ];
 
-    // De esas piezas, % que es del equipamiento que el jugador tiene más avanzado sin completar (si no, ninguno se completaría)
-    const CHANCE_SEGUIR = 60;
+    // De las piezas que caen, % que es del equipamiento que el jugador tiene más avanzado sin completar (si no, ninguno se completaría)
+    const CHANCE_SEGUIR = 30;
 
     // Las piezas que le faltan salen tantas veces más que las que ya tiene
     const PESO_FALTA = 2;
@@ -182,7 +204,35 @@ class Equipamiento
         static $disponibles = null;
 
         return $disponibles ??= array_filter(self::TODOS, fn ($e, $clave) => empty($e['aparte'])
-            || count(array_filter(array_keys($e['objetos']), fn ($tipo) => is_file(storage_path("app/public/posts/botin/{$clave}-{$tipo}.webp")))) === 6, ARRAY_FILTER_USE_BOTH);
+            || count(array_filter(array_keys($e['objetos']), fn ($tipo) => is_file(storage_path("app/public/posts/botin/{$clave}-{$tipo}.webp")))) === 6, ARRAY_FILTER_USE_BOTH) + self::zonas();
+    }
+
+    // Los de las zonas que ya tienen las 6 piezas, con la misma forma que TODOS
+    public static function zonas(): array
+    {
+        static $zonas = null;
+        if ($zonas === null) {
+            $zonas = [];
+            foreach (Botin::OBJETOS as $nivel => $objetos) {
+                if (count($objetos) === 6) {
+                    $zonas["z{$nivel}"] = self::ZONAS[$nivel] + ['objetos' => $objetos];
+                }
+            }
+        }
+
+        return $zonas;
+    }
+
+    // Uno por su clave, sea de TODOS o de una zona
+    public static function buscar(?string $clave): ?array
+    {
+        return self::TODOS[$clave ?? ''] ?? self::zonas()[$clave ?? ''] ?? null;
+    }
+
+    // El ícono de una pieza, dentro de storage/posts
+    public static function imagen(string $clave, string $tipo): string
+    {
+        return isset(self::TODOS[$clave]) ? "botin/{$clave}-{$tipo}.webp" : "botin/{$tipo}-" . substr($clave, 1) . '.webp';
     }
 
     public static function porcentaje(int $piezas): int
@@ -206,8 +256,8 @@ class Equipamiento
         // El más avanzado: el de más piezas de cualquier nivel y, si empatan, el de más piezas al día
         $seguir = $tiene->filter(fn ($piezas, $clave) => count($alDia[$clave]) < 6)
             ->sortByDesc(fn ($piezas, $clave) => $piezas->count() * 10 + count($alDia[$clave]))->keys()->first();
-        $clave = $seguir && random_int(1, 100) <= self::CHANCE_SEGUIR ? $seguir : array_rand(self::disponibles());
-        $objetos = self::TODOS[$clave]['objetos'];
+        $clave = $seguir && random_int(1, 100) <= self::CHANCE_SEGUIR ? $seguir : self::alAzar();
+        $objetos = self::objetos($clave);
         $posibles = [];
         foreach (array_keys($objetos) as $tipo) {
             array_push($posibles, ...array_fill(0, in_array($tipo, $alDia[$clave] ?? [], true) ? 1 : self::PESO_FALTA, $tipo));
@@ -216,18 +266,31 @@ class Equipamiento
         return self::pieza($clave, $posibles[array_rand($posibles)], $nivel, $rareza);
     }
 
+    // Cualquiera, con la misma chance: también los que todavía no están completos
+    private static function alAzar(): string
+    {
+        $claves = array_keys(self::disponibles() + array_combine(array_map(fn ($nivel) => "z{$nivel}", array_keys(self::ZONAS)), self::ZONAS));
+
+        return $claves[array_rand($claves)];
+    }
+
+    private static function objetos(string $clave): array
+    {
+        return self::TODOS[$clave]['objetos'] ?? Botin::OBJETOS[(int) substr($clave, 1)];
+    }
+
     public static function pieza(string $clave, string $tipo, int $nivel, string $rareza): array
     {
         $nivel = Botin::nivelDeZona($nivel);
 
         return [
-            'nombre' => self::TODOS[$clave]['objetos'][$tipo],
+            'nombre' => self::objetos($clave)[$tipo],
             'tipo'   => $tipo,
             'nivel'  => $nivel,
             'rareza' => $rareza,
             'stats'  => ['poder' => Botin::poder($nivel, $rareza)],
-            'imagen' => "botin/{$clave}-{$tipo}.webp",
-            'equipamiento' => $clave,
+            'imagen' => self::imagen($clave, $tipo),
+            'equipamiento' => self::buscar($clave) ? $clave : null,
         ];
     }
 
@@ -236,13 +299,14 @@ class Equipamiento
     {
         return collect(array_keys(Botin::LUGARES))
             ->map(fn ($lugar) => $personaje->$lugar)
-            ->filter(fn ($objeto) => isset(self::TODOS[$objeto?->equipamiento ?? '']))
+            ->filter(fn ($objeto) => self::buscar($objeto?->equipamiento))
             ->groupBy('equipamiento')
             ->map(function ($piezas, $clave) {
                 $porcentaje = self::porcentaje($piezas->count());
+                $equipamiento = self::buscar($clave);
 
                 return [
-                    'clave' => $clave, 'nombre' => self::TODOS[$clave]['nombre'], 'texto' => self::TODOS[$clave]['texto'], 'piezas' => $piezas->count(), 'porcentaje' => $porcentaje,
+                    'clave' => $clave, 'nombre' => $equipamiento['nombre'], 'texto' => $equipamiento['texto'], 'piezas' => $piezas->count(), 'porcentaje' => $porcentaje,
                     'poder' => (int) round($piezas->sum(fn ($objeto) => PoderBatalla::total($objeto->stats)) * $porcentaje / 100),
                 ];
             })

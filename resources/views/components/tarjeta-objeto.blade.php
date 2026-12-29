@@ -6,7 +6,7 @@
     $esPocion = $objeto->pocion || $objeto->tipo === 'pocion';
     $stats = \App\Models\Personaje::decodificarStats($objeto->stats);
     $equipable = in_array($objeto->tipo, \App\Models\Personaje::LUGARES_EQUIPO, true);
-    $equipamiento = \App\Support\Equipamiento::TODOS[$objeto->equipamiento ?? ''] ?? null;
+    $equipamiento = \App\Support\Equipamiento::buscar($objeto->equipamiento);
     $puestas = $equipamiento ? (collect(\App\Support\Equipamiento::puestos($personaje))->firstWhere('clave', $objeto->equipamiento)['piezas'] ?? 0) : 0;
     $rareza = \App\Support\Botin::RAREZAS[$objeto->rareza ?? ''] ?? null;
     $tipoDanio = $equipable ? $objeto->post?->tipo : null;

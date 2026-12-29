@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Objeto;
 use App\Models\Personaje;
 use Illuminate\Support\Facades\DB;
 
@@ -29,17 +30,28 @@ class Muneco
     ];
 
     // Lo que tapa el casco: con estos se ve toda la cabeza
-    const CASCOS_ABIERTOS = ['ninja', 'dorado'];
+    const CASCOS_ABIERTOS = ['ninja', 'dorado', 'karateka', 'z30', 'z55'];
+    // Y estos tapan la cara entera: la cabeza no se dibuja
+    const CASCOS_CERRADOS = ['z25', 'z35', 'z40', 'z60', 'z70', 'z75', 'z80', 'z85', 'z90', 'z100'];
 
     // Armas sin un mango como el de las demás: traen su propia mano o tapan la del muñeco. Con otros guantes, la mano queda como está
-    const SIN_MANGO = ['garras', 'hierro', 'karateka', 'patriota', 'sol', 'espectral'];
-
+    const SIN_MANGO = ['garras', 'hierro', 'karateka', 'patriota', 'sol', 'espectral', 'z30'];
 
     const CARPETA = 'heroes/muneco/';
 
     private static function esta(string $archivo): bool
     {
         return is_file(storage_path('app/public/' . self::CARPETA . $archivo . '.webp'));
+    }
+
+    // Con qué nombre está dibujada una pieza: su equipamiento o, si es de una zona, z y el nivel
+    private static function clave(?Objeto $pieza): ?string
+    {
+        if (! $pieza) {
+            return null;
+        }
+
+        return $pieza->equipamiento ?: (preg_match('~botin/[a-z]+-(\d+)\.~', (string) $pieza->imagen, $partes) ? "z{$partes[1]}" : null);
     }
 
     public static function hay(): bool
@@ -93,20 +105,20 @@ class Muneco
     }
 
     // Los dibujos que lo forman, de atrás hacia adelante.
-    // Con $jugador, lo que lleva puesto (en $lugares) de los equipamientos que tienen dibujo
+    // Con $jugador, lo que lleva puesto (en $lugares) y tiene dibujo
     public static function capas(string $pelo, string $ojos, string $ropa, ?Personaje $jugador = null, array $lugares = ['casco', 'armadura', 'guantes', 'botas', 'arma']): array
     {
         $puesto = [];
         foreach ($jugador ? $lugares : [] as $lugar) {
-            $equipamiento = $jugador->$lugar?->equipamiento;
-            $puesto[$lugar] = $equipamiento && self::esta("{$equipamiento}-{$lugar}") ? "{$equipamiento}-{$lugar}" : null;
+            $clave = self::clave($jugador->$lugar);
+            $puesto[$lugar] = $clave && self::esta("{$clave}-{$lugar}") ? "{$clave}-{$lugar}" : null;
         }
         $puesto += array_fill_keys(['casco', 'armadura', 'guantes', 'botas', 'arma'], null);
         // Con un arma, la mano va cerrada sobre el mango: la del dibujo de ese equipamiento (-puno), la que sirve para las demás armas
         // (-agarre) o, sin guantes, la de piel. El cuerpo va sin esa mano, que es más grande
         $puno = '';
         if ($puesto['arma']) {
-            [$guantes, $arma] = [$puesto['guantes'] ? $jugador->guantes->equipamiento : 'mano', $jugador->arma->equipamiento];
+            [$guantes, $arma] = [$puesto['guantes'] ? self::clave($jugador->guantes) : 'mano', self::clave($jugador->arma)];
             $mano = $guantes === $arma ? "{$guantes}-puno" : "{$guantes}-agarre";
             if (($guantes === $arma || ! in_array($arma, self::SIN_MANGO, true)) && self::esta($mano)) {
                 $puesto['guantes'] = $mano;
@@ -118,11 +130,13 @@ class Muneco
             }
         }
         // Con casco, de la cabeza queda lo que se ve por la abertura; con armadura, la ropa que asoma va oscura y más angosta
-        $corte = $puesto['casco'] && ! in_array($jugador->casco->equipamiento, self::CASCOS_ABIERTOS, true) ? '-casco' : '';
+        $casco = $puesto['casco'] ? self::clave($jugador->casco) : null;
+        $corte = $casco && ! in_array($casco, self::CASCOS_ABIERTOS, true) ? '-casco' : '';
+        $cabeza = in_array($casco, self::CASCOS_CERRADOS, true) ? [] : ["cabeza{$corte}", "ojos-{$ojos}", "pelo-{$pelo}{$corte}"];
         [$cuerpo, $ropa] = $puesto['armadura'] ? ['cuerpo-armadura', 'armadura'] : ['cuerpo', $ropa];
         $ruta = fn (array $capas) => array_map(fn ($capa) => self::CARPETA . $capa . '.webp', array_values(array_filter($capas)));
 
-        return $ruta(['piernas', $cuerpo . $puno, "ropa-{$ropa}", $puesto['botas'], $puesto['armadura'], $puesto['guantes'], "cabeza{$corte}", "ojos-{$ojos}", "pelo-{$pelo}{$corte}", $puesto['casco'], $puesto['arma']]);
+        return $ruta(['piernas', $cuerpo . $puno, "ropa-{$ropa}", $puesto['botas'], $puesto['armadura'], $puesto['guantes'], ...$cabeza, $puesto['casco'], $puesto['arma']]);
     }
 
     // Los mismos dibujos en tramos, cortados en cada pieza que tiene +25 o más: [['capas' => [...], 'brillo' => 'brillo-25'|null], ...].
@@ -134,15 +148,17 @@ class Muneco
         $capas = [];
         $hombros = $alas && is_file(storage_path("app/public/alas/{$alas}-hombros.webp")) ? "alas/{$alas}-hombros.webp" : null;
         foreach (self::capas(...self::colores($jugador), jugador: $jugador) as $ruta) {
-            if ($hombros && str_starts_with(basename($ruta), 'cabeza')) {
+            // Un casco cerrado va sin cabeza: caen antes del casco
+            if ($hombros && preg_match('/^cabeza|-casco\.webp$/', basename($ruta))) {
                 $capas[] = $hombros;
+                $hombros = null;
             }
             $capas[] = $ruta;
             $ruta = str_replace(['-puno.webp', '-agarre.webp', '-suelta.webp'], ['-guantes.webp', '-guantes.webp', '-arma.webp'], $ruta);
             $lugar = substr(strrchr(basename($ruta, '.webp'), '-') ?: '', 1);
             $pieza = in_array($lugar, ['casco', 'armadura', 'guantes', 'botas', 'arma'], true) ? $jugador->$lugar : null;
             // Solo la pieza puesta: cuerpo-armadura y pelo-rubio-casco son partes del cuerpo
-            if ($pieza && basename($ruta) === "{$pieza->equipamiento}-{$lugar}.webp" && ($brillo = Herreria::brillo((int) $pieza->forja))) {
+            if ($pieza && basename($ruta) === self::clave($pieza) . "-{$lugar}.webp" && ($brillo = Herreria::brillo((int) $pieza->forja))) {
                 $tramos[] = ['capas' => $capas, 'brillo' => $brillo];
                 $capas = [];
             }

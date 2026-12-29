@@ -37,7 +37,7 @@ class Equipos extends Component
 
     public function ver(string $clave, string $tipo)
     {
-        $this->viendo = isset(Equipamiento::TODOS[$clave]['objetos'][$tipo]) ? [$clave, $tipo] : null;
+        $this->viendo = isset(Equipamiento::buscar($clave)['objetos'][$tipo]) ? [$clave, $tipo] : null;
     }
 
     public function cerrar()
@@ -48,7 +48,7 @@ class Equipos extends Component
     public function render()
     {
         // equipamiento => los tipos de pieza que tiene, puestos o guardados
-        $tiene = Objeto::where('personaje_id', $this->personajeId)->whereIn('equipamiento', array_keys(Equipamiento::TODOS))
+        $tiene = Objeto::where('personaje_id', $this->personajeId)->whereIn('equipamiento', array_keys(Equipamiento::disponibles()))
             ->select('equipamiento', 'tipo')->distinct()->get()->groupBy('equipamiento')->map(fn ($piezas) => $piezas->pluck('tipo')->all());
 
         return view('livewire.equipos', ['equipos' => Equipamiento::disponibles(), 'tiene' => $tiene]);

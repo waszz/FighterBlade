@@ -296,7 +296,7 @@ class Inventario extends Component
     public function agregarEquipamientoAdmin($clave)
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
-        $equipamiento = \App\Support\Equipamiento::TODOS[$clave] ?? null;
+        $equipamiento = \App\Support\Equipamiento::buscar($clave);
         if (! $equipamiento) {
             return;
         }

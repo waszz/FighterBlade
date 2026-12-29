@@ -33,9 +33,13 @@ def alas_aguila(X,Y,T):     # como las del halcón: apenas suben y bajan
     return 0*X,5*np.sin(T)*(np.clip((180-X)/175,0,1)**1.2*(Y<205-np.clip(X-35,0,None)*.35)+np.clip((X-292)/68,0,1)**1.2*(Y<240))
 def cola_rex(X,Y,T):
     v=np.clip((108-X)/64,0,1)*(Y>122); return 0*X,4.5*np.sin(T-1.3*v)*v**1.3
+def cola_gato(X,Y,T):       # la cola se mece y las dos puntas de la bufanda flamean
+    arriba=Y<228+np.clip(X-65,0,None)*.6; w=np.clip((150-X)/140,0,1)*(Y>138)*arriba; v=np.clip((305-Y)/72,0,1)*(1-suave(X,92,112))*~arriba
+    return 4.5*np.sin(T-1.8*v)*v**1.2,(6*np.sin(T-2.6*w)+1.8*np.sin(2*T-5*w))*w**1.25
 # visor: (x0,y0,x1,y1) que late, para los robots. flota: px que sube y baja entero
 # alto: tamaño final. cuerpo: de dónde a dónde baja la respiración. cab: hasta dónde llega la cabeza. ojos: (cx,cy,rx,ry). halo: el del ícono
-M={'tigrillo':dict(alto=140,cuerpo=(110,205),cab=(100,140),ojos=((117,71,14.5,12),(160,70,11,11.5)),parpado=(243,160,62),linea=(74,32,20),halo=(255,170,60),cola=cola_tigrillo),
+M={'gato':dict(nitidez=1.4,alto=152,cuerpo=(190,335),cab=(190,235),ojos=((229,132,21.5,21),(288,128,13,22)),parpado=(226,220,226),linea=(24,18,30),halo=(255,70,80),cola=cola_gato),
+   'tigrillo':dict(alto=140,cuerpo=(110,205),cab=(100,140),ojos=((117,71,14.5,12),(160,70,11,11.5)),parpado=(243,160,62),linea=(74,32,20),halo=(255,170,60),cola=cola_tigrillo),
    'bulldog':dict(alto=140,cuerpo=(150,262),cab=(165,215),ojos=((205,92.5,10.5,8),(266,91.5,8,8)),parpado=(150,148,150),linea=(34,30,36),halo=(255,80,80),cola=cola_bulldog),
    'sapo':dict(alto=150,cuerpo=(95,170),cab=(66,90),ojos=((102,46,10,6.5),(133,45,4.5,6.5)),parpado=(98,122,34),linea=(26,32,12),halo=(140,220,90),cola=lambda X,Y,T:0*X),
    'lobo':dict(alto=142,cuerpo=(95,165),cab=(70,100),ojos=((139.5,53,5,4.5),(154,52,3.5,4)),parpado=(72,70,80),linea=(20,18,26),halo=(90,220,230),cola=cola_lobo),
