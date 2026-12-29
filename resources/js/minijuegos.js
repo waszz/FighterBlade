@@ -130,14 +130,26 @@ document.addEventListener('alpine:init', () => {
         // ===== Runas =====
         poner(runa) { if (!this.ocupado && this.prueba.length < this.v.largo) this.prueba.push(runa); },
         sacar(i) { if (!this.ocupado) this.prueba.splice(i, 1); },
+        // Lo que va en cada lugar del tablero: los intentos hechos, el que se está armando y los que quedan
+        celda(fila, i) {
+            const hecha = this.v.pruebas[fila];
+            return hecha ? { runa: hecha.runas[i], marca: hecha.marcas?.[i] } : { runa: fila === this.v.pruebas.length ? this.prueba[i] : undefined };
+        },
+        // Lo mejor que se sabe de una runa, para marcarla también en las de abajo
+        sabe(runa) {
+            const marcas = this.v.pruebas.flatMap((p) => p.runas.map((r, i) => r === runa && p.marcas?.[i]));
+            return ['bien', 'esta', 'no'].find((m) => marcas.includes(m)) ?? '';
+        },
         async probar() {
             if (this.prueba.length !== this.v.largo) return;
             const jugada = await this.jugar([...this.prueba]);
             if (!jugada) return;
-            const { justas, estan } = jugada.pasa;
-            this.dicho = justas === this.v.largo ? '¡El sello se abre!' : `${justas} en su lugar y ${estan} en otro lugar.`;
+            const cuantas = (m) => jugada.pasa.marcas.filter((x) => x === m).length;
+            const [bien, esta] = [cuantas('bien'), cuantas('esta')];
+            this.dicho = bien === this.v.largo ? '¡Esa es la combinación!' : !bien && !esta ? 'Ninguna de esas está: probá con otras.'
+                : [bien && `${bien} en su lugar`, esta && `${esta} para cambiar de lugar`].filter(Boolean).join(' y ') + '.';
             this.prueba = [];
-            await this.terminar(jugada);
+            await this.terminar(jugada, 1500);
         },
     }));
 });

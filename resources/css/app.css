@@ -875,3 +875,31 @@ button.podio-luchador:hover .marco-parte { translate: 0 -4px; }
 }
 /* Lo que completa solo el navegador: sin el fondo blanco que le pone */
 .metal-campo:-webkit-autofill { -webkit-text-fill-color: #fff; caret-color: #fff; box-shadow: inset 0 0 0 99px #07090d, 0 0 0 1px #575e6a; }
+
+/* Runas mágicas (x-runa, sección Actividades). data-marca: lo que se sabe de cada una */
+.runas-altar { background: radial-gradient(ellipse at 50% 40%, #312e8166, #0b0f1a 75%); border: 2px solid #575e6a; box-shadow: inset 0 0 24px #000, 0 3px 0 #000; }
+.runa { --piedra: #4b5563; --borde: #1f2937; position: relative; display: inline-block; flex: none; }
+.runa.runa-poner { display: flex; }
+.runa svg { display: block; overflow: visible; }
+.runa-piedra { fill: var(--piedra); stroke: var(--borde); stroke-width: 2; transition: fill .3s, stroke .3s; }
+.runa-luz { stroke: var(--color); filter: drop-shadow(0 0 2.5px var(--color)); }
+.runa-brillo { stroke: #fff; opacity: .75; }
+.runa[data-marca="bien"] { --piedra: #15803d; --borde: #4ade80; }
+.runa[data-marca="esta"] { --piedra: #a16207; --borde: #fde047; }
+.runa[data-marca="no"] { --piedra: #272b33; --borde: #111318; }
+.runa[data-marca="bien"] .runa-luz, .runa[data-marca="esta"] .runa-luz { stroke: #fff; filter: drop-shadow(0 0 2.5px #fff); }
+.runa[data-marca="no"] .runa-luz { stroke: #6b7280; filter: none; }
+.runa[data-marca="no"] .runa-brillo { opacity: 0; }
+/* La marca no depende solo del color */
+.runa:not(.runa-poner)[data-marca]::after { position: absolute; right: -4px; bottom: -3px; display: grid; place-items: center; width: 17px; height: 17px; border: 1.5px solid #000; border-radius: 50%; font: 900 11px/1 system-ui, sans-serif; color: #000; }
+.runa:not(.runa-poner)[data-marca="bien"]::after { content: "\2713"; background: #4ade80; }
+.runa:not(.runa-poner)[data-marca="esta"]::after { content: "\2194"; background: #fde047; }
+.runa:not(.runa-poner)[data-marca="no"]::after { content: "\D7"; background: #9ca3af; }
+.runa-poner { transition: transform .12s, filter .12s; }
+.runa-poner:hover { filter: brightness(1.2); transform: translateY(-2px); }
+.runa-poner:active { transform: translateY(1px); }
+.runa-turno path { stroke: #facc15; }
+@media (prefers-reduced-motion: no-preference) {
+    .runa-lugar[data-marca] { animation: runaGira .45s ease-out both; animation-delay: calc(var(--i) * .12s); }
+    @keyframes runaGira { from { transform: rotateY(90deg); filter: brightness(2.5); } to { transform: none; filter: none; } }
+}

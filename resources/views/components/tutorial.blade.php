@@ -63,7 +63,7 @@
             ['Ayudante de herrero: consigue gemas para la Herrería.', 'Pescador: vende lo que pesca y completa la colección de peces de Hallazgos.', 'Alquimista: junta hierbas para preparar pociones.', 'Comerciante: gana oro.', 'Explorador: encuentra hallazgos de la zona donde estás, hierbas y gemas.'],
             'Los trabajos avanzan solos, no hace falta que estés conectado. Podés tener uno a la vez y sumar hasta ' . intdiv(\App\Support\Actividades::MINUTOS_POR_DIA, 60) . ' horas por día. Si lo dejás antes, no cobrás nada.',
             'Cada profesión sube de nivel por su cuenta: Principiante, Aprendiz, Oficial, Experto y Maestro. Los rangos abren trabajos que pagan más y, desde Oficial, un encargo especial por día.',
-            ['Memoria: encontrar las parejas.', 'Ganzúas: buscar el punto justo de cada traba para abrir un cofre.', 'Reflejos: tocar en el momento justo.', 'Runas mágicas: descubrir una combinación con pistas.'],
+            ['Memoria: encontrar las parejas.', 'Ganzúas: buscar el punto justo de cada traba para abrir un cofre.', 'Reflejos: tocar en el momento justo.', 'Runas mágicas: adivinar una combinación. Verde: la runa está en su lugar. Amarillo: está, pero va en otro lugar. Gris: no está.'],
             'Cada minijuego da premio ' . \App\Support\Minijuegos::PREMIOS_POR_DIA . ' veces por día y tiene ' . \App\Support\Minijuegos::NIVEL_MAXIMO . ' niveles. Practicar no tiene límite, pero no da premios.',
         ]],
         ['Pelear', '⚔️', [

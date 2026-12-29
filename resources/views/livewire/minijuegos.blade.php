@@ -2,11 +2,6 @@
 @php
     use App\Support\Minijuegos;
     $cartas = ['forja', 'caza', 'torre', 'jefe', 'mazmorra', 'casino', 'ranking', 'alquimista', 'inventario', 'guerra', 'pase', 'comerciante'];
-    // Trazos de las 8 runas (Minijuegos::NOMBRES_RUNAS) en un cuadro de 24
-    $runas = [
-        ['#f97316', 'M8 21V3M8 9l9-6M8 15l9-6'], ['#38bdf8', 'M8 21V3l9 7'], ['#a3e635', 'M7 21V3l9 5-9 5 9 8'], ['#e5e7eb', 'M12 21V3M5 9l7-6 7 6'],
-        ['#c4b5fd', 'M7 21V3l10 9V3M17 21v-9'], ['#facc15', 'M17 3L7 9l10 6L7 21'], ['#f472b6', 'M12 21V3M5 7l14 10M19 7L5 17'], ['#67e8f9', 'M12 21V3M6 14l12-5'],
-    ];
 @endphp
 <div>
     @if ($vista)
@@ -64,30 +59,40 @@
             </div>
             <button type="button" x-on:pointerdown.prevent="tocar()" :disabled="golpe !== null" class="boton-metal boton-oro mt-4 w-full max-w-xs touch-manipulation !py-4 text-lg">¡Ahora!</button>
         @else
-            <div class="metal-caja mx-auto my-2 max-w-lg rounded-lg p-2 text-sm text-violet-200">
-                @foreach ($vista['pistas'] as $pista)<p>“{{ $pista }}”</p>@endforeach
-            </div>
-            <p class="text-sm text-gray-200">Armá la combinación de {{ $vista['largo'] }} runas. Te quedan <b class="text-yellow-300" x-text="v.intentos"></b> intentos.</p>
-            {{-- Las que ya probó --}}
-            <ol class="mx-auto mt-2 max-w-md space-y-1">
-                <template x-for="(p, i) in v.pruebas" :key="i">
-                    <li class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs"><span class="flex gap-1"><template x-for="(r, j) in p.runas" :key="j"><span class="h-8 w-8" x-html="$root.querySelector(`template[data-runa='${r}']`).innerHTML"></span></template></span>
-                        <span><b class="text-green-400" x-text="p.justas"></b> en su lugar · <b class="text-yellow-300" x-text="p.estan"></b> en otro lugar</span></li>
-                </template>
-            </ol>
-            <div class="mt-3 flex justify-center gap-1.5">
-                <template x-for="n in v.largo"><button type="button" x-on:click="sacar(n - 1)" :aria-label="prueba[n - 1] === undefined ? 'Lugar vacío' : 'Sacar esta runa'" class="h-12 w-12 rounded-lg border-2 border-dashed border-slate-500 bg-black/40"><span class="block h-full w-full" x-html="prueba[n - 1] === undefined ? '' : $root.querySelector(`template[data-runa='${prueba[n - 1]}']`).innerHTML"></span></button></template>
-            </div>
-            <div class="mt-3 flex flex-wrap justify-center gap-2">
-                @foreach (array_slice($runas, 0, $vista['runas']) as $n => [$tono, $trazo])
-                <button type="button" x-on:click="poner({{ $n }})" class="flex w-14 flex-col items-center text-[11px] font-bold hover:brightness-125">
-                    <svg viewBox="0 0 24 24" class="h-12 w-12"><rect x="1" y="1" width="22" height="22" rx="5" fill="#1e293b" stroke="{{ $tono }}"/><path d="{{ $trazo }}" transform="translate(4.2 4.2) scale(.65)" fill="none" stroke="{{ $tono }}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    {{ Minijuegos::NOMBRES_RUNAS[$n] }}
-                </button>
-                <template data-runa="{{ $n }}"><svg viewBox="0 0 24 24" class="h-full w-full" role="img" aria-label="{{ Minijuegos::NOMBRES_RUNAS[$n] }}"><rect x="1" y="1" width="22" height="22" rx="5" fill="#1e293b" stroke="{{ $tono }}"/><path d="{{ $trazo }}" transform="translate(4.2 4.2) scale(.65)" fill="none" stroke="{{ $tono }}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></template>
+            <p class="my-2 text-sm text-gray-200">Hay una combinación secreta de {{ $vista['largo'] }} runas. Tocá runas para armar la fila y después <b>Probar</b>: cada una te dice si acertaste.</p>
+            <ul class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs font-bold">
+                @foreach (['bien' => 'En su lugar', 'esta' => 'Está, pero va en otro lugar', 'no' => 'No está'] as $marca => $texto)
+                <li class="flex items-center gap-1.5"><span class="runa h-8 w-7" data-marca="{{ $marca }}"><x-runa :n="0" /></span> {{ $texto }}</li>
                 @endforeach
+            </ul>
+            <div class="mt-3 md:flex md:items-center md:justify-center md:gap-5">
+            <div class="runas-altar mx-auto w-fit max-w-full shrink-0 rounded-xl px-3 py-3 md:mx-0">
+                <template x-for="fila in v.pruebas.length + v.intentos" :key="fila">
+                    <div class="flex justify-center gap-1.5 py-0.5" :class="fila - 1 > v.pruebas.length && 'opacity-40'">
+                        <template x-for="i in v.largo" :key="i">
+                            <button type="button" x-on:click="fila - 1 === v.pruebas.length && sacar(i - 1)" :disabled="fila - 1 !== v.pruebas.length" class="runa runa-lugar h-14 w-12" :style="`--i:${i}`" :data-marca="celda(fila - 1, i - 1).marca"
+                                :class="{ 'runa-turno': fila - 1 === v.pruebas.length && i - 1 === prueba.length }"
+                                :aria-label="celda(fila - 1, i - 1).runa === undefined ? 'Lugar vacío' : @js(Minijuegos::NOMBRES_RUNAS)[celda(fila - 1, i - 1).runa] + ({ bien: ': en su lugar', esta: ': va en otro lugar', no: ': no está' }[celda(fila - 1, i - 1).marca] ?? ': tocá para sacarla')"
+                                x-html="$root.querySelector(`template[data-runa='${celda(fila - 1, i - 1).runa ?? 'vacia'}']`).innerHTML"></button>
+                        </template>
+                    </div>
+                </template>
             </div>
-            <button type="button" x-on:click="probar()" :disabled="ocupado || prueba.length !== v.largo" class="boton-metal boton-oro mt-3 w-full max-w-xs disabled:opacity-50">Probar</button>
+            <div class="md:max-w-[17rem]">
+            <p class="mt-2 text-sm text-gray-200">Te quedan <b class="text-yellow-300" x-text="v.intentos"></b> <span x-text="v.intentos === 1 ? 'intento' : 'intentos'"></span>. @if ($vista['pistas'])<span class="text-violet-200"><b>Pistas:</b> {{ implode(' ', $vista['pistas']) }}</span>@endif</p>
+            <div class="mx-auto mt-3 flex max-w-md flex-wrap justify-center gap-2">
+                @foreach (range(0, $vista['runas'] - 1) as $n)
+                <button type="button" x-on:click="poner({{ $n }})" class="runa runa-poner flex w-14 flex-col items-center gap-0.5 text-[11px] font-bold" :data-marca="sabe({{ $n }})"><span class="h-14 w-12"><x-runa :n="$n" /></span> {{ Minijuegos::NOMBRES_RUNAS[$n] }}</button>
+                <template data-runa="{{ $n }}"><x-runa :n="$n" /></template>
+                @endforeach
+                <template data-runa="vacia"><x-runa /></template>
+            </div>
+            <div class="mt-3 flex justify-center gap-2">
+                <button type="button" x-on:click="sacar(prueba.length - 1)" :disabled="ocupado || ! prueba.length" class="boton-metal disabled:opacity-50">Borrar</button>
+                <button type="button" x-on:click="probar()" :disabled="ocupado || prueba.length !== v.largo" class="boton-metal boton-oro w-full max-w-[14rem] disabled:opacity-50">Probar</button>
+            </div>
+            </div>
+            </div>
         @endif
             <p class="mt-3 min-h-5 text-sm font-bold text-sky-200" role="status" x-text="dicho"></p>
         </div>
@@ -97,7 +102,7 @@
             <div class="mx-auto max-w-sm py-3">
                 <p class="text-2xl font-extrabold [text-shadow:0_2px_0_#000]" :class="final.gano ? 'text-green-400' : 'text-red-400'" x-text="final.gano ? '¡Ganaste!' : 'Perdiste'"></p>
                 @if ($juego === 'runas')
-                <p class="mt-1 flex items-center justify-center gap-1 text-sm" x-show="! final.gano">Era: <template x-for="(r, j) in v.clave ?? []" :key="j"><span class="h-8 w-8" x-html="$root.querySelector(`template[data-runa='${r}']`).innerHTML"></span></template></p>
+                <div class="mt-2 text-sm" x-show="! final.gano">La combinación era: <span class="mt-1 flex justify-center gap-1"><template x-for="(r, j) in v.clave ?? []" :key="j"><span class="runa h-14 w-12" x-html="$root.querySelector(`template[data-runa='${r}']`).innerHTML"></span></template></span></div>
                 @endif
                 <ul class="mt-3 space-y-2 text-left">
                     <template x-for="(p, i) in final.premios" :key="i">

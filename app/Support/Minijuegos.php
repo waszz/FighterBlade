@@ -18,7 +18,7 @@ class Minijuegos
         'memoria'  => ['nombre' => 'Memoria',        'profesiones' => ['comerciante'],         'texto' => 'Encontrá las parejas antes de quedarte sin errores.'],
         'ganzuas'  => ['nombre' => 'Ganzúas',        'profesiones' => ['explorador'],          'texto' => 'Buscá el punto justo de cada traba y abrí el cofre.'],
         'reflejos' => ['nombre' => 'Reflejos',       'profesiones' => ['herrero', 'pescador'], 'texto' => 'Tocá cuando la marca pase por la zona verde.'],
-        'runas'    => ['nombre' => 'Runas mágicas',  'profesiones' => ['alquimista'],          'texto' => 'Usá las pistas y descubrí la combinación secreta.'],
+        'runas'    => ['nombre' => 'Runas mágicas',  'profesiones' => ['alquimista'],          'texto' => 'Adiviná qué runas forman la combinación secreta y en qué orden van.'],
     ];
 
     const EXP_GANAR = [10, 3]; // 10 + 3 por nivel
@@ -28,7 +28,7 @@ class Minijuegos
     const MEMORIA = ['parejas' => [4, 5, 6, 6, 8, 8, 10, 10, 12, 12], 'errores' => [6, 6, 7, 6, 9, 8, 11, 10, 13, 11]];
     const GANZUAS = ['trabas' => [2, 2, 3, 3, 3, 4, 4, 4, 5, 5], 'margen' => [12, 11, 10, 9, 8, 8, 7, 6, 6, 5], 'ganzuas' => [5, 5, 6, 6, 6, 7, 7, 7, 9, 9]];
     const REFLEJOS = ['rondas' => [5, 5, 5, 6, 6, 6, 7, 7, 8, 8], 'zona' => [22, 21, 19, 18, 17, 16, 15, 13, 12, 11], 'vuelta' => [2600, 2500, 2350, 2250, 2100, 2000, 1850, 1750, 1600, 1500], 'errores' => 2];
-    const RUNAS = ['largo' => [3, 3, 4, 4, 4, 4, 5, 5, 5, 5], 'runas' => [4, 5, 5, 6, 6, 7, 6, 7, 7, 8], 'intentos' => [6, 6, 7, 7, 6, 7, 8, 8, 7, 8]];
+    const RUNAS = ['largo' => [3, 3, 4, 4, 4, 4, 5, 5, 5, 5], 'runas' => [4, 5, 5, 6, 6, 7, 6, 7, 7, 8], 'intentos' => 6];
 
     const GANZUA_ABANICO = 60;   // grados desde los que la ganzúa ya se mueve algo
     const REFLEJOS_ESPERA = 700; // ms que hay que esperar entre un toque y el siguiente
@@ -355,30 +355,27 @@ class Minijuegos
         [$largo, $runas] = [self::RUNAS['largo'][$n], self::RUNAS['runas'][$n]];
         $clave = array_map(fn () => random_int(0, $runas - 1), range(1, $largo));
 
-        return ['clave' => $clave, 'runas' => $runas, 'intentos' => self::RUNAS['intentos'][$n], 'pistas' => self::pistas($clave, $runas), 'pruebas' => []];
+        return ['clave' => $clave, 'runas' => $runas, 'intentos' => self::RUNAS['intentos'], 'pistas' => self::pistas($clave, $runas), 'pruebas' => []];
     }
 
-    // Dos acertijos, siempre ciertos para esa combinación
+    // Dos pistas, siempre ciertas para esa combinación
     private static function pistas(array $clave, int $runas): array
     {
         $nombre = fn ($runa) => self::NOMBRES_RUNAS[$runa];
         $pistas = [];
         $faltan = array_values(array_diff(range(0, $runas - 1), $clave));
         if ($faltan) {
-            $pistas[] = 'La runa de ' . $nombre($faltan[array_rand($faltan)]) . ' duerme: no está en el sello.';
+            $pistas[] = 'La runa ' . $nombre($faltan[array_rand($faltan)]) . ' no está.';
         }
-        $repetidas = count($clave) - count(array_unique($clave));
-        $pistas[] = $repetidas ? 'Hay ecos en el sello: alguna runa se repite.' : 'Ninguna runa se repite en el sello.';
+        $pistas[] = count(array_unique($clave)) < count($clave) ? 'Hay alguna runa repetida.' : 'Ninguna runa se repite.';
         [$a, $b] = (array) array_rand($clave, 2);
-        if ($clave[$a] !== $clave[$b]) {
-            // Solo si la frase no deja dudas: cada una está una vez
-            $veces = array_count_values($clave);
-            if ($veces[$clave[$a]] === 1 && $veces[$clave[$b]] === 1) {
-                $pistas[] = 'La runa de ' . $nombre($clave[$a]) . ' va en algún lugar antes que la de ' . $nombre($clave[$b]) . '.';
-            }
+        $veces = array_count_values($clave);
+        // Solo si la frase no deja dudas: cada una está una vez
+        if ($veces[$clave[$a]] === 1 && $veces[$clave[$b]] === 1) {
+            $pistas[] = $nombre($clave[$a]) . ' va antes que ' . $nombre($clave[$b]) . '.';
         }
         $ultima = $clave[count($clave) - 1];
-        $pistas[] = $clave[0] === $ultima ? 'El sello empieza y termina con la misma runa.' : 'El sello no empieza con ' . $nombre(self::otra($clave[0], $runas)) . ' ni termina con ' . $nombre(self::otra($ultima, $runas)) . '.';
+        $pistas[] = $clave[0] === $ultima ? 'Empieza y termina con la misma runa.' : 'No empieza con ' . $nombre(self::otra($clave[0], $runas)) . ' ni termina con ' . $nombre(self::otra($ultima, $runas)) . '.';
 
         return array_slice(self::mezclar($pistas), 0, 2);
     }
@@ -393,14 +390,22 @@ class Minijuegos
         if (! is_array($prueba) || ! array_is_list($prueba) || count($prueba) !== count($p['clave']) || array_filter($prueba, fn ($r) => ! is_int($r) || $r < 0 || $r >= $p['runas'])) {
             return null;
         }
-        // En su lugar, y las que están pero en otro lugar
-        $justas = count(array_filter(array_keys($prueba), fn ($i) => $prueba[$i] === $p['clave'][$i]));
-        $estan = array_sum(array_map(fn ($r) => min(count(array_keys($prueba, $r, true)), count(array_keys($p['clave'], $r, true))), array_unique($prueba))) - $justas;
-        $p['pruebas'][] = ['runas' => $prueba, 'justas' => $justas, 'estan' => $estan];
+        // Cada runa probada: bien (en su lugar), esta (va en otro lugar) o no. Una repetida se marca solo tantas veces como esté en la combinación
+        $sobran = array_count_values(array_diff_assoc($p['clave'], $prueba));
+        $marcas = [];
+        foreach ($prueba as $i => $runa) {
+            if ($runa === $p['clave'][$i]) {
+                $marcas[] = 'bien';
+            } else {
+                $marcas[] = ($sobran[$runa] ?? 0) > 0 ? 'esta' : 'no';
+                $sobran[$runa] = ($sobran[$runa] ?? 0) - 1;
+            }
+        }
+        $p['pruebas'][] = ['runas' => $prueba, 'marcas' => $marcas];
         $p['intentos']--;
-        $p['fin'] = $justas === count($p['clave']) ? 'gano' : ($p['intentos'] <= 0 ? 'perdio' : null);
+        $p['fin'] = $prueba === $p['clave'] ? 'gano' : ($p['intentos'] <= 0 ? 'perdio' : null);
 
-        return ['justas' => $justas, 'estan' => $estan];
+        return ['marcas' => $marcas];
     }
 
     // Como shuffle(), pero con azar que no se puede adivinar
