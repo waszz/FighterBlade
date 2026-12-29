@@ -50,7 +50,7 @@ class Actividades
             'trabajos' => ['Pescar en la orilla', 'Tirar las redes', 'Salir en bote', 'Jornada en alta mar', 'Pesca nocturna', 'Aguas profundas'], 'encargo' => 'El banquete del puerto',
         ],
         'alquimista' => [
-            'nombre' => 'Alquimista', 'color' => 'green', 'mascota' => 'hierbas', 'texto' => 'Juntás hierbas para preparar pociones en Hallazgos.',
+            'nombre' => 'Alquimista', 'color' => 'green', 'mascota' => 'hierbas', 'texto' => 'Juntás hierbas para preparar pociones en la Cocina.',
             'rinde' => ['hierbas' => 1.3, 'oro' => 30], 'raro' => ['pocion', 2, 'una Poción de Poder'],
             'trabajos' => ['Moler raíces', 'Juntar hierbas', 'Cuidar el caldero', 'Destilar toda la noche', 'Cultivar flores raras', 'La gran destilación'], 'encargo' => 'El remedio urgente',
         ],

@@ -8,14 +8,14 @@ use App\Support\Exploracion;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
-// Lo que se descubre en las expediciones: las colecciones de cada zona, el bestiario, las misiones de explorador y las pociones
-// que se preparan con hierbas. Las reglas y los premios están en App\Support\Exploracion
+// Lo que se descubre en las expediciones: las colecciones de cada zona, el bestiario y las misiones de explorador.
+// Las reglas y los premios están en App\Support\Exploracion
 class Descubrimientos extends Component
 {
     #[Locked]
     public int $personajeId;
 
-    const PESTANAS = ['zonas' => 'Zonas', 'coleccion' => 'Colección', 'misiones' => 'Misiones', 'pociones' => 'Pociones'];
+    const PESTANAS = ['zonas' => 'Zonas', 'coleccion' => 'Colección', 'misiones' => 'Misiones'];
     // Los números de cada zona (Exploracion::TIPOS) que entran en cada parte de la colección
     const COLECCIONES = ['criaturas' => ['Bestiario', [1, 2, 3]], 'materiales' => ['Materiales', [4]], 'reliquias' => ['Reliquias', [5]], 'tesoros' => ['Tesoros', [6]], 'extraordinarios' => ['Extraordinarios', []], 'peces' => ['Peces', []]];
 
@@ -69,14 +69,6 @@ class Descubrimientos extends Component
             $this->dispatch('success', ['message' => "¡Recibiste {$premio}!"]);
             $this->dispatch('statsActualizados');
         }
-    }
-
-    public function prepararPocion(string $clave)
-    {
-        $resultado = Exploracion::hacerPocion($this->personajeId, $clave);
-        isset($resultado['error'])
-            ? $this->dispatch('error', ['message' => $resultado['error']])
-            : $this->dispatch('success', ['message' => "Preparaste una {$resultado['nombre']}. Está en tu inventario."]);
     }
 
     public function render()

@@ -44,17 +44,16 @@ class Cocina
             'bonus' => ['poder' => 15, 'xp' => 30, 'oro' => 30, 'drop' => 25, 'hallazgos' => 40, 'recuperacion' => 50, 'trabajo' => 20]],
     ];
 
-    // rango: 0 a 4, de Alquimista. Las que ya se hacen solo con hierbas en Hallazgos (Exploracion::RECETAS) acá piden la mitad
+    // rango: 0 a 4, de Alquimista. Las que no traen nombre son las de PocionPoder
     const POCIONES = [
-        'comun'        => ['rango' => 0, 'cortes' => 4, 'hierbas' => 6],
-        'recuperacion' => ['rango' => 0, 'cortes' => 5, 'hierbas' => 7],
+        'comun'        => ['rango' => 0, 'cortes' => 4, 'hierbas' => 6, 'rareza' => 'comun'],
+        'recuperacion' => ['rango' => 0, 'cortes' => 5, 'hierbas' => 7, 'rareza' => 'comun', 'nombre' => 'Poción de Recuperacion', 'afecta' => 'recuperacion', 'multiplicador' => 15, 'imagen' => 'pocion-recuperacion.png', 'descripcion' => 'Recuperación de 15 segundos'],
         'oro'          => ['rango' => 1, 'cortes' => 6, 'hierbas' => 6, 'rareza' => 'raro', 'nombre' => 'Poción de Oro', 'afecta' => 'oro', 'multiplicador' => 2, 'imagen' => 'pocion-oro.png', 'descripcion' => 'Duplica el oro de la próxima victoria'],
-        'rara'         => ['rango' => 1, 'cortes' => 10, 'hierbas' => 17],
-        'busqueda'     => ['rango' => 2, 'cortes' => 14, 'hierbas' => 22],
-        'legendaria'   => ['rango' => 3, 'cortes' => 24, 'hierbas' => 40],
+        'rara'         => ['rango' => 1, 'cortes' => 10, 'hierbas' => 17, 'rareza' => 'raro'],
+        'busqueda'     => ['rango' => 2, 'cortes' => 14, 'hierbas' => 22, 'rareza' => 'epico', 'nombre' => 'Poción de Búsqueda', 'afecta' => 'drop_partes', 'multiplicador' => 1, 'imagen' => 'pocion-busqueda.png', 'descripcion' => '100% de probabilidad de drop'],
+        'legendaria'   => ['rango' => 3, 'cortes' => 24, 'hierbas' => 40, 'rareza' => 'legendario'],
         'mar'          => ['rango' => 4, 'cortes' => 40, 'hierbas' => 55, 'rareza' => 'legendario', 'nombre' => 'Elixir del Mar', 'afecta' => PocionPoder::AFECTA, 'multiplicador' => 1.35, 'imagen' => 'pocion-mar.png', 'descripcion' => '+35% de Poder de Batalla'],
     ];
-    const RAREZA_POCION = ['comun' => 'comun', 'recuperacion' => 'comun', 'rara' => 'raro', 'busqueda' => 'epico', 'legendaria' => 'legendario'];
 
     public static function cortes(string $rareza, int $rango): int
     {
@@ -69,7 +68,7 @@ class Cocina
     // Las pociones con todos los datos de la suya
     public static function pociones(): array
     {
-        return collect(self::POCIONES)->map(fn ($receta, $clave) => $receta + ['rareza' => self::RAREZA_POCION[$clave] ?? 'comun'] + (Exploracion::recetas()[$clave] ?? []))->all();
+        return collect(self::POCIONES)->map(fn ($receta, $clave) => isset($receta['nombre']) ? $receta : $receta + ['afecta' => PocionPoder::AFECTA] + PocionPoder::RAREZAS[$clave])->all();
     }
 
     // La comida que está haciendo efecto: ['clave', 'fin' (hora en segundos)] y los datos de COMIDAS, o null

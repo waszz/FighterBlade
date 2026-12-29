@@ -9,7 +9,7 @@
         <h2 class="flex items-center justify-center gap-2 text-lg font-bold text-yellow-300 [text-shadow:0_2px_0_#000]"><x-icono-seccion nombre="descubrimientos" /> Hallazgos</h2>
         <p class="mt-1 text-sm text-gray-300">En las expediciones podés cruzarte con criaturas, cofres, hierbas, minerales, reliquias y tesoros. Cada zona tiene los suyos.</p>
         <div class="mt-3 flex flex-wrap justify-center gap-2 text-sm font-bold">
-            <span class="metal-etiqueta flex items-center gap-1.5 rounded-lg bg-[#07090d] px-2.5 py-1" title="Para preparar pociones"><img src="{{ asset('images/hallazgos/hierbas.webp') }}" alt="" class="h-5 w-5"> {{ $miles($personaje->hierbas) }} hierbas</span>
+            <span class="metal-etiqueta flex items-center gap-1.5 rounded-lg bg-[#07090d] px-2.5 py-1" title="Para preparar pociones y comidas en Actividades, en Cocina"><img src="{{ asset('images/hallazgos/hierbas.webp') }}" alt="" class="h-5 w-5"> {{ $miles($personaje->hierbas) }} hierbas</span>
             <span class="metal-etiqueta flex items-center gap-1.5 rounded-lg bg-[#07090d] px-2.5 py-1" title="Evitan que se rompa lo que forjás"><img src="{{ asset('images/hallazgos/piedra.webp?v=2') }}" alt="" class="h-5 w-5"> {{ $miles($personaje->piedras_protectoras) }} {{ $personaje->piedras_protectoras === 1 ? 'piedra protectora' : 'piedras protectoras' }}</span>
             <span class="metal-etiqueta flex items-center gap-1.5 rounded-lg bg-[#07090d] px-2.5 py-1" title="Lo que ganaste completando zonas">Poder +{{ $miles($personaje->poder_explorador) }}</span>
         </div>
@@ -107,23 +107,6 @@
             </div>
         </section>
         @endforeach
-    </div>
-    @else
-    <div wire:key="pestana-pociones">
-        <p class="mb-3 text-center text-sm text-gray-300">Tenés <b class="text-white">{{ $miles($personaje->hierbas) }} hierbas</b>. Se juntan en las expediciones y con los trabajos de Alquimista, en Actividades. La poción va a tu inventario. Si además usás cortes de pescado, gastás la mitad: están en Actividades, en Cocina.</p>
-        <div class="mx-auto grid max-w-4xl gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr))]">
-            @foreach (Exploracion::recetas() as $clave => $receta)
-            <section wire:key="receta-{{ $clave }}" class="metal-panel flex flex-col items-center rounded-xl p-3 text-center">
-                <x-marco-parte marco tipo="pocion" class="mb-2 h-20 w-20"><img src="{{ asset('images/' . $receta['imagen']) }}" alt=""></x-marco-parte>
-                <h3 class="font-bold">{{ $receta['nombre'] }}</h3>
-                <p class="mb-3 text-sm text-gray-300">{{ $receta['descripcion'] }}. {{ in_array($receta['afecta'], \App\Models\Objeto::POCIONES_DE_UN_USO, true) ? 'Un uso, desde el nivel ' . \App\Livewire\Inventario::NIVEL_POCION_DROP . '.' : \App\Models\Objeto::USOS_POCION . ' usos.' }}</p>
-                <button type="button" wire:click="prepararPocion('{{ $clave }}')" wire:loading.attr="disabled" @disabled($personaje->hierbas < $receta['hierbas'])
-                    class="metal-boton mt-auto flex w-full items-center justify-center gap-2 rounded bg-gradient-to-b from-green-500 to-green-800 px-3 py-1.5 text-sm font-bold disabled:opacity-50">
-                    Preparar <span class="flex items-center gap-1"><img src="{{ asset('images/hallazgos/hierbas.webp') }}" alt="Hierbas" class="h-5 w-5">{{ $receta['hierbas'] }}</span>
-                </button>
-            </section>
-            @endforeach
-        </div>
     </div>
     @endif
 

@@ -78,15 +78,6 @@ class Exploracion
         ['oro' => 10000, 'hierbas' => 40, 'piedras' => 5, 'esmeraldas' => 100],
     ];
 
-    // Pociones que se preparan con hierbas
-    const RECETAS = [
-        'comun'        => ['hierbas' => 12],
-        'recuperacion' => ['hierbas' => 15, 'nombre' => 'Poción de Recuperacion', 'afecta' => 'recuperacion', 'multiplicador' => 15, 'imagen' => 'pocion-recuperacion.png', 'descripcion' => 'Recuperación de 15 segundos'],
-        'rara'         => ['hierbas' => 35],
-        'busqueda'     => ['hierbas' => 45, 'nombre' => 'Poción de Búsqueda', 'afecta' => 'drop_partes', 'multiplicador' => 1, 'imagen' => 'pocion-busqueda.png', 'descripcion' => '100% de probabilidad de drop'],
-        'legendaria'   => ['hierbas' => 80],
-    ];
-
     // Lo que sabe hacer cada mascota puesta: aumenta la chance de ese hallazgo según su rareza
     const HABILIDADES = [
         'criatura'  => ['nombre' => 'Rastreador',      'texto' => 'encontrar criaturas',                       'mascotas' => ['gato', 'tigrillo', 'halcon', 'aguila', 'glacial']],
@@ -577,32 +568,4 @@ class Exploracion
         }
     }
 
-    // Las recetas con todos los datos de su poción
-    public static function recetas(): array
-    {
-        return collect(self::RECETAS)->map(fn ($receta, $clave) => isset($receta['nombre']) ? $receta : $receta + ['afecta' => PocionPoder::AFECTA] + PocionPoder::RAREZAS[$clave])->all();
-    }
-
-    // Prepara una poción con hierbas. Devuelve ['error' => ...] o ['nombre' => ...]
-    public static function hacerPocion(int $personajeId, string $clave): array
-    {
-        $receta = self::recetas()[$clave] ?? null;
-
-        return DB::transaction(function () use ($personajeId, $receta) {
-            $personaje = $receta ? Personaje::where('user_id', auth()->id())->lockForUpdate()->find($personajeId) : null;
-            if (! $personaje) {
-                return ['error' => 'No se puede preparar.'];
-            }
-            if ($personaje->hierbas < $receta['hierbas']) {
-                return ['error' => 'Te faltan hierbas: se juntan en las expediciones.'];
-            }
-            if (! $personaje->tieneLugar()) {
-                return ['error' => Personaje::MENSAJE_INVENTARIO_LLENO];
-            }
-            $personaje->decrement('hierbas', $receta['hierbas']);
-            self::guardar($personaje, self::pocion($receta));
-
-            return ['nombre' => $receta['nombre']];
-        }, 3);
-    }
 }
