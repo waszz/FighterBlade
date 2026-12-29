@@ -53,9 +53,9 @@ return [
     'otros' => [
         'hierbas' => 'Hierbas|Herb', 'piedra' => 'Piedra protectora|Nazar amulet', 'nada' => 'Huellas|Footprints', 'mapa' => 'Descubrimientos|World map',
         'x-1' => 'Estrella Caída|Shooting star', 'x-2' => 'Geoda Gigante|Gem stone|290', 'x-3' => 'Huevo Misterioso|Egg|280', 'x-4' => 'Reliquia Legendaria|Glowing star', 'x-5' => 'Lluvia de Esmeraldas|Gem stone|140',
-        // Los peces de los trabajos y los minijuegos (App\Support\Actividades::PECES dice la rareza)
-        'p-1' => 'Sardina Plateada|Fish|gris', 'p-2' => 'Mojarra Dorada|Fish|40', 'p-3' => 'Caracola|Spiral shell', 'p-4' => 'Cangrejo Azul|Crab|215',
-        'p-5' => 'Pez Payaso|Tropical fish', 'p-6' => 'Medusa Lunar|Jellyfish|260', 'p-7' => 'Ostra con Perla|Oyster', 'p-8' => 'Pulpo de Tinta|Octopus|280',
-        'p-9' => 'Tortuga Anciana|Turtle|160', 'p-10' => 'Tiburón Gris|Shark', 'p-11' => 'Delfín de Zafiro|Dolphin|215', 'p-12' => 'Koi Dragón|Carp streamer|0',
+        // Los peces de los trabajos y los minijuegos (App\Support\Actividades::PECES dice la rareza). Dibujos propios: resources/hallazgos/peces
+        'p-1' => 'Sardina Plateada', 'p-2' => 'Mojarra Dorada', 'p-3' => 'Caracola', 'p-4' => 'Cangrejo Azul',
+        'p-5' => 'Pez Payaso', 'p-6' => 'Medusa Lunar', 'p-7' => 'Ostra con Perla', 'p-8' => 'Pulpo de Tinta',
+        'p-9' => 'Tortuga Anciana', 'p-10' => 'Tiburón Gris', 'p-11' => 'Delfín de Zafiro', 'p-12' => 'Koi Dragón',
     ],
 ];

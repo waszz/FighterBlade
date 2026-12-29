@@ -80,6 +80,22 @@
     }
   }
 
+  // La comida (App\Support\Cocina)
+  if ($comida = \App\Support\Cocina::activa($personaje)) {
+    $totalesBuff[] = ['nombre' => $comida['nombre'], 'icono' => asset(\App\Support\Cocina::imagen($comida['clave'])), 'color' => 'text-amber-300', 'borde' => 'border-amber-500', 'valor' => ''];
+    foreach ($comida['bonus'] as $que => $porcentaje) {
+      $datosBonus = \App\Support\Cocina::BONUS[$que];
+      $itemsBuff[] = [
+        'icono'  => asset($datosBonus['imagen']),
+        'titulo' => ($que === 'recuperacion' ? '' : '+') . $porcentaje . '% ' . $datosBonus['nombre'],
+        'color'  => 'text-amber-300',
+        'origen' => 'Comida',
+        'frase'  => null,
+        'fin'    => $comida['fin'],
+      ];
+    }
+  }
+
   // Exploración rápida (se acumula: cada premio del casino suma horas)
   $rapidaActiva = \App\Models\ExploracionRapida::activaPara($personaje->id);
   if ($rapidaActiva) {

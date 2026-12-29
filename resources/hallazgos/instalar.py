@@ -15,6 +15,7 @@ def bajar(n):
 def probar(n):
     try: bajar(n)
     except Exception as e: return n,str(e)
+L=[(k,d) for k,d in L if k!='piedra' and not re.fullmatch(r'p-\d+',k)]  # la piedra y los peces son pintados (Canva): los peces grandes están en resources/hallazgos/peces
 mal=[x for x in ThreadPoolExecutor(8).map(probar,sorted({d.split('|')[1] for _,d in L})) if x]
 if mal: sys.exit(f'no se bajaron: {mal}')
 for k,d in L:

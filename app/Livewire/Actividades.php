@@ -4,14 +4,15 @@ namespace App\Livewire;
 
 use App\Models\Personaje;
 use App\Support\Actividades as Reglas;
+use App\Support\Cocina;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
-// Sección Actividades: trabajos, minijuegos (App\Livewire\Minijuegos, adentro de esta) y profesiones. Se puede usar mientras se entrena.
+// Sección Actividades: trabajos, cocina (App\Support\Cocina), minijuegos (App\Livewire\Minijuegos, adentro de esta) y profesiones. Se puede usar mientras se entrena.
 // Las reglas y los premios están en App\Support\Actividades
 class Actividades extends Component
 {
-    const PESTANAS = ['trabajos' => 'Trabajos', 'minijuegos' => 'Minijuegos', 'profesiones' => 'Profesiones'];
+    const PESTANAS = ['trabajos' => 'Trabajos', 'cocina' => 'Cocina', 'minijuegos' => 'Minijuegos', 'profesiones' => 'Profesiones'];
 
     #[Locked]
     public int $personajeId;
@@ -21,6 +22,9 @@ class Actividades extends Component
 
     #[Locked]
     public string $profesion = 'herrero';
+
+    #[Locked]
+    public string $recetas = 'comidas'; // en la Cocina: comidas o pociones
 
     #[Locked]
     public ?array $resultado = null; // lo que dio el último trabajo cobrado, mientras está abierto
@@ -62,6 +66,38 @@ class Actividades extends Component
         }
     }
 
+    public function elegirRecetas(string $recetas)
+    {
+        $this->recetas = $recetas === 'pociones' ? 'pociones' : 'comidas';
+    }
+
+    public function cocinar(string $clave)
+    {
+        $this->avisar(Cocina::cocinar($this->personajeId, $clave), 'Preparaste: %s. Está en tu despensa.');
+    }
+
+    public function mezclar(string $clave)
+    {
+        $this->avisar(Cocina::mezclar($this->personajeId, $clave), 'Preparaste: %s. Está en tu inventario.');
+    }
+
+    public function comer(string $clave)
+    {
+        $this->avisar(Cocina::comer($this->personajeId, $clave), 'Comiste: %s. ¡Ya está haciendo efecto!');
+    }
+
+    private function avisar(array $resultado, string $texto): void
+    {
+        if (isset($resultado['error'])) {
+            $this->dispatch('error', ['message' => $resultado['error']]);
+
+            return;
+        }
+        $exp = $resultado['exp'] ?? null;
+        $this->dispatch('success', ['message' => sprintf($texto, $resultado['nombre']) . ($exp ? " +{$exp['exp']} de experiencia." : '') . ($exp && $exp['subio'] ? " ¡Subiste al nivel {$exp['nivel']}!" : '')]);
+        $this->dispatch('statsActualizados');
+    }
+
     public function cerrar()
     {
         $this->resultado = null;
@@ -77,6 +113,7 @@ class Actividades extends Component
             'actual'      => Reglas::actual($personaje->id),
             'usado'       => Reglas::usado($personaje->id),
             'mascota'     => Reglas::bonusMascota($personaje, $this->profesion),
+            'comida'      => Cocina::activa($personaje),
         ]);
     }
 }

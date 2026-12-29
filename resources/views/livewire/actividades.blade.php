@@ -7,7 +7,7 @@
     $horas = fn ($m) => trim(($m >= 60 ? intdiv($m, 60) . ' h ' : '') . ($m % 60 || $m < 60 ? $m % 60 . ' min' : ''));
     $material = [
         'gemas' => ['images/iconos/gema-equipo.png', 'gema', 'gemas'], 'hierbas' => ['images/hallazgos/hierbas.webp', 'hierba', 'hierbas'], 'oro' => ['images/oro.png?v=3', 'de oro', 'de oro'],
-        'peces' => ['images/hallazgos/p-1.webp', 'pez', 'peces'], 'hallazgos' => ['images/hallazgos/mapa.webp', 'hallazgo', 'hallazgos'],
+        'peces' => ['images/hallazgos/p-1.webp?v=2', 'pez', 'peces'], 'hallazgos' => ['images/hallazgos/mapa.webp', 'hallazgo', 'hallazgos'],
     ];
     $color = ['orange' => 'text-orange-300', 'sky' => 'text-sky-300', 'green' => 'text-green-300', 'yellow' => 'text-yellow-300', 'teal' => 'text-teal-300'];
     $barra = 'h-full bg-gradient-to-r from-yellow-600 to-yellow-300';
@@ -17,7 +17,7 @@
 <div class="mx-auto max-w-6xl p-2 text-white">
     <div class="metal-panel mx-auto mb-4 max-w-3xl rounded-xl p-3 text-center">
         <h2 class="flex items-center justify-center gap-2 text-lg font-bold text-yellow-300 [text-shadow:0_2px_0_#000]"><x-icono-seccion nombre="actividades" /> Actividades</h2>
-        <p class="mt-1 text-sm text-gray-300">Trabajá y jugá para conseguir oro y materiales. Podés hacerlo mientras entrenás o estás de expedición.</p>
+        <p class="mt-1 text-sm text-gray-300">Trabajá, cociná y jugá para conseguir oro, materiales y bonus. Podés hacerlo mientras entrenás o estás de expedición.</p>
         @if ($entreno !== null)
         <p wire:key="entreno-{{ $personaje->entreno_fin }}" x-data="cuentaActividad({{ $entreno }})" class="metal-etiqueta mx-auto mt-2 flex w-fit items-center gap-1.5 rounded-lg bg-[#07090d] px-2.5 py-1 text-sm">
             <x-icono-seccion nombre="entrenar" class="!h-5 !w-5" />
@@ -77,10 +77,11 @@
         @php
             $datos = Actividades::PROFESIONES[$profesion];
             $p = $profesiones[$profesion];
+            $deComida = $comida['bonus']['trabajo'] ?? 0;
             $quedan = max(0, Actividades::MINUTOS_POR_DIA - $usado['minutos']);
         @endphp
         <div class="mb-3 text-center text-sm text-gray-300">
-            <p>{{ $datos['texto'] }}@if ($mascota) <b class="text-green-400">Tu mascota ayuda: +{{ $mascota }}%.</b>@endif</p>
+            <p>{{ $datos['texto'] }}@if ($mascota) <b class="text-green-400">Tu mascota ayuda: +{{ $mascota }}%.</b>@endif @if ($deComida) <b class="text-green-400">Tu comida suma: +{{ $deComida }}%.</b>@endif</p>
             <p class="mt-1">Hoy te quedan <b class="{{ $quedan ? 'text-white' : 'text-red-400' }}">{{ $quedan ? $horas($quedan) : '0 horas' }}</b> de trabajo, entre todas las profesiones.</p>
         </div>
 
@@ -101,7 +102,7 @@
                     </div>
                 </div>
                 <ul class="mt-3 flex flex-wrap gap-1.5 text-sm font-semibold {{ $falta ? 'opacity-60' : '' }}">
-                    @foreach (Actividades::rinde($profesion, $trabajo, $p['nivel'], $mascota) as $que => [$desde, $hasta])
+                    @foreach (Actividades::rinde($profesion, $trabajo, $p['nivel'], $mascota + $deComida) as $que => [$desde, $hasta])
                     <li class="metal-etiqueta flex items-center gap-1.5 rounded-lg bg-[#07090d] px-2 py-1"><img src="{{ asset($material[$que][0]) }}" alt="" class="h-5 w-5 object-contain"> {{ $desde ? ($desde === $hasta ? $miles($desde) : $miles($desde) . ' a ' . $miles($hasta)) : 'Hasta ' . $hasta }} {{ $material[$que][$hasta === 1 ? 1 : 2] }}</li>
                     @endforeach
                 </ul>
@@ -118,13 +119,15 @@
             @endforeach
         </div>
     </div>
+    @elseif ($pestana === 'cocina')
+    <x-cocina :$personaje :$profesiones :$recetas :$comida />
     @elseif ($pestana === 'minijuegos')
     <div wire:key="pestana-minijuegos">
         @livewire('minijuegos', ['personaje' => $personaje], key('minijuegos-' . $personaje->id))
     </div>
     @else
     <div wire:key="pestana-profesiones" class="mx-auto max-w-3xl space-y-3">
-        <p class="text-center text-sm text-gray-300">Suben trabajando y jugando, no dependen de tu nivel. Cada nivel mejora un {{ Actividades::BONUS_POR_NIVEL }}% lo que conseguís y cada rango abre trabajos que pagan más.</p>
+        <p class="text-center text-sm text-gray-300">Suben trabajando y jugando, no dependen de tu nivel. Cada nivel mejora un {{ Actividades::BONUS_POR_NIVEL }}% lo que conseguís y cada rango abre trabajos que pagan más. Los de Pescador y Alquimista también abren recetas en la Cocina.</p>
         @foreach (Actividades::PROFESIONES as $clave => $datos)
         @php $p = $profesiones[$clave]; @endphp
         <section wire:key="oficio-{{ $clave }}" class="metal-panel rounded-xl p-3">

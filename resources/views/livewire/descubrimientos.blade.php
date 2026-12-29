@@ -110,7 +110,7 @@
     </div>
     @else
     <div wire:key="pestana-pociones">
-        <p class="mb-3 text-center text-sm text-gray-300">Tenés <b class="text-white">{{ $miles($personaje->hierbas) }} hierbas</b>. Se juntan en las expediciones y con los trabajos de Alquimista, en Actividades. La poción va a tu inventario.</p>
+        <p class="mb-3 text-center text-sm text-gray-300">Tenés <b class="text-white">{{ $miles($personaje->hierbas) }} hierbas</b>. Se juntan en las expediciones y con los trabajos de Alquimista, en Actividades. La poción va a tu inventario. Si además usás cortes de pescado, gastás la mitad: están en Actividades, en Cocina.</p>
         <div class="mx-auto grid max-w-4xl gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr))]">
             @foreach (Exploracion::recetas() as $clave => $receta)
             <section wire:key="receta-{{ $clave }}" class="metal-panel flex flex-col items-center rounded-xl p-3 text-center">

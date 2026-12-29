@@ -59,6 +59,8 @@ protected $casts = [
     'foto_chat_post_id' => 'integer', // 0 = imagen subida; otro valor = la del set que lleva puesto
     'stats' => 'array',
     'expedicion' => 'array', // lo que va a encontrar o encontró en la expedición (ver App\Support\Exploracion)
+    'despensa' => 'array', // las comidas guardadas, y la que está haciendo efecto (ver App\Support\Cocina)
+    'comida' => 'array',
     'comerciante_oferta' => 'array', // lo que le está ofreciendo el comerciante (ver App\Support\Comerciante)
     'skin_oculta' => 'boolean',
     'elegir_set' => 'boolean', // hubo un reset: tiene que elegir otra vez su set inicial (ver App\Livewire\ElegirPersonaje)
@@ -318,8 +320,10 @@ protected $casts = [
     {
         $stats = $this->statsDelPoder();
         // Poción de Poder equipada (+10%, +20% o +30% a todo): también cuenta cuando lo atacan en PvP (igual que en el panel)
-        if ($pocion = $this->pocionDePoder()) {
-            $stats = array_map(fn ($v) => (int) round($v * $pocion['multiplicador']), $stats);
+        // y se suma lo de la comida (App\Support\Cocina), menos en el Torneo
+        $multiplicador = ($this->pocionDePoder()['multiplicador'] ?? 1) + ($this->statsFijos ? 0 : \App\Support\Cocina::bonus($this, 'poder') / 100);
+        if ($multiplicador != 1) {
+            $stats = array_map(fn ($v) => (int) round($v * $multiplicador), $stats);
         }
         return \App\Support\PoderesStats::aplicar($stats, $poderes ?? $this->postDeCombate()?->poderes ?? collect());
     }

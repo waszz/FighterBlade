@@ -137,7 +137,7 @@ public function quitarEstado($nombreEstado)
             'Arma y armadura'  => $botin - $mascota,
             'Mascota'          => $mascota,
             'Bonus de equipamiento' => $bonusEquipamiento,
-            'Poderes y poción' => $conTodo - $pj->poderBase() - $equipo - $bonusSet - $joya - $botin - $bonusEquipamiento,
+            'Poderes, poción y comida' => $conTodo - $pj->poderBase() - $equipo - $bonusSet - $joya - $botin - $bonusEquipamiento,
             'Estados'          => PoderBatalla::total($stats) - $conTodo,
         ];
     }

@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 // Trabajos y profesiones (sección Actividades): cosas para hacer mientras se entrena. Un trabajo a la vez, con un tope de horas por día.
 // No tocan el entrenamiento ni piden nivel ni poder: lo que rinden depende del nivel de la profesión.
-// No hay materiales nuevos: dan lo que ya se usa (gemas y piedras en la Herrería, hierbas para pociones, hallazgos para la colección, y
+// Dan lo que ya se usa (gemas y piedras en la Herrería, hierbas para pociones, peces para la Cocina, hallazgos para la colección, y
 // cofres, pociones y botín al inventario). Todo se sortea y se cobra acá, con la fila del personaje trabada
 class Actividades
 {
@@ -45,7 +45,7 @@ class Actividades
             'trabajos' => ['Avivar el fuego', 'Limpiar minerales', 'Afilar espadas', 'Turno en la fragua', 'Templar acero fino', 'Forjar para el rey'], 'encargo' => 'La armadura del capitán',
         ],
         'pescador' => [
-            'nombre' => 'Pescador', 'color' => 'sky', 'mascota' => 'criatura', 'texto' => 'Vendés lo que pescás y completás la colección de peces.',
+            'nombre' => 'Pescador', 'color' => 'sky', 'mascota' => 'criatura', 'texto' => 'De cada pez salen cortes para cocinar comidas y pociones, y completás la colección de peces.',
             'rinde' => ['peces' => 0.8, 'oro' => 30], 'raro' => ['cofre', 1.5, 'un cofre hundido'],
             'trabajos' => ['Pescar en la orilla', 'Tirar las redes', 'Salir en bote', 'Jornada en alta mar', 'Pesca nocturna', 'Aguas profundas'], 'encargo' => 'El banquete del puerto',
         ],
@@ -70,7 +70,6 @@ class Actividades
     const PECES = ['comun' => [1, 2, 3, 4], 'raro' => [5, 6, 7, 8], 'epico' => [9, 10, 11], 'legendario' => [12]];
     const PESO_PECES = ['comun' => 700, 'raro' => 220, 'epico' => 70, 'legendario' => 10];
     const RANGO_PECES = ['comun' => 0, 'raro' => 0, 'epico' => 1, 'legendario' => 2];
-    const ORO_PEZ = ['comun' => 20, 'raro' => 45, 'epico' => 110, 'legendario' => 300];
 
     // ===== Niveles y rangos =====
 
@@ -128,7 +127,7 @@ class Actividades
         $nivel = self::nivel($total);
         $rango = self::rango($nivel) > self::rango($antes) ? self::nombreRango(self::rango($nivel)) : null;
         if ($rango) {
-            NotificacionJuego::avisar($personaje->id, '⭐', self::PROFESIONES[$clave]['nombre'] . ": ahora sos {$rango}. Mirá qué trabajos nuevos tenés en Actividades.");
+            NotificacionJuego::avisar($personaje->id, '⭐', self::PROFESIONES[$clave]['nombre'] . ": ahora sos {$rango}. Mirá qué trabajos y recetas nuevas tenés en Actividades.");
             Exploracion::darLogros($personaje);
         }
 
@@ -238,7 +237,7 @@ class Actividades
             DB::table('trabajos')->where('personaje_id', $personajeId)->where('inicio', '<', now()->subDays(7))->delete();
             DB::table('trabajos')->insert([
                 'personaje_id' => $personajeId, 'profesion' => $profesion, 'trabajo' => $trabajo, 'minutos' => $datos['minutos'],
-                'bonus' => self::bonusMascota($personaje, $profesion), 'inicio' => now(), 'fin' => now()->addMinutes($datos['minutos']), 'created_at' => now(), 'updated_at' => now(),
+                'bonus' => self::bonusMascota($personaje, $profesion) + Cocina::bonus($personaje, 'trabajo'), 'inicio' => now(), 'fin' => now()->addMinutes($datos['minutos']), 'created_at' => now(), 'updated_at' => now(),
             ]);
 
             return null;
@@ -376,7 +375,9 @@ class Actividades
     private static function darPez(Personaje $personaje, string $clave): array
     {
         $pez = Exploracion::dato($clave);
+        $cortes = Cocina::cortes($pez['rareza'], self::profesiones($personaje->id)['pescador']['rango']);
+        $personaje->cortes += $cortes;
 
-        return ['nombre' => $pez['nombre'], 'imagen' => $pez['imagen'], 'rareza' => $pez['rareza'], 'nuevo' => Exploracion::anotar($personaje, $clave), 'da' => self::darOro($personaje, self::ORO_PEZ[$pez['rareza']])];
+        return ['nombre' => $pez['nombre'], 'imagen' => $pez['imagen'], 'rareza' => $pez['rareza'], 'nuevo' => Exploracion::anotar($personaje, $clave), 'da' => "+{$cortes} cortes de pescado"];
     }
 }

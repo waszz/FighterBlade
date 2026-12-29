@@ -136,7 +136,7 @@ class Exploracion
             $rareza = collect(Actividades::PECES)->search(fn ($peces) => in_array($n, $peces, true));
 
             return $texto && $rareza ? ['clave' => $clave, 'zona' => 'p', 'n' => $n, 'grupo' => 'pez', 'tipo' => 'Pez', 'rareza' => $rareza,
-                'nombre' => strtok($texto, '|'), 'imagen' => "images/hallazgos/{$clave}.webp"] : null;
+                'nombre' => strtok($texto, '|'), 'imagen' => "images/hallazgos/{$clave}.webp?v=2"] : null;
         }
         $texto = config('hallazgos.zonas')[$zona][$n - 1] ?? null;
 
@@ -180,7 +180,8 @@ class Exploracion
         if ($habilidad = self::habilidad($personaje->mascota)) {
             $chances[$habilidad['grupo']] *= 1 + $habilidad['porcentaje'] / 100;
         }
-        $factor = $zonaInicial ? self::FACTOR_ZONA_INICIAL : 1;
+        // La comida que esté haciendo efecto al salir aumenta todas
+        $factor = ($zonaInicial ? self::FACTOR_ZONA_INICIAL : 1) * (1 + Cocina::bonus($personaje, 'hallazgos') / 100);
         $tiene = self::descubiertos($personaje);
         $inicio = now()->timestamp;
         $largo = $segundos / $tramos;

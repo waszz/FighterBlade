@@ -1,0 +1,176 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Personaje;
+use Illuminate\Support\Facades\DB;
+
+// La cocina de Actividades: los peces dejan cortes (personajes.cortes) y con ellos se hacen comidas, que dan bonus por un rato,
+// y pociones, mezclándolos con hierbas. Las comidas piden rango de Pescador y las pociones, de Alquimista.
+// Las comidas hechas quedan en la despensa (personajes.despensa) y hace efecto una por vez (personajes.comida = clave y fin)
+class Cocina
+{
+    // Cortes que deja cada pez, y cuánto más por cada rango de Pescador después del primero
+    const CORTES = ['comun' => 2, 'raro' => 3, 'epico' => 5, 'legendario' => 10];
+    const CORTES_POR_RANGO = 25; // %
+
+    const MAXIMO_GUARDADAS = 99; // de cada comida
+
+    // Qué aumenta cada bonus, siempre en %. En el Torneo la comida no cuenta
+    const BONUS = [
+        'poder'        => ['nombre' => 'Poder de Batalla', 'imagen' => 'images/iconos/guerra.png?v=3'],
+        'xp'           => ['nombre' => 'experiencia al pelear', 'imagen' => 'images/buff-exp.png'],
+        'oro'          => ['nombre' => 'oro al pelear', 'imagen' => 'images/oro.png?v=3'],
+        'drop'         => ['nombre' => 'chance de drop', 'imagen' => 'images/buff-drop.png'],
+        'hallazgos'    => ['nombre' => 'chance de hallazgos', 'imagen' => 'images/iconos/descubrimientos.png?v=3'],
+        'recuperacion' => ['nombre' => 'menos espera después de pelear', 'imagen' => 'images/casino/rapida.png'],
+        'trabajo'      => ['nombre' => 'premios del trabajo que empieces', 'imagen' => 'images/iconos/actividades.png?v=3'],
+    ];
+
+    // rango: 0 a 4, de Pescador
+    const COMIDAS = [
+        'parrilla'  => ['nombre' => 'Pescado a la parrilla', 'rareza' => 'comun', 'rango' => 0, 'cortes' => 4, 'hierbas' => 0, 'minutos' => 60, 'bonus' => ['poder' => 5]],
+        'sopa'      => ['nombre' => 'Sopa de pescado', 'rareza' => 'comun', 'rango' => 0, 'cortes' => 4, 'hierbas' => 0, 'minutos' => 60, 'bonus' => ['xp' => 10]],
+        'sandwich'  => ['nombre' => 'Sándwich de pescado', 'rareza' => 'comun', 'rango' => 0, 'cortes' => 4, 'hierbas' => 0, 'minutos' => 60, 'bonus' => ['oro' => 15]],
+        'ensalada'  => ['nombre' => 'Ensalada de algas', 'rareza' => 'raro', 'rango' => 1, 'cortes' => 6, 'hierbas' => 3, 'minutos' => 60, 'bonus' => ['hallazgos' => 20]],
+        'omelette'  => ['nombre' => 'Omelette de mar', 'rareza' => 'raro', 'rango' => 1, 'cortes' => 6, 'hierbas' => 0, 'minutos' => 60, 'bonus' => ['recuperacion' => 30]],
+        'empanadas' => ['nombre' => 'Empanadas de pescado', 'rareza' => 'raro', 'rango' => 1, 'cortes' => 8, 'hierbas' => 0, 'minutos' => 60, 'bonus' => ['drop' => 10]],
+        'guiso'     => ['nombre' => 'Guiso del pescador', 'rareza' => 'epico', 'rango' => 2, 'cortes' => 14, 'hierbas' => 3, 'minutos' => 90, 'bonus' => ['poder' => 8, 'recuperacion' => 30]],
+        'paella'    => ['nombre' => 'Paella', 'rareza' => 'epico', 'rango' => 2, 'cortes' => 14, 'hierbas' => 3, 'minutos' => 90, 'bonus' => ['xp' => 20, 'oro' => 20]],
+        'tarta'     => ['nombre' => 'Tarta de pescado', 'rareza' => 'epico', 'rango' => 2, 'cortes' => 14, 'hierbas' => 0, 'minutos' => 60, 'bonus' => ['trabajo' => 15]],
+        'sushi'     => ['nombre' => 'Tabla de sushi', 'rareza' => 'epico', 'rango' => 3, 'cortes' => 24, 'hierbas' => 6, 'minutos' => 120, 'bonus' => ['hallazgos' => 35, 'drop' => 20]],
+        'langosta'  => ['nombre' => 'Langosta con papas', 'rareza' => 'epico', 'rango' => 3, 'cortes' => 26, 'hierbas' => 6, 'minutos' => 120, 'bonus' => ['poder' => 12, 'xp' => 25]],
+        'banquete'  => ['nombre' => 'Banquete real', 'rareza' => 'legendario', 'rango' => 4, 'cortes' => 50, 'hierbas' => 15, 'minutos' => 180,
+            'bonus' => ['poder' => 15, 'xp' => 30, 'oro' => 30, 'drop' => 25, 'hallazgos' => 40, 'recuperacion' => 50, 'trabajo' => 20]],
+    ];
+
+    // rango: 0 a 4, de Alquimista. Las que ya se hacen solo con hierbas en Hallazgos (Exploracion::RECETAS) acá piden la mitad
+    const POCIONES = [
+        'comun'        => ['rango' => 0, 'cortes' => 4, 'hierbas' => 6],
+        'recuperacion' => ['rango' => 0, 'cortes' => 5, 'hierbas' => 7],
+        'oro'          => ['rango' => 1, 'cortes' => 6, 'hierbas' => 6, 'rareza' => 'raro', 'nombre' => 'Poción de Oro', 'afecta' => 'oro', 'multiplicador' => 2, 'imagen' => 'pocion-oro.png', 'descripcion' => 'Duplica el oro de la próxima victoria'],
+        'rara'         => ['rango' => 1, 'cortes' => 10, 'hierbas' => 17],
+        'busqueda'     => ['rango' => 2, 'cortes' => 14, 'hierbas' => 22],
+        'legendaria'   => ['rango' => 3, 'cortes' => 24, 'hierbas' => 40],
+        'mar'          => ['rango' => 4, 'cortes' => 40, 'hierbas' => 55, 'rareza' => 'legendario', 'nombre' => 'Elixir del Mar', 'afecta' => PocionPoder::AFECTA, 'multiplicador' => 1.35, 'imagen' => 'pocion-mar.png', 'descripcion' => '+35% de Poder de Batalla'],
+    ];
+    const RAREZA_POCION = ['comun' => 'comun', 'recuperacion' => 'comun', 'rara' => 'raro', 'busqueda' => 'epico', 'legendaria' => 'legendario'];
+
+    public static function cortes(string $rareza, int $rango): int
+    {
+        return (int) round(self::CORTES[$rareza] * (1 + $rango * self::CORTES_POR_RANGO / 100));
+    }
+
+    public static function imagen(string $clave): string
+    {
+        return "images/comidas/{$clave}.webp";
+    }
+
+    // Las pociones con todos los datos de la suya
+    public static function pociones(): array
+    {
+        return collect(self::POCIONES)->map(fn ($receta, $clave) => $receta + ['rareza' => self::RAREZA_POCION[$clave] ?? 'comun'] + (Exploracion::recetas()[$clave] ?? []))->all();
+    }
+
+    // La comida que está haciendo efecto: ['clave', 'fin' (hora en segundos)] y los datos de COMIDAS, o null
+    public static function activa(?Personaje $personaje): ?array
+    {
+        $comida = $personaje?->comida;
+        $datos = self::COMIDAS[$comida['clave'] ?? ''] ?? null;
+
+        return $datos && $comida['fin'] > now()->timestamp ? $comida + $datos : null;
+    }
+
+    // El % que le da ahora la comida para eso, o 0
+    public static function bonus(?Personaje $personaje, string $que): int
+    {
+        return self::activa($personaje)['bonus'][$que] ?? 0;
+    }
+
+    // Lo que hay que esperar después de una pelea, con la comida
+    public static function recuperacion(?Personaje $personaje, int $segundos): int
+    {
+        return (int) ceil($segundos * (100 - self::bonus($personaje, 'recuperacion')) / 100);
+    }
+
+    // La experiencia de Pescador o Alquimista que da prepararlo
+    public static function exp(array $receta): int
+    {
+        return $receta['cortes'] + $receta['hierbas'];
+    }
+
+    // Hace una comida y la guarda en la despensa. Devuelve ['error'] o ['nombre', 'exp' => ver Actividades::sumarExp]
+    public static function cocinar(int $personajeId, string $clave): array
+    {
+        return self::preparar($personajeId, self::COMIDAS[$clave] ?? null, 'pescador', function ($personaje) use ($clave) {
+            $despensa = $personaje->despensa ?? [];
+            if (($despensa[$clave] ?? 0) >= self::MAXIMO_GUARDADAS) {
+                return 'Ya tenés ' . self::MAXIMO_GUARDADAS . ' guardadas de esa comida.';
+            }
+            $despensa[$clave] = ($despensa[$clave] ?? 0) + 1;
+            $personaje->despensa = $despensa;
+
+            return null;
+        });
+    }
+
+    // Hace una poción con cortes y hierbas: va al inventario
+    public static function mezclar(int $personajeId, string $clave): array
+    {
+        $receta = isset(self::POCIONES[$clave]) ? self::pociones()[$clave] : null;
+
+        return self::preparar($personajeId, $receta, 'alquimista', function ($personaje) use ($receta) {
+            if (! $personaje->tieneLugar()) {
+                return Personaje::MENSAJE_INVENTARIO_LLENO;
+            }
+            Exploracion::guardar($personaje, Exploracion::pocion($receta));
+
+            return null;
+        });
+    }
+
+    // Con la fila trabada: dos toques seguidos no gastan de más. $hacer devuelve el motivo si no se pudo
+    private static function preparar(int $personajeId, ?array $receta, string $profesion, callable $hacer): array
+    {
+        return DB::transaction(function () use ($personajeId, $receta, $profesion, $hacer) {
+            $personaje = $receta ? Personaje::where('user_id', auth()->id())->lockForUpdate()->find($personajeId) : null;
+            $error = match (true) {
+                ! $personaje => 'No se puede preparar.',
+                Actividades::profesiones($personajeId)[$profesion]['rango'] < $receta['rango'] => 'Te falta rango de ' . Actividades::PROFESIONES[$profesion]['nombre'] . ': es para ' . Actividades::nombreRango($receta['rango']) . ' o más.',
+                $personaje->cortes < $receta['cortes'] => 'Te faltan cortes de pescado: los conseguís pescando.',
+                $personaje->hierbas < $receta['hierbas'] => 'Te faltan hierbas: las juntás en las expediciones y como Alquimista.',
+                default => $hacer($personaje),
+            };
+            if ($error) {
+                return ['error' => $error];
+            }
+            $personaje->cortes -= $receta['cortes'];
+            $personaje->hierbas -= $receta['hierbas'];
+            $personaje->save();
+
+            return ['nombre' => $receta['nombre'], 'exp' => Actividades::sumarExp($personaje, $profesion, self::exp($receta))];
+        }, 3);
+    }
+
+    // Come una de la despensa. Si es la misma que está haciendo efecto, suma su tiempo; si es otra, la reemplaza.
+    // Devuelve ['error'] o ['nombre']
+    public static function comer(int $personajeId, string $clave): array
+    {
+        return DB::transaction(function () use ($personajeId, $clave) {
+            $personaje = Personaje::where('user_id', auth()->id())->lockForUpdate()->find($personajeId);
+            $datos = self::COMIDAS[$clave] ?? null;
+            $despensa = $personaje?->despensa ?? [];
+            if (! $datos || ($despensa[$clave] ?? 0) < 1) {
+                return ['error' => 'No tenés esa comida.'];
+            }
+            $despensa[$clave]--;
+            $personaje->despensa = array_filter($despensa) ?: null;
+            $activa = self::activa($personaje);
+            $desde = $activa && $activa['clave'] === $clave ? $activa['fin'] : now()->timestamp;
+            $personaje->comida = ['clave' => $clave, 'fin' => $desde + $datos['minutos'] * 60];
+            $personaje->save();
+
+            return ['nombre' => $datos['nombre']];
+        }, 3);
+    }
+}

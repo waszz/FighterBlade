@@ -1385,7 +1385,7 @@ if ($tieneSiempreEnPie) {
         $this->personaje->fin_exploracion = now();
     } else {
             // Recuperación por derrota según el nivel; la poción de recuperación la deja en 15 s como máximo
-            $segundos = self::segundosRecuperacion($this->personaje->nivel, 'Derrota', $this->esPvp);
+            $segundos = \App\Support\Cocina::recuperacion($this->personaje, self::segundosRecuperacion($this->personaje->nivel, 'Derrota', $this->esPvp));
             if ($usarPocionRecuperacion) {
                 $segundos = min($segundos, 15);
             }
@@ -1517,7 +1517,7 @@ if ($tieneSiempreEnPie) {
                 ->contains(fn ($poder) => strtoupper($poder['nombre'] ?? '') === 'SIEMPRE EN PIE');
             $this->personaje->fin_exploracion = $siempreEnPie
                 ? now()
-                : now()->addSeconds(self::segundosRecuperacion($this->personaje->nivel, (string) $this->resultadoFinal, $this->esPvp));
+                : now()->addSeconds(\App\Support\Cocina::recuperacion($this->personaje, self::segundosRecuperacion($this->personaje->nivel, (string) $this->resultadoFinal, $this->esPvp)));
         }
         // 🛡️ PvP entre jugadores de clanes distintos: el clan del ganador suma PRESTIGIO_PVP_CLAN de prestigio
         if ($this->esPvp && ! $this->esDuelo && in_array($this->resultadoFinal, ['Victoria', 'Derrota'], true)
@@ -3557,8 +3557,9 @@ foreach (['personaje', 'enemigo'] as $tipoAbsorvedor) {
         $bonus = 0;
 
         // ✅ Usar el nuevo método
-        $buffExp  = $this->obtenerPorcentajeBuff('xp', $this->personaje->id);
-        $buffOro  = $this->obtenerPorcentajeBuff('oro', $this->personaje->id);
+        // (la comida se suma aparte: ver App\Support\Cocina)
+        $buffExp  = $this->obtenerPorcentajeBuff('xp', $this->personaje->id) + \App\Support\Cocina::bonus($this->personaje, 'xp');
+        $buffOro  = $this->obtenerPorcentajeBuff('oro', $this->personaje->id) + \App\Support\Cocina::bonus($this->personaje, 'oro');
         $buffDrop = $this->obtenerPorcentajeBuff('drop', $this->personaje->id);
 
 // 🔄 Aplicar buffExp
@@ -3734,7 +3735,7 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
             $oroChance          = 1; // 1%
             $pocionChance       = 1; // 1%
             $recuperacionChance = 1;
-            $parteChance        = $buffDrop > 0 ? $buffDrop : 10;
+            $parteChance        = ($buffDrop > 0 ? $buffDrop : 10) + \App\Support\Cocina::bonus($this->personaje, 'drop');
 
             // 🎯 Con la poción de búsqueda equipada la parte del enemigo sale siempre (no compite con las pociones)
             // (en una caza la parte elegida también es segura)
@@ -4021,7 +4022,7 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
             'Derrota'  => 'Victoria',
             default    => 'Empate',
         };
-        $segundos = self::segundosRecuperacion((int) $rival->nivel, $resultadoRival, true);
+        $segundos = \App\Support\Cocina::recuperacion($rival, self::segundosRecuperacion((int) $rival->nivel, $resultadoRival, true));
         // Si ya se estaba recuperando por más tiempo, queda el más largo
         if ($rival->segundosRecuperacion() >= $segundos) {
             return;
