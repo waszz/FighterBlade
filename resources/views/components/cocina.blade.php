@@ -12,11 +12,14 @@
 @endphp
 <div wire:key="pestana-cocina" class="mx-auto max-w-5xl">
     <div class="mb-4 text-center text-sm text-gray-300">
-        <p>De cada pez salen cortes. Con ellos cocinás comidas que te dan bonus por un rato y, si los mezclás con hierbas, preparás pociones.</p>
+        <p>Los peces que pescás están en tu inventario: cortalos acá o tocándolos ahí. Con los cortes cocinás comidas que te dan bonus por un rato y, si los mezclás con hierbas, preparás pociones.</p>
         <div class="mt-2 flex flex-wrap justify-center gap-2 font-semibold text-white">
             <span class="metal-etiqueta flex items-center gap-1.5 rounded-lg bg-[#07090d] px-2.5 py-1"><img src="{{ asset(Cocina::imagen('cortes')) }}" alt="" class="h-6 w-6 object-contain"> {{ $miles($personaje->cortes) }} {{ $personaje->cortes === 1 ? 'corte' : 'cortes' }} de pescado</span>
             <span class="metal-etiqueta flex items-center gap-1.5 rounded-lg bg-[#07090d] px-2.5 py-1"><img src="{{ asset('images/hallazgos/hierbas.webp') }}" alt="" class="h-6 w-6 object-contain"> {{ $miles($personaje->hierbas) }} {{ $personaje->hierbas === 1 ? 'hierba' : 'hierbas' }}</span>
         </div>
+        @if ($peces = Cocina::peces($personaje))
+        <button type="button" wire:click="cortarPeces" wire:loading.attr="disabled" class="boton-metal boton-verde mx-auto mt-3">Cortar {{ ($total = array_sum(array_column($peces, 'cantidad'))) === 1 ? 'el pez' : "los {$miles($total)} peces" }} de tu bolsa: +{{ $miles(array_sum(array_map(fn ($pez) => $pez['cantidad'] * $pez['cortes'], $peces))) }} cortes</button>
+        @endif
         <p class="mt-2">De un pez común sacás <b class="text-white">{{ Cocina::cortes('comun', $profesiones['pescador']['rango']) }} cortes</b> y de uno legendario, <b class="text-white">{{ Cocina::cortes('legendario', $profesiones['pescador']['rango']) }}</b>. Con más rango de Pescador salen más.</p>
     </div>
 

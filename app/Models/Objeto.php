@@ -52,6 +52,8 @@ class Objeto extends Model
 
     // Las pociones traen 5 usos (5/5), menos las de Oro, Esmeraldas y Búsqueda (drop), que se gastan de una
     const USOS_POCION = 5;
+    // Las que van en su lugar aparte (personajes.pocion_recurso_id): se pueden usar junto con otra
+    const POCIONES_RECURSO = ['oro', 'diamante', 'esmeraldas'];
     const POCIONES_DE_UN_USO = ['oro', 'diamante', 'drop_partes'];
 
     // Stats de una poción con sus usos: si trae menos de 5 usos totales se completan (1/1 → 5/5; una a medio usar
@@ -111,6 +113,34 @@ class Objeto extends Model
     public function textoPrecio(): string
     {
         return number_format((int) $this->precio_venta, 0, ',', '.') . ' ' . self::MONEDAS[$this->moneda_venta ?? 'oro']['nombre'];
+    }
+
+    // Lo que se junta en un solo lugar de la bolsa si es igual (mismos usos incluidos). Lo que está en venta va aparte
+    const APILABLES = ['pocion', 'cofre'];
+    private const IGUALES = ['tipo', 'nombre', 'nivel', 'rareza', 'imagen', 'descripcion', 'origen_post_id'];
+
+    // Los iguales tienen la misma pila. Lo que no se junta, la suya propia
+    public function pila(): string
+    {
+        if (! in_array($this->tipo, self::APILABLES, true) || $this->precio_venta) {
+            return (string) $this->id;
+        }
+        $stats = $this->stats;
+        ksort($stats); // según la base, los datos vuelven en otro orden
+
+        return json_encode([array_map(fn ($campo) => (string) $this->getRawOriginal($campo), self::IGUALES), $stats]);
+    }
+
+    // Todos los de su dueño iguales a este, con él incluido, menos los que lleva puestos
+    public function iguales(): \Illuminate\Support\Collection
+    {
+        if (! in_array($this->tipo, self::APILABLES, true) || $this->precio_venta || ! $this->personaje) {
+            return collect([$this]);
+        }
+
+        return self::where('personaje_id', $this->personaje_id)->where('tipo', $this->tipo)->where('nombre', $this->nombre)
+            ->whereNotIn('id', array_diff($this->personaje->idsEquipados(), [$this->id]))->orderBy('id')->get()
+            ->filter(fn ($otro) => $otro->pila() === $this->pila())->values();
     }
 
     // Para qué sirve y de dónde sale: la descripción de su tarjeta en el inventario

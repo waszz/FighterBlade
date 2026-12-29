@@ -32,12 +32,16 @@ class Actividades
     const ENCARGO = ['minutos' => 180, 'rango' => 2, 'calidad' => 2.0];
     const ENCARGO_EXP = 1.5;
     const ENCARGO_RARO = 25; // % de que traiga lo poco frecuente
+    const ENCARGO_FONDO = 10; // y las esmeraldas del pescador
 
-    const BONUS_POR_NIVEL = 1;   // % más por cada nivel de la profesión
+    // % más que se consigue por cada nivel de la profesión: hasta el nivel 10 y después (ahí ya pagan más los trabajos de los rangos)
+    const BONUS_POR_NIVEL = 10;
+    const BONUS_NIVEL_ALTO = 2;
+    const NIVEL_ALTO = 10;
     const VARIACION = 25;        // lo que sale va de -25% a +25%
-    const ESMERALDAS = 15;       // las que consigue a veces el comerciante
+    const ESMERALDAS = 15;       // las que consiguen a veces el comerciante y el pescador
 
-    // rinde: por hora de trabajo de calidad 1. raro: [qué, % por hora, cómo se cuenta]. mascota: la habilidad de exploración que ayuda
+    // rinde: por hora de trabajo de calidad 1. raro, y fondo en el pescador: [qué, % por hora, cómo se cuenta]. mascota: la habilidad de exploración que ayuda
     const PROFESIONES = [
         'herrero' => [
             'nombre' => 'Ayudante de herrero', 'color' => 'orange', 'mascota' => 'mineral', 'texto' => 'Conseguís gemas para forjar en la Herrería.',
@@ -45,8 +49,8 @@ class Actividades
             'trabajos' => ['Avivar el fuego', 'Limpiar minerales', 'Afilar espadas', 'Turno en la fragua', 'Templar acero fino', 'Forjar para el rey'], 'encargo' => 'La armadura del capitán',
         ],
         'pescador' => [
-            'nombre' => 'Pescador', 'color' => 'sky', 'mascota' => 'criatura', 'texto' => 'De cada pez salen cortes para cocinar comidas y pociones, y completás la colección de peces.',
-            'rinde' => ['peces' => 0.8, 'oro' => 30], 'raro' => ['cofre', 1.5, 'un cofre hundido'],
+            'nombre' => 'Pescador', 'color' => 'sky', 'mascota' => 'criatura', 'texto' => 'Los peces van a tu inventario: los cortás para cocinar comidas y pociones, o los vendés. También completás la colección.',
+            'rinde' => ['peces' => 0.8, 'oro' => 30], 'raro' => ['cofre', 1.5, 'un cofre hundido'], 'fondo' => ['esmeraldas', 1.5, self::ESMERALDAS . ' esmeraldas del fondo del mar'],
             'trabajos' => ['Pescar en la orilla', 'Tirar las redes', 'Salir en bote', 'Jornada en alta mar', 'Pesca nocturna', 'Aguas profundas'], 'encargo' => 'El banquete del puerto',
         ],
         'alquimista' => [
@@ -180,10 +184,16 @@ class Actividades
         return $habilidad && $habilidad['grupo'] === self::PROFESIONES[$profesion]['mascota'] ? intdiv($habilidad['porcentaje'], 2) : 0;
     }
 
+    // El % más que da ese nivel de la profesión
+    public static function bonusNivel(int $nivel): int
+    {
+        return self::BONUS_POR_NIVEL * (min($nivel, self::NIVEL_ALTO) - 1) + self::BONUS_NIVEL_ALTO * max(0, $nivel - self::NIVEL_ALTO);
+    }
+
     // Lo que rinde en promedio cada cosa
     private static function promedio(string $profesion, array $datos, int $nivel, int $bonus): array
     {
-        $veces = $datos['minutos'] / 60 * $datos['calidad'] * (1 + ($nivel - 1) * self::BONUS_POR_NIVEL / 100) * (1 + $bonus / 100);
+        $veces = $datos['minutos'] / 60 * $datos['calidad'] * (1 + self::bonusNivel($nivel) / 100) * (1 + $bonus / 100);
 
         return array_map(fn ($porHora) => $porHora * $veces, self::PROFESIONES[$profesion]['rinde']);
     }
@@ -201,12 +211,12 @@ class Actividades
         return (int) round($datos['minutos'] * ($trabajo === 'encargo' ? self::ENCARGO_EXP : 1));
     }
 
-    // % de que traiga lo poco frecuente
-    public static function chanceRaro(string $profesion, string $trabajo): float
+    // % de que traiga lo poco frecuente ($cual: raro o fondo)
+    public static function chanceRaro(string $profesion, string $trabajo, string $cual = 'raro'): float
     {
         $datos = self::datos($trabajo);
 
-        return $trabajo === 'encargo' ? self::ENCARGO_RARO : round(self::PROFESIONES[$profesion]['raro'][1] * $datos['minutos'] / 60 * $datos['calidad'], 1);
+        return $trabajo === 'encargo' ? ($cual === 'fondo' ? self::ENCARGO_FONDO : self::ENCARGO_RARO) : round(self::PROFESIONES[$profesion][$cual][1] * $datos['minutos'] / 60 * $datos['calidad'], 1);
     }
 
     // Empieza un trabajo. Devuelve el motivo si no se pudo, o null
@@ -296,8 +306,10 @@ class Actividades
                 default     => [['que' => $que, 'cantidad' => $n]],
             });
         }
-        if (random_int(1, 1000) <= self::chanceRaro($clave, $trabajo) * 10) {
-            $premios[] = ['que' => self::PROFESIONES[$clave]['raro'][0], 'raro' => true];
+        foreach (['raro', 'fondo'] as $cual) {
+            if (isset(self::PROFESIONES[$clave][$cual]) && random_int(1, 1000) <= self::chanceRaro($clave, $trabajo, $cual) * 10) {
+                $premios[] = ['que' => self::PROFESIONES[$clave][$cual][0], 'raro' => true];
+            }
         }
 
         return $premios;
@@ -375,9 +387,17 @@ class Actividades
     private static function darPez(Personaje $personaje, string $clave): array
     {
         $pez = Exploracion::dato($clave);
-        $cortes = Cocina::cortes($pez['rareza'], self::profesiones($personaje->id)['pescador']['rango']);
-        $personaje->cortes += $cortes;
+        // Va a la bolsa. Si no entra, se corta ahí mismo
+        $peces = $personaje->peces ?? [];
+        if (isset($peces[$clave]) || $personaje->tieneLugar()) {
+            $personaje->peces = [$clave => ($peces[$clave] ?? 0) + 1] + $peces;
+            $da = 'Está en tu inventario';
+        } else {
+            $cortes = Cocina::cortes($pez['rareza'], self::profesiones($personaje->id)['pescador']['rango']);
+            $personaje->cortes += $cortes;
+            $da = "Inventario lleno: lo cortaste. +{$cortes} cortes de pescado";
+        }
 
-        return ['nombre' => $pez['nombre'], 'imagen' => $pez['imagen'], 'rareza' => $pez['rareza'], 'nuevo' => Exploracion::anotar($personaje, $clave), 'da' => "+{$cortes} cortes de pescado"];
+        return ['nombre' => $pez['nombre'], 'imagen' => $pez['imagen'], 'rareza' => $pez['rareza'], 'nuevo' => Exploracion::anotar($personaje, $clave), 'da' => $da];
     }
 }

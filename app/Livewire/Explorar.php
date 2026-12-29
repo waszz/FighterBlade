@@ -331,6 +331,7 @@ class Explorar extends Component
     public $fueDesangradoEnEstaRonda = false;
     public $fueParalizadoEnEstaRonda = false;
     public $fueQuemadoEnEstaRonda = false;
+    public $efectoPocion = null; // la poción de estado con la que peleó: ['clave', 'quedo'] (ver App\Support\PocionEstado)
     public bool $poderActivoFrenesiPersonaje = false;
     public bool $poderActivoFrenesiEnemigo = false;
     public bool $poderActivoFuriaCiegaPersonaje = false;
@@ -1208,7 +1209,7 @@ public function colorBarraPorStat($valor)
         'danioExtraTotalPersonaje', 'danioExtraTotalEnemigo', 'danioAtaqueDesesperadoPersonaje', 'danioAtaqueDesesperadoEnemigo',
         'totalDanioPersonaje', 'totalDanioEnemigo', 'absorcionTotalPersonaje', 'absorcionTotalEnemigo',
         'fueCongeladoEnEstaRonda', 'fueAturdidoEnEstaRonda', 'fueEnvenenadoEnEstaRonda', 'fueDesangradoEnEstaRonda',
-        'fueParalizadoEnEstaRonda', 'fueQuemadoEnEstaRonda', 'recompensas',
+        'fueParalizadoEnEstaRonda', 'fueQuemadoEnEstaRonda', 'efectoPocion', 'recompensas',
     ];
 
     protected function estadoVistaPelea(): array
@@ -1297,6 +1298,11 @@ public function colorBarraPorStat($valor)
 
             // Marcamos el resultado como victoria
             $this->resultadoFinal = 'Victoria';
+
+            // ☠️ Al ganarle a un jugador con una poción de estado, puede quedarle ese estado
+            if ($this->esPvp && $this->efectoPocion && ($rivalPocion = Personaje::find($this->enemigo->id ?? null))) {
+                $this->efectoPocion['quedo'] = \App\Support\PocionEstado::contagiar($rivalPocion, $this->efectoPocion['clave']);
+            }
 
             // Actualizamos las estadísticas de PvP o PvE (PvE: solo exploraciones; misiones y torre tienen su propio ranking)
             if ($this->esPvp) {
@@ -1785,6 +1791,12 @@ private function aplicarReduccionDanioPorTipo($danio, $poderes, $tipoDanio)
             }
         }
         $statsEnemigo   = $this->statsEnemigoEnPelea($poderesEnemigoPelea);
+        // ☠️ Poción de veneno, fuego, hielo...: el rival pelea con dos atributos más bajos
+        $this->efectoPocion = null;
+        if (! $this->modoTorneo && ! $this->esDuelo && ($pocionEstado = \App\Support\PocionEstado::equipada($this->personaje))) {
+            $statsEnemigo = \App\Support\PocionEstado::bajar($statsEnemigo, $pocionEstado);
+            $this->efectoPocion = ['clave' => $pocionEstado, 'quedo' => false];
+        }
 
         $nivelPersonaje = $this->personaje->nivel;
         $nivelEnemigo   = $this->nivelRivalPelea = $this->nivelEnemigo();
@@ -3608,6 +3620,8 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
             $oro *= 2;
         } elseif ($afectaRecurso === 'diamante') {
             $diamantesExtra += 100;
+        } elseif ($afectaRecurso === 'esmeraldas') {
+            $diamantesExtra += \App\Support\Cocina::esmeraldasHalladas();
         }
 
         if ($statsOriginal && is_array($statsOriginal)) {
@@ -3997,7 +4011,8 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
         $atacante = $this->personaje->nombre;
         [$icono, $mensaje] = match ($this->resultadoFinal) {
             'Derrota' => ['🏆', "{$atacante} te atacó y ganaste" . ($this->expDadaAlRival > 0 ? ': cobraste ' . number_format($this->expDadaAlRival, 0, ',', '.') . ' de exp.' : '.')],
-            'Victoria' => ['⚔️', "{$atacante} te atacó y perdiste."],
+            'Victoria' => ['⚔️', "{$atacante} te atacó y perdiste." . ($this->efectoPocion['quedo'] ?? false
+                ? ' Usó una poción y quedaste ' . \App\Support\PocionEstado::TIPOS[$this->efectoPocion['clave']]['estado'] . ' por ' . \App\Support\PocionEstado::MINUTOS . ' minutos.' : '')],
             default => ['⚔️', "{$atacante} te atacó y empataron."],
         };
         NotificacionJuego::avisar($this->enemigo->id ?? null, $icono, $mensaje);

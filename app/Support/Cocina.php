@@ -5,7 +5,7 @@ namespace App\Support;
 use App\Models\Personaje;
 use Illuminate\Support\Facades\DB;
 
-// La cocina de Actividades: los peces dejan cortes (personajes.cortes) y con ellos se hacen comidas, que dan bonus por un rato,
+// La cocina de Actividades: los peces se guardan en la bolsa (personajes.peces), al cortarlos dejan cortes (personajes.cortes) y con ellos se hacen comidas, que dan bonus por un rato,
 // y pociones, mezclándolos con hierbas. Las comidas piden rango de Pescador y las pociones, de Alquimista.
 // Las comidas hechas quedan en la despensa (personajes.despensa) y hace efecto una por vez (personajes.comida = clave y fin)
 class Cocina
@@ -13,6 +13,8 @@ class Cocina
     // Cortes que deja cada pez, y cuánto más por cada rango de Pescador después del primero
     const CORTES = ['comun' => 2, 'raro' => 3, 'epico' => 5, 'legendario' => 10];
     const CORTES_POR_RANGO = 25; // %
+
+    const PRECIO_PEZ = ['comun' => 15, 'raro' => 35, 'epico' => 90, 'legendario' => 350]; // oro al venderlo en vez de cortarlo
 
     const MAXIMO_GUARDADAS = 99; // de cada comida
 
@@ -48,12 +50,28 @@ class Cocina
     const POCIONES = [
         'comun'        => ['rango' => 0, 'cortes' => 4, 'hierbas' => 6, 'rareza' => 'comun'],
         'recuperacion' => ['rango' => 0, 'cortes' => 5, 'hierbas' => 7, 'rareza' => 'comun', 'nombre' => 'Poción de Recuperacion', 'afecta' => 'recuperacion', 'multiplicador' => 15, 'imagen' => 'pocion-recuperacion.png', 'descripcion' => 'Recuperación de 15 segundos'],
+        'veneno'       => ['rango' => 0, 'cortes' => 8, 'hierbas' => 12, 'rareza' => 'raro', 'nombre' => 'Poción de Veneno'],
         'oro'          => ['rango' => 1, 'cortes' => 6, 'hierbas' => 6, 'rareza' => 'raro', 'nombre' => 'Poción de Oro', 'afecta' => 'oro', 'multiplicador' => 2, 'imagen' => 'pocion-oro.png', 'descripcion' => 'Duplica el oro de la próxima victoria'],
         'rara'         => ['rango' => 1, 'cortes' => 10, 'hierbas' => 17, 'rareza' => 'raro'],
+        'fuego'        => ['rango' => 1, 'cortes' => 10, 'hierbas' => 15, 'rareza' => 'raro', 'nombre' => 'Poción de Fuego'],
+        'hielo'        => ['rango' => 1, 'cortes' => 10, 'hierbas' => 15, 'rareza' => 'raro', 'nombre' => 'Poción de Hielo'],
         'busqueda'     => ['rango' => 2, 'cortes' => 14, 'hierbas' => 22, 'rareza' => 'epico', 'nombre' => 'Poción de Búsqueda', 'afecta' => 'drop_partes', 'multiplicador' => 1, 'imagen' => 'pocion-busqueda.png', 'descripcion' => '100% de probabilidad de drop'],
+        'mareo'        => ['rango' => 2, 'cortes' => 14, 'hierbas' => 20, 'rareza' => 'epico', 'nombre' => 'Poción de Aturdimiento'],
+        'paralisis'    => ['rango' => 2, 'cortes' => 16, 'hierbas' => 24, 'rareza' => 'epico', 'nombre' => 'Poción de Parálisis'],
+        'esmeraldas'   => ['rango' => 2, 'cortes' => 24, 'hierbas' => 30, 'rareza' => 'epico', 'nombre' => 'Poción Buscaesmeraldas', 'afecta' => 'esmeraldas', 'multiplicador' => 1, 'imagen' => 'pocion-buscaesmeraldas.png',
+            'descripcion' => 'Cada vez que ganás, ' . self::CHANCE_ESMERALDAS . '% de hallar de ' . self::ESMERALDAS[0] . ' a ' . self::ESMERALDAS[1] . ' esmeraldas'],
         'legendaria'   => ['rango' => 3, 'cortes' => 24, 'hierbas' => 40, 'rareza' => 'legendario'],
         'mar'          => ['rango' => 4, 'cortes' => 40, 'hierbas' => 55, 'rareza' => 'legendario', 'nombre' => 'Elixir del Mar', 'afecta' => PocionPoder::AFECTA, 'multiplicador' => 1.35, 'imagen' => 'pocion-mar.png', 'descripcion' => '+35% de Poder de Batalla'],
     ];
+
+    // Poción Buscaesmeraldas: en cada victoria, % de hallar y cuántas
+    const CHANCE_ESMERALDAS = 50;
+    const ESMERALDAS = [5, 15];
+
+    public static function esmeraldasHalladas(): int
+    {
+        return random_int(1, 100) <= self::CHANCE_ESMERALDAS ? random_int(...self::ESMERALDAS) : 0;
+    }
 
     public static function cortes(string $rareza, int $rango): int
     {
@@ -65,10 +83,57 @@ class Cocina
         return "images/comidas/{$clave}.webp";
     }
 
+    // Los peces de la bolsa, con los más raros primero: [clave => datos + ['cantidad', 'cortes' y 'precio' de cada uno]]
+    public static function peces(Personaje $personaje): array
+    {
+        if (! $personaje->peces) {
+            return [];
+        }
+        $rango = Actividades::profesiones($personaje->id)['pescador']['rango'];
+
+        return collect($personaje->peces)->map(function ($cantidad, $clave) use ($rango) {
+            $pez = Exploracion::dato($clave);
+
+            return $pez + ['cantidad' => $cantidad, 'cortes' => self::cortes($pez['rareza'], $rango), 'precio' => self::PRECIO_PEZ[$pez['rareza']]];
+        })->sortByDesc('precio')->all();
+    }
+
+    // Corta los peces de la bolsa, o los vende: todos los de esa clase, uno solo o (sin clave) todos los que tenga.
+    // Devuelve ['error'] o ['peces', 'cortes' u 'oro']
+    public static function usarPeces(int $personajeId, ?string $clave, bool $todos, bool $vender = false): array
+    {
+        return DB::transaction(function () use ($personajeId, $clave, $todos, $vender) {
+            $personaje = Personaje::where('user_id', auth()->id())->lockForUpdate()->find($personajeId);
+            $tiene = $personaje ? self::peces($personaje) : [];
+            $usa = $clave === null ? $tiene : array_intersect_key($tiene, [$clave => 1]);
+            if (! $usa) {
+                return ['error' => 'No tenés ese pez.'];
+            }
+            $quedan = $personaje->peces;
+            $peces = $da = 0;
+            foreach ($usa as $cual => $pez) {
+                $n = $todos ? $pez['cantidad'] : 1;
+                $quedan[$cual] -= $n;
+                $peces += $n;
+                $da += $n * $pez[$vender ? 'precio' : 'cortes'];
+            }
+            $que = $vender ? 'oro' : 'cortes';
+            $personaje->peces = array_filter($quedan) ?: null;
+            $personaje->$que += $da;
+            $personaje->save();
+
+            return ['peces' => $peces, $que => $da];
+        }, 3);
+    }
+
     // Las pociones con todos los datos de la suya
     public static function pociones(): array
     {
-        return collect(self::POCIONES)->map(fn ($receta, $clave) => isset($receta['nombre']) ? $receta : $receta + ['afecta' => PocionPoder::AFECTA] + PocionPoder::RAREZAS[$clave])->all();
+        return collect(self::POCIONES)->map(fn ($receta, $clave) => match (true) {
+            isset(PocionEstado::TIPOS[$clave]) => $receta + ['afecta' => PocionEstado::AFECTA . $clave, 'multiplicador' => 1, 'imagen' => "pocion-{$clave}.png", 'descripcion' => PocionEstado::descripcion($clave)],
+            isset($receta['nombre']) => $receta,
+            default => $receta + ['afecta' => PocionPoder::AFECTA] + PocionPoder::RAREZAS[$clave],
+        })->all();
     }
 
     // La comida que está haciendo efecto: ['clave', 'fin' (hora en segundos)] y los datos de COMIDAS, o null
@@ -136,7 +201,7 @@ class Cocina
             $error = match (true) {
                 ! $personaje => 'No se puede preparar.',
                 Actividades::profesiones($personajeId)[$profesion]['rango'] < $receta['rango'] => 'Te falta rango de ' . Actividades::PROFESIONES[$profesion]['nombre'] . ': es para ' . Actividades::nombreRango($receta['rango']) . ' o más.',
-                $personaje->cortes < $receta['cortes'] => 'Te faltan cortes de pescado: los conseguís pescando.',
+                $personaje->cortes < $receta['cortes'] => $personaje->peces ? 'Te faltan cortes: cortá los peces que tenés en la bolsa.' : 'Te faltan cortes de pescado: los conseguís pescando.',
                 $personaje->hierbas < $receta['hierbas'] => 'Te faltan hierbas: las juntás en las expediciones y como Alquimista.',
                 default => $hacer($personaje),
             };

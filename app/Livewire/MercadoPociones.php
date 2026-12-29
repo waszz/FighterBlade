@@ -78,12 +78,9 @@ public function comprarPocion($pocionId)
         return;
     }
 
-    // 🎒 Cada poción ocupa un lugar del inventario
-    if (! $this->personaje->tieneLugar($cantidad)) {
-        $libres = $this->personaje->lugaresLibres();
-        $this->mensajeTemporal = $libres > 0
-            ? "Solo te quedan {$libres} lugares libres en el inventario."
-            : \App\Models\Personaje::MENSAJE_INVENTARIO_LLENO;
+    // 🎒 Las pociones iguales ocupan un solo lugar del inventario
+    if (! $this->personaje->tieneLugar()) {
+        $this->mensajeTemporal = \App\Models\Personaje::MENSAJE_INVENTARIO_LLENO;
         $this->esError = true;
         $this->dispatch('ocultar-mensaje');
         return;

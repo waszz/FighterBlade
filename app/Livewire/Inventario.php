@@ -19,14 +19,11 @@ class Inventario extends Component
     public $personaje;
     public $objetoSeleccionado = null;
     public $objetoEquipado     = null;
-    public $objetos            = [];
     public $precioVenta        = null;
     public $monedaVenta        = 'oro'; // Objeto::MONEDAS
     public $clan;
-    public $inventarioClan;
     public $nuevaFrase;
 
-    public $pociones                  = [];
     public $modalEquiparPocionAbierto = false;
     public $pocionSeleccionada        = null;
     public $mensajeErrorEquiparPocion = null;
@@ -43,7 +40,15 @@ class Inventario extends Component
     public $tipoDesequipar                = null; // 'equipo', 'entrenamiento' o 'accesorio'
     public $objetoADesequipar             = null;
     public $reloadInventario              = 0;
-    public $pocionesAgrupadas             = [];
+
+    // El pez de la bolsa que está mirando (personajes.peces)
+    #[\Livewire\Attributes\Locked]
+    public $pezAbierto = null;
+
+    // Cómo estaba la bolsa la última vez que se dibujó. Si no cambió nada, no se vuelve a mandar (resources/js/app.js deja la que está)
+    #[\Livewire\Attributes\Locked]
+    public $bolsaDibujada = null;
+
     protected $listeners                  = ['actualizarInventario' => 'actualizarObjetoEquipado'];
 
     // Objeto del inventario de este personaje (los ids vienen del navegador: nunca buscar objetos de otros)
@@ -55,43 +60,15 @@ class Inventario extends Component
     public function mount($personajeId)
     {
         $this->personaje = Personaje::with('post')->findOrFail($personajeId);
-        $this->cargarPocionEquipada();
-        $this->cargarPociones();
         // Obtener clan del personaje por su clan_id
         $this->clan = null;
         if ($this->personaje->clan_id) {
             $this->clan = Clan::find($this->personaje->clan_id);
         }
-        // Traer inventario del clan
-        if ($this->clan) {
-            $this->inventarioClan = ClanInventario::where('clan_id', $this->clan->id)->with('objeto')->get();
-        } else {
-            $this->inventarioClan = collect();
-        }
-
-        if ($this->personaje->objeto_consumible_id) {
-            $this->objetoEquipado = Objeto::find($this->personaje->objeto_consumible_id);
-            $this->objetoEquipado = $this->procesarObjeto($this->objetoEquipado);
-        }
-        // Traer objetos **excluyendo pociones**
-        $this->objetos = Objeto::with('post')->where('personaje_id', $this->personaje->id)
-            ->where('tipo', '!=', 'pocion')
-            ->get()
-            ->map(function ($objeto) {
-                return $this->procesarObjeto($objeto);
-            });
-        // Traer solo pociones
-        $this->pociones = Objeto::where('personaje_id', $this->personaje->id)
-            ->where('tipo', 'pocion')
-            ->get()
-            ->map(fn($objeto) => $this->procesarObjeto($objeto));
-
         $this->objetoEquipado = $this->personaje->objeto_consumible_id ? $this->procesarObjeto(Objeto::find($this->personaje->objeto_consumible_id)) : null;
 
         // Inicializar la frase editable
         $this->nuevaFrase = $this->personaje->frase ?? '';
-
-        $this->agruparObjetosPorOrigen();
     }
 
     public function abrirModalEquiparPocion($objetoId)
@@ -115,15 +92,6 @@ class Inventario extends Component
         : (is_string($objeto->stats) ? json_decode($objeto->stats, true) : []);
 
         return $stats[$clave] ?? $default;
-    }
-
-    public function cargarPocionEquipada()
-    {
-        if ($this->personaje && $this->personaje->objeto_consumible_id) {
-            $this->objetoEquipado = Objeto::find($this->personaje->objeto_consumible_id);
-        } else {
-            $this->objetoEquipado = null;
-        }
     }
 
     // Admin: agregarse partes de cualquier set para probarlas ("Guardar nuevo objeto")
@@ -158,9 +126,10 @@ class Inventario extends Component
             return;
         }
 
-        // Da hasta 3 objetos y el cofre libera su lugar: hacen falta 2 lugares libres
-        if (! Personaje::find($this->personaje->id)->tieneLugar(2)) {
-            $this->dispatch('error', ['message' => '🎒 Necesitás 2 lugares libres en el inventario para abrir el cofre.']);
+        // Da hasta 3 objetos. El último cofre libera su lugar; si quedan más iguales, no
+        $lugares = $cofre->iguales()->count() > 1 ? 3 : 2;
+        if (! Personaje::find($this->personaje->id)->tieneLugar($lugares)) {
+            $this->dispatch('error', ['message' => "🎒 Necesitás {$lugares} lugares libres en el inventario para abrir el cofre."]);
             return;
         }
 
@@ -248,7 +217,6 @@ class Inventario extends Component
         }
 
         $this->modalAgregarParteAbierto = false;
-        // Recarga la lista del inventario (se carga una sola vez al abrir la sección) para que aparezcan ya
         $this->actualizarObjetos();
         $this->dispatch('success', ['message' => (count($tipos) === 3 ? 'Set completo' : ucfirst($tipos[0])) . " de {$set->titulo} agregado al inventario."]);
     }
@@ -330,26 +298,6 @@ class Inventario extends Component
         $this->dispatch('success', ['message' => "{$mascota['nombre']} agregado al inventario."]);
     }
 
-    public function cargarObjetos()
-    {
-        $this->objetos = Objeto::where('personaje_id', $this->personaje->id)
-            ->with('post.partes') // cargamos las partes junto con el post
-            ->get()
-            ->filter(function ($objeto) {
-                return stripos($objeto->nombre, 'pocion') === false;
-            })
-            ->groupBy('origen_post_id')
-            ->filter(function ($grupoObjetos, $origenPostId) {
-                // Filtrar solo los grupos cuyo post tiene partes
-                $post = $grupoObjetos->first()->post ?? null;
-                return $post && $post->partes && $post->partes->count() > 0;
-            });
-
-        $this->pociones = Objeto::where('personaje_id', $this->personaje->id)->where('tipo', 'pocion')->get()->map(function ($objeto) {
-            return $this->procesarObjeto($objeto);
-        });
-    }
-
     public function equiparPocion()
     {
         if (! $this->pocionSeleccionada) {
@@ -376,7 +324,7 @@ class Inventario extends Component
         }
 
         // Poción de oro o de esmeraldas: va en su lugar aparte (pocion_recurso_id); el resto, en el de siempre
-        if (in_array($statsPocion['afecta'] ?? null, ['oro', 'diamante'], true)) {
+        if (in_array($statsPocion['afecta'] ?? null, Objeto::POCIONES_RECURSO, true)) {
             $this->personaje->pocion_recurso_id = $this->pocionSeleccionada->id;
             if ((int) $this->personaje->objeto_consumible_id === (int) $this->pocionSeleccionada->id) {
                 $this->personaje->objeto_consumible_id = null;
@@ -405,7 +353,6 @@ class Inventario extends Component
         // Procesar para vista
         $this->pocionSeleccionada = $this->procesarObjeto($this->pocionSeleccionada);
         $this->objetoEquipado     = $this->pocionSeleccionada;
-        $this->stats              = $this->objetoEquipado->stats ?? [];
 
         // Mensaje de feedback
         $this->dispatch('mensaje', [
@@ -458,30 +405,8 @@ class Inventario extends Component
         $this->modalEquiparPocionAbierto = false;
     }
 
-    public function cargarPociones()
-    {
-        $objetosRaw = Objeto::where('personaje_id', $this->personaje->id)
-            ->where('tipo', 'pocion')
-            ->get();
-
-        $pocionesProcesadas = $objetosRaw->map(function ($obj) {
-            return $this->procesarObjeto($obj);
-        });
-
-        // Agrupar por tipo (ejemplo usando stats['afecta'] como categoría)
-        $agrupadas = $pocionesProcesadas->groupBy(function ($pocion) {
-            return $pocion->stats['afecta'] ?? 'otros';
-        });
-
-        // Ordenar cada grupo por nombre
-        $agrupadasOrdenadas = $agrupadas->map(function ($grupo) {
-            return $grupo->sortBy('nombre')->values();
-        });
-
-        $this->pocionesAgrupadas = $agrupadasOrdenadas;
-    }
-
-    public function eliminarPocion()
+    // $todas: también las que son iguales
+    public function eliminarPocion($todas = false)
     {
         if (! $this->pocionSeleccionada) {
             return;
@@ -501,17 +426,17 @@ class Inventario extends Component
         }
 
         // Calcular oro ganado
-        $oroGanado = $this->calcularOroPorObjeto($this->pocionSeleccionada);
+        $tiradas   = $todas ? $this->pocionSeleccionada->iguales() : collect([$this->pocionSeleccionada]);
+        $oroGanado = $tiradas->sum(fn ($pocion) => $this->calcularOroPorObjeto($pocion));
         $this->personaje->oro += $oroGanado;
         $this->personaje->save();
 
         // Eliminar poción
-        $this->pocionSeleccionada->delete();
+        Objeto::whereIn('id', $tiradas->pluck('id'))->delete();
 
         // Reset y refrescar
         $this->modalEquiparPocionAbierto = false;
         $this->cerrarModalEquiparPocion();
-        $this->cargarPociones();
         $this->actualizarObjetos();
         $this->reloadInventario++;
 
@@ -695,7 +620,6 @@ class Inventario extends Component
 
         // Refrescar el inventario según el tipo
         if ($objeto->tipo === 'pocion') {
-            $this->cargarPociones();
             $this->pocionSeleccionada = null;
         } else {
             $this->actualizarObjetos();
@@ -760,60 +684,43 @@ class Inventario extends Component
         return is_array($decoded) ? $decoded : [];
     }
 
-    public function getObjetosDisponiblesProperty()
+    // Lo de la bolsa (sin lo puesto), con las pociones y los cofres iguales juntos: [['objeto', 'cantidad'], ...]
+    // Ordenado por set (nivel y nombre) y, en cada set, Equipo → Entrenamiento → Accesorio; después las joyas, el botín y las pociones
+    private function pilas(\Illuminate\Support\Collection $objetos): \Illuminate\Support\Collection
     {
-        $equipadosIds = collect($this->personaje->idsEquipados());
-
-        return $this->objetos->filter(fn($objeto) => ! $equipadosIds->contains($objeto->id));
-    }
-
-    public function getObjetosGuardadosProperty()
-    {
-        $excluirIds = $this->personaje->idsEquipados();
-
-        // Ordenados por set (nivel y nombre) y, dentro de cada set, Equipo → Entrenamiento → Accesorio; después las joyas y el botín
         $ordenParte = ['equipo' => 0, 'entrenamiento' => 1, 'accesorio' => 2, 'joya' => 3];
-        $grupo = fn ($objeto) => \App\Support\Botin::es($objeto->tipo) ? 2 : (int) ($objeto->tipo === 'joya');
+        $grupo = fn ($objeto) => $objeto->tipo === 'pocion' ? 3 : (\App\Support\Botin::es($objeto->tipo) ? 2 : (int) ($objeto->tipo === 'joya'));
 
-        return collect($this->objetos)
-            ->filter(fn($objeto) => ! in_array($objeto->id, $excluirIds))
-            ->sortBy([
-                fn($a, $b) => $grupo($a) <=> $grupo($b),
-                fn($a, $b) => ($a->post->nivel ?? $a->nivel ?? 0) <=> ($b->post->nivel ?? $b->nivel ?? 0),
-                fn($a, $b) => strcasecmp($a->post->titulo ?? $a->nombre ?? '', $b->post->titulo ?? $b->nombre ?? ''),
-                fn($a, $b) => ($a->origen_post_id ?? 0) <=> ($b->origen_post_id ?? 0),
-                fn($a, $b) => ($ordenParte[$a->tipo] ?? 9) <=> ($ordenParte[$b->tipo] ?? 9),
-                fn($a, $b) => $a->id <=> $b->id,
+        return $objetos
+            ->sortBy(fn ($objeto) => [
+                $grupo($objeto),
+                $objeto->post->nivel ?? $objeto->nivel ?? 0,
+                mb_strtolower($objeto->post->titulo ?? $objeto->nombre ?? ''),
+                $objeto->origen_post_id ?? 0,
+                $ordenParte[$objeto->tipo] ?? 9,
+                $objeto->id,
             ])
+            ->groupBy(fn ($objeto) => $objeto->pila())
+            ->map(fn ($iguales) => ['objeto' => $iguales->first(), 'cantidad' => $iguales->count()])
             ->values();
     }
 
-    public function agruparObjetosPorOrigen()
+    // Lo que va a tirar: cada marca es un lugar de la bolsa, con todos los iguales que tenga
+    private function marcados(): \Illuminate\Support\Collection
     {
-        $this->grupos = $this->objetos->groupBy('origen_post_id');
+        return Objeto::with('personaje')->where('personaje_id', $this->personaje->id)->where(fn ($q) => $q->whereNull('precio_venta')->orWhere('precio_venta', 0))
+            ->whereIn('id', array_filter((array) $this->objetosSeleccionadosParaTirar, 'is_scalar'))->get()
+            ->flatMap(fn ($objeto) => $objeto->iguales())->unique('id')->values();
     }
 
     public function actualizarObjetos()
     {
         $this->personaje = Personaje::with(['post', 'equipo', 'entrenamiento', 'accesorio'])->find($this->personaje->id);
 
-        $todos = Objeto::with('post')->where('personaje_id', $this->personaje->id)->get()->map(function ($objeto) {
-            return $this->procesarObjeto($objeto);
-        });
-
-        // Igual que al abrir el inventario: los objetos sin las pociones (las pociones se cuentan aparte; antes quedaban
-        // en los dos lados y después de tirar algo cada poción ocupaba 2 lugares → "inventario lleno")
-        $this->objetos  = $todos->filter(fn($objeto) => $objeto->tipo !== 'pocion')->values();
-        $this->pociones = $todos->filter(fn($objeto) => $objeto->tipo === 'pocion')->values();
-
         $this->objetoEquipado = $this->personaje->objeto_consumible_id
         ? $this->procesarObjeto(Objeto::find($this->personaje->objeto_consumible_id))
         : null;
 
-        // ✅ IMPORTANTE: actualizar stats también
-        $this->stats = $this->objetoEquipado->stats ?? [];
-
-        $this->agruparObjetosPorOrigen();
         $this->reloadInventario++;
     }
 
@@ -843,6 +750,31 @@ class Inventario extends Component
             $this->objetoSeleccionado        = $objeto;
             $this->modalEquiparPocionAbierto = false;
             $this->pocionSeleccionada        = null;
+        }
+    }
+
+    public function verPez($clave)
+    {
+        $this->pezAbierto = is_string($clave) && isset($this->personaje->peces[$clave]) ? $clave : null;
+    }
+
+    // Cortarlo para la Cocina o venderlo por oro: uno o todos los iguales
+    public function usarPez($vender = false, $todos = false)
+    {
+        if (! $this->pezAbierto) {
+            return;
+        }
+        $r = \App\Support\Cocina::usarPeces($this->personaje->id, $this->pezAbierto, (bool) $todos, (bool) $vender);
+        $this->personaje = $this->personaje->fresh();
+        if (isset($r['error'])) {
+            $this->dispatch('error', ['message' => $r['error']]);
+        } else {
+            $cuantos = $r['peces'] === 1 ? '1 pez' : "{$r['peces']} peces";
+            $this->dispatch('success', ['message' => isset($r['oro']) ? "Vendiste {$cuantos}: +" . number_format($r['oro'], 0, ',', '.') . ' de oro.' : "Cortaste {$cuantos}: +{$r['cortes']} cortes para la Cocina."]);
+            $this->dispatch('statsActualizados');
+        }
+        if (! isset($this->personaje->peces[$this->pezAbierto])) {
+            $this->pezAbierto = null;
         }
     }
 
@@ -928,7 +860,6 @@ class Inventario extends Component
         $this->reloadInventario++;
         $this->personaje = $this->personaje->fresh(['equipo', 'entrenamiento', 'accesorio']);
 
-        $this->objetoEquipado     = $objeto;
         $this->objetoSeleccionado = null;
         $this->dispatch('statsActualizados'); // el personaje y el poder del panel lateral
     }
@@ -1023,10 +954,10 @@ class Inventario extends Component
             return;
         }
         $pj = $this->personaje;
-        $this->objetosSeleccionadosParaTirar = Objeto::where('personaje_id', $pj->id)
+        $sueltos = Objeto::with('post')->where('personaje_id', $pj->id)
             ->whereNotIn('id', $pj->idsEquipados())
-            ->where(fn ($q) => $q->whereNull('precio_venta')->orWhere('precio_venta', 0))
-            ->pluck('id')->map(fn ($id) => (string) $id)->all();
+            ->where(fn ($q) => $q->whereNull('precio_venta')->orWhere('precio_venta', 0))->get();
+        $this->objetosSeleccionadosParaTirar = $this->pilas($sueltos)->map(fn ($pila) => (string) $pila['objeto']->id)->all();
     }
 
     public function deseleccionarTodoParaTirar()
@@ -1042,8 +973,7 @@ class Inventario extends Component
 
         $oroTotal = 0;
 
-        foreach ($this->objetosSeleccionadosParaTirar as $objetoId) {
-            $objeto = $this->miObjeto($objetoId);
+        foreach ($this->marcados() as $objeto) {
             if ($objeto) {
                 if ($this->personaje->objeto_consumible_id === $objeto->id) {
                     $this->personaje->objeto_consumible_id = null;
@@ -1069,7 +999,6 @@ class Inventario extends Component
         $this->modalTirarObjetosAbierto      = false;
 
         $this->actualizarObjetos();
-        $this->cargarPociones();
 
         $this->reloadInventario++;
 
@@ -1320,7 +1249,6 @@ class Inventario extends Component
         $this->cerrarModal();
         $this->cerrarModalEquiparPocion();
         $this->actualizarObjetos();
-        $this->cargarPociones();
         $this->reloadInventario++;
     }
 
@@ -1341,34 +1269,38 @@ class Inventario extends Component
 
     public function render()
     {
-        $objetosNormales = Objeto::with('post')->where('personaje_id', $this->personaje->id)
-            ->where('pocion', false)
-            ->get();
+        $puestos = array_map('intval', $this->personaje->idsEquipados());
+        $objetos = Objeto::where('personaje_id', $this->personaje->id)->orderBy('id')->get()->whereNotIn('id', $puestos)->values();
+        $pilas   = $objetos->groupBy(fn ($objeto) => $objeto->pila());
 
-        $grupos = $objetosNormales->groupBy('origen_post_id');
-
-        $pocionesRaw = Objeto::where('personaje_id', $this->personaje->id)
-            ->where('pocion', true)
-            ->get();
-
-        // Procesar pociones para decodificar stats, etc.
-        $pociones = $pocionesRaw->map(fn($obj) => $this->procesarObjeto($obj));
+        // La bolsa se arma y se manda solo si cambió algo de lo que muestra
+        $peces   = \App\Support\Cocina::peces($this->personaje);
+        $huella = md5(json_encode([$objetos->map(fn ($o) => array_diff_key($o->getRawOriginal(), ['updated_at' => 1])), $this->personaje->peces, $this->personaje->capacidadInventario()]));
+        $cambio = $huella !== $this->bolsaDibujada;
+        $this->bolsaDibujada = $huella;
+        if ($cambio) {
+            $objetos->load('post:id,titulo,nivel,tipo');
+        }
+        // Lo marcado que ya no está en la bolsa (se equipó, se vendió) deja de contar
+        if ($this->objetosSeleccionadosParaTirar) {
+            $this->objetosSeleccionadosParaTirar = array_values(array_intersect((array) $this->objetosSeleccionadosParaTirar, $pilas->map(fn ($iguales) => (string) $iguales->first()->id)->all()));
+        }
+        $abierto = $this->pocionSeleccionada ?? $this->objetoSeleccionado;
 
         return view('livewire.inventario', [
             // Sets para la herramienta de admin (agregarse partes)
             'setsAdmin'          => $this->modalAgregarParteAbierto ? Post::conRivales()->orderBy('nivel')->orderBy('titulo')->get(['id', 'titulo', 'nivel', 'imagen', 'tipo', 'es_enemigo']) : collect(),
             'personaje'          => $this->personaje,
-            'objetos'            => $this->objetos,
             'objetoEquipado'     => $this->objetoEquipado,
             'objetoSeleccionado' => $this->objetoSeleccionado,
-            'objetosDisponibles' => $this->objetosDisponibles,
-            'objetosGuardados'   => $this->objetosGuardados,
+            'bolsa'              => $cambio ? $this->pilas($objetos) : null,
+            'huellaBolsa'        => $huella,
+            'peces'              => $peces,
+            'cantidadGuardados'  => $pilas->count() + count($peces),
+            'igualesAbierto'     => $abierto ? max(1, ($pilas[$abierto->pila()] ?? collect())->count()) : 1,
+            'cantidadMarcados'   => $this->modalTirarObjetosAbierto && ! $this->objetoParaTirarId ? $this->marcados()->count() : 0,
             'oroGuardado'        => $this->personaje->oro_guardado,
             'clan'               => $this->clan,
-            'inventarioClan'     => $this->inventarioClan,
-
-            'grupos'             => $grupos,
-            'pociones'           => $pociones,
         ]);
     }
 

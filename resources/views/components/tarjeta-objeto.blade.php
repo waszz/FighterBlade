@@ -1,7 +1,7 @@
 {{-- La descripción de un objeto del inventario (guardado o puesto): ventana con su ícono y nombre arriba, sus datos en filas, para qué
      sirve (Objeto::explicacion) y, en el slot, los botones. cerrar: la acción de Livewire que la cierra; sin ella, la variable detalle
      del panel (las pociones puestas, la ficha de otro jugador). $aviso: en venta, errores al equipar. :compartir="false": sin botones --}}
-@props(['objeto', 'personaje', 'cerrar' => null, 'aviso' => null, 'compartir' => true])
+@props(['objeto', 'personaje', 'cerrar' => null, 'aviso' => null, 'compartir' => true, 'cantidad' => 1])
 @php
     $esPocion = $objeto->pocion || $objeto->tipo === 'pocion';
     $stats = \App\Models\Personaje::decodificarStats($objeto->stats);
@@ -43,6 +43,9 @@
             <div><dt>Poder</dt><dd class="text-yellow-300">+{{ number_format(\App\Support\PoderBatalla::total($stats), 0, ',', '.') }}</dd></div>
             <div><dt>Forja</dt><dd>+{{ (int) $objeto->forja }} <span class="text-gray-500">de {{ \App\Support\Herreria::FORJA_MAX }}</span></dd></div>
             <div><dt>Requiere</dt><dd class="{{ $personaje->nivel >= ($objeto->nivel ?? 1) ? 'text-green-400' : 'text-red-400' }}">Nivel {{ $objeto->nivel ?? 1 }}</dd></div>
+            @endif
+            @if ($cantidad > 1)
+            <div><dt>Tenés</dt><dd class="text-yellow-300">{{ $cantidad }} iguales</dd></div>
             @endif
             @if ($esPocion && isset($stats['usos_totales']))
             <div><dt>Usos</dt><dd class="text-pink-300">{{ $stats['usos_restantes'] ?? $stats['usos_totales'] }} de {{ $stats['usos_totales'] }}</dd></div>

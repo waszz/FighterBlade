@@ -70,7 +70,7 @@ class Minijuegos
             $juego === 'memoria'      => "{$oro} de oro",
             $juego === 'ganzuas'      => "{$oro} de oro y {$nivel}% de que el cofre tenga algo más",
             $juego === 'runas'        => "{$n} hierbas y {$nivel}% de una poción",
-            $profesion === 'pescador' => "un pez y {$oro} de oro",
+            $profesion === 'pescador' => "un pez, {$oro} de oro y {$nivel}% de hallar esmeraldas",
             default                   => $n === 1 ? 'una gema' : "{$n} gemas",
         };
     }
@@ -100,6 +100,9 @@ class Minijuegos
             $premios[] = ['que' => 'hierbas', 'cantidad' => self::cantidad($juego, $nivel)];
         } elseif ($juego === 'reflejos') {
             $premios[] = $profesion === 'pescador' ? ['que' => 'pez', 'clave' => Actividades::pez($rango)] : ['que' => 'mineral', 'gema' => array_rand(Gemas::TIPOS), 'cantidad' => self::cantidad($juego, $nivel)];
+        }
+        if ($juego === 'reflejos' && $profesion === 'pescador' && random_int(1, 100) <= $nivel) {
+            $premios[] = ['que' => 'esmeraldas', 'raro' => true];
         }
         if (in_array($juego, ['ganzuas', 'runas'], true) && random_int(1, 100) <= $nivel) {
             $premios[] = ['que' => $juego === 'runas' ? 'pocion' : 'cofre', 'raro' => true];

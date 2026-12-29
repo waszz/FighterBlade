@@ -61,6 +61,7 @@ protected $casts = [
     'expedicion' => 'array', // lo que va a encontrar o encontró en la expedición (ver App\Support\Exploracion)
     'despensa' => 'array', // las comidas guardadas, y la que está haciendo efecto (ver App\Support\Cocina)
     'comida' => 'array',
+    'peces' => 'array', // los peces de la bolsa, sin cortar: {clave: cantidad}
     'comerciante_oferta' => 'array', // lo que le está ofreciendo el comerciante (ver App\Support\Comerciante)
     'skin_oculta' => 'boolean',
     'elegir_set' => 'boolean', // hubo un reset: tiene que elegir otra vez su set inicial (ver App\Livewire\ElegirPersonaje)
@@ -127,7 +128,12 @@ protected $casts = [
     // Objetos que ocupan lugar: todo lo que tiene menos lo equipado
     public function objetosEnInventario(): int
     {
-        return Objeto::where('personaje_id', $this->id)->whereNotIn('id', $this->idsEquipados())->count();
+        // Las pociones y los cofres iguales ocupan un solo lugar entre todos
+        $guardados = Objeto::where('personaje_id', $this->id)->whereNotIn('id', $this->idsEquipados());
+
+        return (clone $guardados)->whereNotIn('tipo', Objeto::APILABLES)->count()
+            + $guardados->whereIn('tipo', Objeto::APILABLES)->get()->unique(fn ($objeto) => $objeto->pila())->count()
+            + count($this->peces ?? []); // un lugar por cada clase de pez
     }
 
     public function lugaresLibres(): int

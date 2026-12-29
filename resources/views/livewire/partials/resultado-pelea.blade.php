@@ -777,6 +777,14 @@
           @endif
 
 
+          {{-- La poción de estado con la que peleó (App\Support\PocionEstado) --}}
+          @if (! empty($efectoPocion) && ($tipoPocion = \App\Support\PocionEstado::TIPOS[$efectoPocion['clave']] ?? null))
+              <div class="{{ ['veneno' => 'border-green-400 bg-green-900/30 text-green-200', 'fuego' => 'border-red-500 bg-red-900/30 text-red-300', 'hielo' => 'border-blue-400 bg-blue-900/30 text-blue-200', 'mareo' => 'border-pink-400 bg-pink-900/30 text-pink-200', 'paralisis' => 'border-yellow-400 bg-yellow-900/30 text-yellow-200'][$efectoPocion['clave']] }} border px-3 py-2 rounded mb-3 text-center text-sm font-semibold">
+                  {{ $tipoPocion['icono'] }} Usaste una poción: {{ $nombreEnemigo }} peleó con {{ $tipoPocion['baja'] }}% menos de {{ $tipoPocion['texto'] }}.
+                  @if ($efectoPocion['quedo']) Además quedó {{ $tipoPocion['estado'] }} por {{ \App\Support\PocionEstado::MINUTOS }} minutos. @endif
+              </div>
+          @endif
+
           @if($fueCongeladoEnEstaRonda)
               <div class="text-center text-blue-200 bg-blue-900 bg-opacity-30 border border-blue-400 px-3 py-2 rounded mb-3 text-sm font-semibold">
                   ❄️ Has sido congelado: tu ENE y VEL se reducen un 15% por 30 minutos.

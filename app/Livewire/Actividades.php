@@ -71,6 +71,18 @@ class Actividades extends Component
         $this->recetas = $recetas === 'pociones' ? 'pociones' : 'comidas';
     }
 
+    // Todos los de la bolsa
+    public function cortarPeces()
+    {
+        $r = Cocina::usarPeces($this->personajeId, null, true);
+        if (isset($r['error'])) {
+            $this->dispatch('error', ['message' => $r['error']]);
+
+            return;
+        }
+        $this->dispatch('success', ['message' => "Cortaste {$r['peces']} " . ($r['peces'] === 1 ? 'pez' : 'peces') . ": +{$r['cortes']} cortes de pescado."]);
+    }
+
     public function cocinar(string $clave)
     {
         $this->avisar(Cocina::cocinar($this->personajeId, $clave), 'Preparaste: %s. Está en tu despensa.');

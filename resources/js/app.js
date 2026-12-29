@@ -45,6 +45,13 @@ document.addEventListener('pointermove', (e) => {
     marco.style.setProperty('--ly', `${y * 100}%`);
 }, { passive: true });
 
+// La bolsa del inventario llega vacía si no cambió nada (App\Livewire\Inventario::$bolsaDibujada): se deja la que ya está
+document.addEventListener('livewire:init', () => {
+    Livewire.hook('morph.updating', ({ el, toEl, skip }) => {
+        if (el.dataset?.huella && el.dataset.huella === toEl.dataset?.huella) skip();
+    });
+});
+
 // Inventario: con click derecho, o arrastrando entre la bolsa y el personaje, se equipa y se desequipa.
 // data-guardado: un objeto de la bolsa (data-va-en: su ranura); data-ranura: una ranura; data-soltar: el panel donde se suelta
 let arrastrado = null;

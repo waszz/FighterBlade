@@ -82,6 +82,7 @@
         @endphp
         <div class="mb-3 text-center text-sm text-gray-300">
             <p>{{ $datos['texto'] }}@if ($mascota) <b class="text-green-400">Tu mascota ayuda: +{{ $mascota }}%.</b>@endif @if ($deComida) <b class="text-green-400">Tu comida suma: +{{ $deComida }}%.</b>@endif</p>
+            <p class="mt-1">Nivel {{ $p['nivel'] }}: <b class="text-green-400">conseguís {{ Actividades::bonusNivel($p['nivel']) }}% más</b>.@if ($p['falta']) Al nivel {{ $p['nivel'] + 1 }}, {{ Actividades::bonusNivel($p['nivel'] + 1) }}% más.@endif</p>
             <p class="mt-1">Hoy te quedan <b class="{{ $quedan ? 'text-white' : 'text-red-400' }}">{{ $quedan ? $horas($quedan) : '0 horas' }}</b> de trabajo, entre todas las profesiones.</p>
         </div>
 
@@ -106,7 +107,7 @@
                     <li class="metal-etiqueta flex items-center gap-1.5 rounded-lg bg-[#07090d] px-2 py-1"><img src="{{ asset($material[$que][0]) }}" alt="" class="h-5 w-5 object-contain"> {{ $desde ? ($desde === $hasta ? $miles($desde) : $miles($desde) . ' a ' . $miles($hasta)) : 'Hasta ' . $hasta }} {{ $material[$que][$hasta === 1 ? 1 : 2] }}</li>
                     @endforeach
                 </ul>
-                <p class="mt-2 text-xs text-gray-300 {{ $falta ? 'opacity-60' : '' }}">Suma {{ Actividades::exp($trabajo) }} de experiencia. Con suerte ({{ str_replace('.', ',', Actividades::chanceRaro($profesion, $trabajo)) }}%), también {{ $datos['raro'][2] }}.</p>
+                <p class="mt-2 text-xs text-gray-300 {{ $falta ? 'opacity-60' : '' }}">Suma {{ Actividades::exp($trabajo) }} de experiencia. Con suerte ({{ str_replace('.', ',', Actividades::chanceRaro($profesion, $trabajo)) }}%), también {{ $datos['raro'][2] }}.{{ isset($datos['fondo']) ? ' Y otro ' . str_replace('.', ',', Actividades::chanceRaro($profesion, $trabajo, 'fondo')) . '% de hallar ' . $datos['fondo'][2] . '.' : '' }}</p>
                 <div class="mt-auto pt-3">
                     @if ($falta)
                     <p class="border-t border-white/10 pt-2 text-center text-xs font-bold text-gray-400">🔒 Desde el rango {{ Actividades::nombreRango($t['rango']) }} (nivel {{ array_keys(Actividades::RANGOS)[$t['rango']] }})</p>
@@ -127,7 +128,7 @@
     </div>
     @else
     <div wire:key="pestana-profesiones" class="mx-auto max-w-3xl space-y-3">
-        <p class="text-center text-sm text-gray-300">Suben trabajando y jugando, no dependen de tu nivel. Cada nivel mejora un {{ Actividades::BONUS_POR_NIVEL }}% lo que conseguís y cada rango abre trabajos que pagan más. Los de Pescador y Alquimista también abren recetas en la Cocina.</p>
+        <p class="text-center text-sm text-gray-300">Suben trabajando y jugando, no dependen de tu nivel. Cada nivel te da un {{ Actividades::BONUS_POR_NIVEL }}% más de peces, gemas, hierbas y oro (un {{ Actividades::BONUS_NIVEL_ALTO }}% más desde el nivel {{ Actividades::NIVEL_ALTO + 1 }}), y cada rango abre trabajos que pagan más. Los de Pescador y Alquimista también abren recetas en la Cocina.</p>
         @foreach (Actividades::PROFESIONES as $clave => $datos)
         @php $p = $profesiones[$clave]; @endphp
         <section wire:key="oficio-{{ $clave }}" class="metal-panel rounded-xl p-3">
@@ -161,7 +162,7 @@
             <p class="text-xs text-gray-400">{{ Actividades::PROFESIONES[$resultado['profesion']]['nombre'] }}</p>
             <h3 class="mb-3 text-lg font-extrabold leading-tight text-yellow-300 [text-shadow:0_2px_0_#000]">{{ $resultado['titulo'] }}</h3>
             <x-premios-actividad :premios="$resultado['premios']" />
-            <p class="mt-3 text-sm text-gray-200">+{{ $resultado['exp']['exp'] }} de experiencia @if ($resultado['exp']['subio']) · <b class="text-green-400">¡Subiste al nivel {{ $resultado['exp']['nivel'] }}!</b>@endif</p>
+            <p class="mt-3 text-sm text-gray-200">+{{ $resultado['exp']['exp'] }} de experiencia @if ($resultado['exp']['subio']) · <b class="text-green-400">¡Subiste al nivel {{ $resultado['exp']['nivel'] }}! Ahora conseguís {{ Actividades::bonusNivel($resultado['exp']['nivel']) }}% más.</b>@endif</p>
             @if ($resultado['exp']['rango'])<p class="mt-1 text-sm font-bold text-yellow-300">Nuevo rango: {{ $resultado['exp']['rango'] }}</p>@endif
             <button type="button" wire:click="cerrar" class="boton-metal boton-oro mt-4 w-full">Listo</button>
         </div>

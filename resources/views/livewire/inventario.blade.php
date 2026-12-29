@@ -278,17 +278,9 @@
 </style>
 
     @php
-    $objetosVisibles = $objetosGuardados ?? collect();
-
-    // Las pociones también ocupan un lugar en el inventario (salvo la que está equipada)
-    $pocionesEnInventario = collect($pociones ?? [])
-        ->filter(fn($p) => (! $objetoEquipado || $objetoEquipado->id !== $p->id) && (int) $p->id !== (int) $personaje->pocion_recurso_id);
-
-    $cantidadGuardados = $objetosVisibles->count() + $pocionesEnInventario->count();
     // Lugares: 100 + los comprados (hasta 200)
     $totalSlots = $personaje->capacidadInventario();
     $espaciosDisponibles = max($totalSlots - $cantidadGuardados, 0);
-    $grupos = $objetosVisibles->groupBy('origen_post_id');
     $precioSlots = $personaje->precioProximosSlots();
     $sumaSlots = min(\App\Models\Personaje::SLOTS_POR_COMPRA, \App\Models\Personaje::SLOTS_MAX - $totalSlots);
     @endphp
@@ -354,9 +346,8 @@
 
       <div class="mb-3 flex flex-wrap gap-2">
       <button wire:click="abrirModalTirarObjetosSeleccionados"
-        class="boton-metal boton-rojo"
-        @if(count($objetosSeleccionadosParaTirar)===0) disabled @endif>
-         Tirar seleccionados ({{ count($objetosSeleccionadosParaTirar) }})
+        class="boton-metal boton-rojo" x-bind:disabled="! $wire.objetosSeleccionadosParaTirar.length">
+         <span x-text="`Tirar seleccionados (${$wire.objetosSeleccionadosParaTirar.length})`">Tirar seleccionados ({{ count($objetosSeleccionadosParaTirar) }})</span>
       </button>
 
       {{-- Admin: marcar / desmarcar todo para tirarlo de una (lo equipado y lo que está en venta no se marca) --}}
@@ -383,13 +374,16 @@
 {{-- Las pociones se muestran más abajo, dentro de la grilla de slots --}}
 
 @if ($modalEquiparPocionAbierto && $pocionSeleccionada)
-<x-tarjeta-objeto :objeto="$pocionSeleccionada" :personaje="$personaje" cerrar="$set('modalEquiparPocionAbierto', false)" :aviso="$mensajeErrorEquiparPocion">
+<x-tarjeta-objeto :objeto="$pocionSeleccionada" :personaje="$personaje" cerrar="$set('modalEquiparPocionAbierto', false)" :cantidad="$igualesAbierto" :aviso="$mensajeErrorEquiparPocion">
   @if ($pocionSeleccionada->precio_venta)
   @include('livewire.partials.vender-objeto', ['objeto' => $pocionSeleccionada])
   @else
   <button type="button" wire:click="equiparPocion" class="boton-metal boton-verde tarjeta-principal">Equipar</button>
   @include('livewire.partials.vender-objeto', ['objeto' => $pocionSeleccionada])
-  <button type="button" wire:click="eliminarPocion" class="boton-metal boton-rojo">Tirar</button>
+  <button type="button" wire:click="eliminarPocion" class="boton-metal boton-rojo">Tirar{{ $igualesAbierto > 1 ? ' una' : '' }}</button>
+  @if ($igualesAbierto > 1)
+  <x-confirmar titulo="¿Tirar las {{ $igualesAbierto }}?" texto="Te dan el oro de cada una. No se puede deshacer." accion="eliminarPocion" :parametros="[true]" boton="Sí, tirar todas"><button type="button" class="boton-metal boton-rojo w-full">Tirar las {{ $igualesAbierto }}</button></x-confirmar>
+  @endif
   <button type="button" wire:click="guardarEnClan({{ $pocionSeleccionada->id }})" class="boton-metal">Guardar en clan</button>
   @endif
 </x-tarjeta-objeto>
@@ -398,31 +392,26 @@
       {{-- Pociones + espacios vacíos (slots del inventario).
            Solo el ícono, como en los MMO: el nombre y los datos, al tocarlo o al pasar el mouse --}}
       <p class="mb-1 hidden text-center text-xs text-gray-400 [@media(hover:hover)]:block">Click derecho o arrastrar hasta el personaje: equipar. Al revés, desequipar.</p>
-      <div class="bolsa">
-
-        {{-- Partes ocupando slots --}}
+      {{-- data-huella: si la bolsa no cambió, llega vacía y app.js deja la que ya está --}}
+      <div class="bolsa" data-huella="{{ $huellaBolsa }}">
+        @if ($bolsa)
         @php
         $abreviaturasSlot = ['fuerza' => 'FUE', 'ataque' => 'ATA', 'velocidad' => 'VEL', 'resistencia' => 'RES', 'defensa' => 'DEF', 'energia' => 'ENE'];
         @endphp
-        @foreach($objetosVisibles->where('tipo', '!=', 'pocion') as $objeto)
+        @foreach ($bolsa as ['objeto' => $objeto, 'cantidad' => $cantidad])
           @php
-          $statsSlot = is_array($objeto->stats) ? collect($objeto->stats)->filter(fn($v) => $v > 0) : collect();
-          $tooltipStats = $statsSlot->map(fn($v, $s) => ($abreviaturasSlot[strtolower($s)] ?? strtoupper(substr($s, 0, 3))) . ' +' . $v)->implode(', ');
+          $esPocion = $objeto->tipo === 'pocion';
+          $detalleSlot = $esPocion ? $objeto->descripcion : $objeto->etiqueta() . collect($objeto->stats)->filter(fn($v) => is_numeric($v) && $v > 0)
+              ->map(fn($v, $s) => ($abreviaturasSlot[strtolower($s)] ?? strtoupper(substr($s, 0, 3))) . ' +' . $v)->whenNotEmpty(fn($c) => collect([' — ' . $c->implode(', ')]))->implode('');
+          $vaEn = $esPocion ? (in_array($objeto->stats['afecta'] ?? null, \App\Models\Objeto::POCIONES_RECURSO, true) ? 'recurso' : 'pocion') : $objeto->tipo;
           @endphp
           <div class="relative w-full select-none cursor-pointer hover:brightness-125"
-               wire:key="slot-objeto-{{ $objeto->id }}" draggable="true" data-guardado="{{ $objeto->id }}" data-va-en="{{ $objeto->tipo }}"
-               title="{{ $objeto->nombre }} — {{ $objeto->etiqueta() }}{{ $tooltipStats ? ' — ' . $tooltipStats : '' }}{{ $objeto->tipo === 'cofre' ? '' : "\nClick derecho: equipar" }}">
+               wire:key="slot-{{ $objeto->id }}" draggable="true" data-guardado="{{ $objeto->id }}" data-va-en="{{ $vaEn }}"
+               title="{{ $objeto->nombre }}{{ $cantidad > 1 ? " ×{$cantidad}" : '' }} — {{ $detalleSlot }}{{ $objeto->tipo === 'cofre' ? '' : "\nClick derecho: equipar" }}">
 
-            <input type="checkbox"
-                   value="{{ $objeto->id }}"
-                   wire:model="objetosSeleccionadosParaTirar"
-                   wire:key="checkbox-{{ $objeto->id }}"
-                   wire:change="$refresh"
-                   @if($objeto->precio_venta) disabled @endif
-                   class="absolute -bottom-1.5 -left-1.5 w-4 h-4 z-10 text-indigo-600 bg-gray-700 border-gray-300 rounded focus:ring-indigo-500
-                   @if($objeto->precio_venta) cursor-not-allowed @endif"
-                   @if($objeto->precio_venta) title="No se puede tirar un objeto en venta" @endif
-            />
+            <input type="checkbox" value="{{ $objeto->id }}" wire:model="objetosSeleccionadosParaTirar" aria-label="Marcar para tirar"
+                   @if($objeto->precio_venta) disabled title="No se puede tirar algo en venta" @endif
+                   class="absolute -bottom-1.5 -left-1.5 w-4 h-4 z-10 text-indigo-600 bg-gray-700 border-gray-300 rounded focus:ring-indigo-500 disabled:cursor-not-allowed" />
 
             @if($objeto->precio_venta)
               <div class="absolute top-[38%] inset-x-0 z-10 bg-yellow-500 border-y border-black text-black text-center text-[9px] font-extrabold uppercase pointer-events-none">
@@ -430,49 +419,30 @@
               </div>
             @endif
 
-            <div class="@if($objeto->precio_venta) opacity-60 @endif"
-                 wire:click="mostrarOpciones({{ $objeto->id }})">
+            <div class="{{ $objeto->precio_venta ? 'opacity-60' : '' }}" wire:click="mostrarOpciones({{ $objeto->id }})">
+              @if ($esPocion)
+              <x-marco-parte marco tipo="pocion" class="w-full aspect-square">
+                <img src="{{ asset('images/' . $objeto->imagen) }}" alt="{{ $objeto->nombre }}" loading="lazy" decoding="async">
+              </x-marco-parte>
+              <span class="bolsa-dato text-teal-300">{{ $objeto->stats['usos_restantes'] ?? 'N/A' }}/{{ $objeto->stats['usos_totales'] ?? 'N/A' }}</span>
+              @else
               <x-marco-parte marco :tipo="$objeto->tipo" :forja="$objeto->forja" :rareza="$objeto->rareza" :nivel="$objeto->nivel" class="w-full aspect-square">
-            <img src="{{ asset('storage/posts/' . $objeto->imagen) }}" alt="{{ $objeto->nombre }}"
-                  class="w-full h-full object-cover rounded-full sm:rounded" />
-            </x-marco-parte>
-
+                <img src="{{ asset('storage/posts/' . $objeto->imagen) }}" alt="{{ $objeto->nombre }}" loading="lazy" decoding="async" class="w-full h-full object-cover rounded-full sm:rounded" />
+              </x-marco-parte>
+              @endif
+              @if ($cantidad > 1)<span class="bolsa-cuantos">×{{ $cantidad }}</span>@endif
             </div>
           </div>
         @endforeach
 
-        {{-- Pociones ocupando slots --}}
-        @foreach($pocionesEnInventario as $pocion)
-          <div class="relative w-full select-none cursor-pointer hover:brightness-125"
-               wire:key="slot-pocion-{{ $pocion->id }}" draggable="true" data-guardado="{{ $pocion->id }}"
-               data-va-en="{{ in_array(\App\Models\Personaje::decodificarStats($pocion->stats)['afecta'] ?? null, ['oro', 'diamante'], true) ? 'recurso' : 'pocion' }}"
-               title="{{ $pocion->nombre }} — {{ $pocion->descripcion }}{{ "\nClick derecho: equipar" }}">
-
-            <input type="checkbox"
-                   value="{{ $pocion->id }}"
-                   wire:model="objetosSeleccionadosParaTirar"
-                   wire:key="checkbox-{{ $pocion->id }}"
-                   wire:change="$refresh"
-                   @if($pocion->precio_venta) disabled @endif
-                   class="absolute -bottom-1.5 -left-1.5 w-4 h-4 z-10 text-indigo-600 bg-gray-700 border-gray-300 rounded focus:ring-indigo-500
-                   @if($pocion->precio_venta) cursor-not-allowed @endif"
-                   @if($pocion->precio_venta) title="No se puede tirar una poción en venta" @endif
-            />
-
-            @if($pocion->precio_venta)
-              <div class="absolute top-[38%] inset-x-0 z-10 bg-yellow-500 border-y border-black text-black text-center text-[9px] font-extrabold uppercase pointer-events-none">
-                En venta
-              </div>
-            @endif
-
-            <div class="@if($pocion->precio_venta) opacity-60 @endif"
-                 wire:click="abrirModalEquiparPocion({{ $pocion->id }})">
-              <x-marco-parte marco tipo="pocion" class="w-full aspect-square">
-                <img src="{{ asset('images/' . $pocion->imagen) }}" alt="{{ $pocion->nombre }}" loading="lazy">
-              </x-marco-parte>
-
-              <span class="bolsa-dato text-teal-300">{{ $this->obtenerStat($pocion, 'usos_restantes') }}/{{ $this->obtenerStat($pocion, 'usos_totales') }}</span>
-            </div>
+        {{-- Los peces sin cortar (App\Support\Cocina::peces): no se equipan ni se marcan para tirar --}}
+        @foreach ($peces as $clave => $pez)
+          <div class="relative w-full select-none cursor-pointer hover:brightness-125" wire:key="slot-pez-{{ $clave }}" wire:click="verPez('{{ $clave }}')"
+               title="{{ $pez['nombre'] }}{{ $pez['cantidad'] > 1 ? " ×{$pez['cantidad']}" : '' }} — Pez">
+            <x-marco-parte marco tipo="recurso" :rareza="$pez['rareza']" class="w-full aspect-square">
+              <img src="{{ asset($pez['imagen']) }}" alt="{{ $pez['nombre'] }}" loading="lazy" decoding="async">
+            </x-marco-parte>
+            @if ($pez['cantidad'] > 1)<span class="bolsa-cuantos">×{{ $pez['cantidad'] }}</span>@endif
           </div>
         @endforeach
 
@@ -480,6 +450,7 @@
         @for($i = 0; $i < $espaciosDisponibles; $i++)
           <div class="ranura-vacia">+</div>
         @endfor
+        @endif
       </div>
 
     {{-- Admin: agregarse partes de cualquier set para probarlas --}}
@@ -573,9 +544,39 @@
     </div>{{-- .inventario-bolsa --}}
     </div>{{-- .inventario-dos --}}
 
+    {{-- El pez tocado en la bolsa --}}
+    @if ($pez = $peces[$pezAbierto] ?? null)
+    <div class="fixed inset-0 z-50 flex justify-center overflow-y-auto bg-black/60 p-3" wire:key="pez-{{ $pezAbierto }}" wire:click.self="verPez(null)">
+      <div class="tarjeta-objeto panel-metal marco-recurso rareza-{{ $pez['rareza'] }}" role="dialog" aria-label="{{ $pez['nombre'] }}">
+        <button type="button" wire:click="verPez(null)" aria-label="Cerrar" class="metal-boton absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-md bg-gradient-to-b from-red-500 to-red-800 font-bold text-white">&times;</button>
+        <div class="tarjeta-cabeza">
+          <x-marco-parte marco vitrina tipo="recurso" :rareza="$pez['rareza']" class="h-20 w-20 shrink-0"><img src="{{ asset($pez['imagen']) }}" alt=""></x-marco-parte>
+          <div class="min-w-0 pr-7">
+            <p class="text-base font-extrabold leading-tight text-white [text-shadow:0_1px_0_#000]">{{ $pez['nombre'] }}</p>
+            <p class="mt-1 text-xs font-bold {{ \App\Support\Botin::RAREZAS[$pez['rareza']]['texto'] }}">Pez · {{ \App\Support\Botin::RAREZAS[$pez['rareza']]['nombre'] }}</p>
+          </div>
+        </div>
+        <dl class="tarjeta-datos">
+          <div><dt>Tenés</dt><dd class="text-yellow-300">{{ $pez['cantidad'] }}</dd></div>
+          <div><dt>Si lo cortás</dt><dd>{{ $pez['cortes'] }} cortes</dd></div>
+          <div><dt>Si lo vendés</dt><dd class="text-yellow-300">{{ $pez['precio'] }} de oro</dd></div>
+        </dl>
+        <p class="tarjeta-texto">Con los cortes preparás comidas y pociones en la Cocina, en Actividades.</p>
+        <div class="tarjeta-botones">
+          <button type="button" wire:click="usarPez(false, false)" wire:loading.attr="disabled" class="boton-metal boton-verde">Cortar uno</button>
+          <button type="button" wire:click="usarPez(true, false)" wire:loading.attr="disabled" class="boton-metal boton-oro">Vender uno</button>
+          @if ($pez['cantidad'] > 1)
+          <button type="button" wire:click="usarPez(false, true)" wire:loading.attr="disabled" class="boton-metal boton-verde">Cortar los {{ $pez['cantidad'] }}</button>
+          <button type="button" wire:click="usarPez(true, true)" wire:loading.attr="disabled" class="boton-metal boton-oro">Vender los {{ $pez['cantidad'] }}</button>
+          @endif
+        </div>
+      </div>
+    </div>
+    @endif
+
     {{-- Descripción del objeto tocado en la bolsa --}}
     @if ($objetoSeleccionado)
-    <x-tarjeta-objeto :objeto="$objetoSeleccionado" :personaje="$personaje" cerrar="cerrarModal" :aviso="$mensajeErrorEquipar">
+    <x-tarjeta-objeto :objeto="$objetoSeleccionado" :personaje="$personaje" cerrar="cerrarModal" :cantidad="$igualesAbierto" :aviso="$mensajeErrorEquipar">
       @if ($objetoSeleccionado->precio_venta)
       @include('livewire.partials.vender-objeto', ['objeto' => $objetoSeleccionado])
       @else
@@ -662,7 +663,7 @@
           @if($objetoParaTirarId)
           este objeto
           @else
-          {{ count($objetosSeleccionadosParaTirar) }} objeto{{ count($objetosSeleccionadosParaTirar) > 1 ? 's' : '' }}
+          {{ $cantidadMarcados }} objeto{{ $cantidadMarcados === 1 ? '' : 's' }}
           @endif
         </h3>
 
@@ -701,8 +702,8 @@
         </div>
         @else
         <p class="mb-3 text-gray-300 text-sm text-center">
-          ¿Estás seguro que querés tirar estos {{ count($objetosSeleccionadosParaTirar) }} objeto{{
-          count($objetosSeleccionadosParaTirar) > 1 ? 's' : '' }}?
+          ¿Estás seguro que querés tirar {{ $cantidadMarcados === 1 ? 'este objeto' : "estos {$cantidadMarcados} objetos" }}?
+          Si marcaste algo repetido, se tiran todos los iguales.
           Esta acción no se puede deshacer.
         </p>
         @endif
