@@ -753,6 +753,12 @@ class Inventario extends Component
         }
     }
 
+    // Por si la bolsa quedó sin dibujar (la llama resources/js/app.js)
+    public function redibujarBolsa()
+    {
+        $this->bolsaDibujada = null;
+    }
+
     public function verPez($clave)
     {
         $this->pezAbierto = is_string($clave) && isset($this->personaje->peces[$clave]) ? $clave : null;
@@ -1276,7 +1282,8 @@ class Inventario extends Component
         // La bolsa se arma y se manda solo si cambió algo de lo que muestra
         $peces   = \App\Support\Cocina::peces($this->personaje);
         $huella = md5(json_encode([$objetos->map(fn ($o) => array_diff_key($o->getRawOriginal(), ['updated_at' => 1])), $this->personaje->peces, $this->personaje->capacidadInventario()]));
-        $cambio = $huella !== $this->bolsaDibujada;
+        // Solo si el navegador avisa que sabe conservarla: una pestaña abierta desde antes de una actualización puede no saber
+        $cambio = $huella !== $this->bolsaDibujada || ! request()->hasHeader('X-Conserva-Bolsa');
         $this->bolsaDibujada = $huella;
         if ($cambio) {
             $objetos->load('post:id,titulo,nivel,tipo');

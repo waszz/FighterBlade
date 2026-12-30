@@ -393,7 +393,7 @@
            Solo el ícono, como en los MMO: el nombre y los datos, al tocarlo o al pasar el mouse --}}
       <p class="mb-1 hidden text-center text-xs text-gray-400 [@media(hover:hover)]:block">Click derecho o arrastrar hasta el personaje: equipar. Al revés, desequipar.</p>
       {{-- data-huella: si la bolsa no cambió, llega vacía y app.js deja la que ya está --}}
-      <div class="bolsa" data-huella="{{ $huellaBolsa }}">
+      <div class="bolsa" wire:key="bolsa" data-huella="{{ $huellaBolsa }}">
         @if ($bolsa)
         @php
         $abreviaturasSlot = ['fuerza' => 'FUE', 'ataque' => 'ATA', 'velocidad' => 'VEL', 'resistencia' => 'RES', 'defensa' => 'DEF', 'energia' => 'ENE'];

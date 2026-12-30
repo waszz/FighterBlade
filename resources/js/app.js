@@ -48,7 +48,15 @@ document.addEventListener('pointermove', (e) => {
 // La bolsa del inventario llega vacía si no cambió nada (App\Livewire\Inventario::$bolsaDibujada): se deja la que ya está
 document.addEventListener('livewire:init', () => {
     Livewire.hook('morph.updating', ({ el, toEl, skip }) => {
-        if (el.dataset?.huella && el.dataset.huella === toEl.dataset?.huella) skip();
+        if (el.dataset?.huella && el.dataset.huella === toEl.dataset?.huella && el.childElementCount) skip();
+    });
+    Livewire.hook('request', ({ options }) => {
+        options.headers['X-Conserva-Bolsa'] = '1';
+    });
+    // Si igual quedó vacía, se pide entera
+    Livewire.hook('morphed', ({ el, component }) => {
+        const bolsa = el.querySelector?.('.bolsa[data-huella]');
+        if (bolsa && !bolsa.childElementCount && bolsa.closest('[wire\\:id]') === component.el) component.$wire.redibujarBolsa();
     });
 });
 
