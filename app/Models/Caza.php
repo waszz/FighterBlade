@@ -108,7 +108,7 @@ class Caza extends Model
 
     public static function icono(string $nombre): string
     {
-        return asset("images/caza/{$nombre}.webp") . '?v=1';
+        return asset("images/caza/{$nombre}.webp") . '?v=2';
     }
 
     // La cacería en curso: rastro (siguiéndola), encontrada, o lista (peleando)

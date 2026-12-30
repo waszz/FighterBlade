@@ -1,4 +1,5 @@
-# Íconos de la cacería: las pistas (Fluent Emoji, MIT) achicadas y los tres trofeos dibujados acá
+# Íconos de la cacería: las pistas (Fluent Emoji, MIT) achicadas y los tres trofeos dibujados acá.
+# Los trofeos (garra, colmillo y piel) ya no son estos: los hizo el usuario y los recorta trofeos.py. Si se corre este, volver a correr aquel
 import sys, math
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
 ent, sal = sys.argv[1:3]

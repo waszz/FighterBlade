@@ -30,7 +30,7 @@ class Cocina
         'recuperacion' => ['nombre' => 'menos espera después de pelear', 'imagen' => 'images/casino/rapida.png'],
         'trabajo'      => ['nombre' => 'premios del trabajo que empieces', 'imagen' => 'images/iconos/actividades.png?v=3'],
         'bestias'      => ['nombre' => 'Poder de Batalla contra las bestias', 'imagen' => 'images/caza/huellas.webp'],
-        'garras'       => ['nombre' => 'garras al vencer bestias', 'imagen' => 'images/caza/garra.webp'],
+        'garras'       => ['nombre' => 'garras al vencer bestias', 'imagen' => 'images/caza/garra.webp?v=2'],
     ];
 
     // rango: 0 a 4, de Pescador. trofeos: las especiales, que además piden lo que dejan las bestias (Caza::TROFEOS)
