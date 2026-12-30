@@ -12,6 +12,7 @@
     $datosGema = $tipoGema ? \App\Support\Gemas::TIPOS[$tipoGema] : null;
     $gemasTengo = $tipoGema ? \App\Support\Gemas::tiene($personaje, $tipoGema) : 0;
     $varios = ! $esFusion && $subir > 1; // subir varios + de una
+    $segura = ! $esFusion && \App\Support\Herreria::segura($personaje);
     $colorResultado = ['exito' => 'text-green-400 border-green-500', 'fallo' => 'text-yellow-300 border-yellow-600', 'roto' => 'text-red-400 border-red-500', 'error' => 'text-red-300 border-red-700'];
 @endphp
 
@@ -183,7 +184,9 @@
                     @endforeach
                 </div>
 
-                @if (! $esFusion && count($cuentas) < count(\App\Support\Herreria::FORJA_INVERSION))
+                @if ($segura)
+                    <p class="mt-2 text-center text-[11px] text-green-400">Sos admin: tu forja siempre sale y nada se rompe.</p>
+                @elseif (! $esFusion && count($cuentas) < count(\App\Support\Herreria::FORJA_INVERSION))
                     <p class="mt-2 text-center text-[11px] text-gray-400">Las inversiones que acá casi no sumarían probabilidad no aparecen.</p>
                 @endif
 
@@ -194,7 +197,7 @@
                     $puedePagar = fn ($cuenta) => $personaje->oro >= $cuenta['oro'] && $personaje->diamante >= $cuenta['esmeraldas'] && $gemasTengo >= ($cuenta['gemas'] ?? 0);
                     $alcanzaTodo = $puedePagar($elegida);
                     // Subiendo varios alcanza con poder pagar el primer intento: si se acaba, se frena ahí
-                    $primero = $varios ? \App\Support\Herreria::forja($forjaActual, $inversion) : $elegida;
+                    $primero = $varios ? \App\Support\Herreria::forja($forjaActual, $inversion, $segura) : $elegida;
                     $alcanza = $puedePagar($primero);
                 @endphp
                 <ul class="mt-3 text-sm text-center space-y-0.5">
@@ -205,7 +208,7 @@
                         @endif
                     @else
                         <li>Probabilidad de que se rompa{{ $varios ? ' antes de llegar' : '' }}: <b class="{{ $elegida['rotura'] > 0 ? 'text-red-400' : 'text-gray-300' }}">{{ $porciento($elegida['rotura']) }}</b></li>
-                        @if ($varios)
+                        @if ($varios && ! $segura)
                             <li class="text-xs text-gray-400">Se intenta cada + hasta que salga, así que el costo es un promedio: puede ser más o menos según cuántos fallen.</li>
                         @endif
                     @endif

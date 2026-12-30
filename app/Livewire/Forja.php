@@ -210,7 +210,7 @@ class Forja extends Component
         // Los + que faltan para el tope pueden ser menos que los elegidos
         $subir = $parte ? max(1, min((int) $this->niveles, Herreria::FORJA_MAX - (int) $parte->forja)) : 1;
 
-        $cuentas = $parte && ! $set ? Herreria::inversiones((int) $parte->forja, $subir) : [];
+        $cuentas = $parte && ! $set ? Herreria::inversiones((int) $parte->forja, $subir, Herreria::segura($personaje)) : [];
         if ($set && $esFusion) {
             foreach (Herreria::FUSION_INVERSION as $clave => $datos) {
                 $cuentas[$clave] = ['nombre' => $datos['nombre']] + Herreria::fusion((int) $set['post']->nivel, $clave);

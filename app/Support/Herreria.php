@@ -69,8 +69,14 @@ class Herreria
         return '';
     }
 
-    // Lo que cuesta y las probabilidades de llevar una parte de +$actual al siguiente
-    public static function forja(int $actual, string $inversion): array
+    // Al admin la forja siempre le sale y nunca se le rompe nada
+    public static function segura(Personaje $personaje): bool
+    {
+        return (bool) $personaje->user?->isAdmin();
+    }
+
+    // Lo que cuesta y las probabilidades de llevar una parte de +$actual al siguiente. $segura: ver segura()
+    public static function forja(int $actual, string $inversion, bool $segura = false): array
     {
         $datos    = self::FORJA_INVERSION[$inversion];
         $objetivo = $actual + 1;
@@ -82,18 +88,18 @@ class Herreria
             'oro'        => (int) ceil(round(self::FORJA_ORO * $objetivo * (1 + ($datos['oro'] - 1) * $suma), 6)),
             'esmeraldas' => (int) ceil(round($datos['esmeraldas'] * $suma, 6)),
             'gemas'      => Gemas::costo($objetivo),
-            'exito'      => $exito,
-            'rotura'     => max(0, $objetivo - self::FORJA_SEGURA) * self::FORJA_ROTURA_POR_NIVEL,
+            'exito'      => $segura ? 10000 : $exito,
+            'rotura'     => $segura ? 0 : max(0, $objetivo - self::FORJA_SEGURA) * self::FORJA_ROTURA_POR_NIVEL,
         ];
     }
 
     // Lo que se puede invertir para subir $niveles: ['normal' => cuenta, ...]. Las más caras aparecen solo si dan FORJA_MEJORA_MIN más
-    public static function inversiones(int $actual, int $niveles): array
+    public static function inversiones(int $actual, int $niveles, bool $segura = false): array
     {
         $cuentas = [];
         $mejor = 0;
         foreach (self::FORJA_INVERSION as $clave => $datos) {
-            $cuenta = $niveles > 1 ? self::estimar($actual, $niveles, $clave) : self::forja($actual, $clave);
+            $cuenta = $niveles > 1 ? self::estimar($actual, $niveles, $clave, $segura) : self::forja($actual, $clave, $segura);
             if (! $cuentas || $cuenta['exito'] >= $mejor + self::FORJA_MEJORA_MIN) {
                 $mejor = $cuenta['exito'];
                 $cuentas[$clave] = ['nombre' => $datos['nombre']] + $cuenta;
@@ -106,12 +112,12 @@ class Herreria
     // Subir varios + de una: se intenta cada + las veces que haga falta, con los mismos costos y porcentajes que de a uno.
     // exito: probabilidad de llegar sin que se rompa en el camino; rotura: el resto. oro, esmeraldas y gemas: lo que se gasta
     // en promedio (depende de cuántos intentos fallen)
-    public static function estimar(int $actual, int $niveles, string $inversion): array
+    public static function estimar(int $actual, int $niveles, string $inversion, bool $segura = false): array
     {
         $llegar = 1.0;
         $oro = $esmeraldas = $gemas = 0.0;
         for ($i = 0; $i < $niveles; $i++) {
-            $cuenta = self::forja($actual + $i, $inversion);
+            $cuenta = self::forja($actual + $i, $inversion, $segura);
             $corta  = $cuenta['exito'] + $cuenta['rotura']; // los intentos que no dejan todo igual
             $oro        += $llegar * $cuenta['oro'] * 10000 / $corta;
             $esmeraldas += $llegar * $cuenta['esmeraldas'] * 10000 / $corta;
@@ -255,7 +261,7 @@ class Herreria
             if ($niveles > 1) {
                 return self::forjarVarios($personaje, $parte, $inversion, min($niveles, self::FORJA_MAX - $actual), $piedra);
             }
-            $cuenta = self::forja($actual, $inversion);
+            $cuenta = self::forja($actual, $inversion, self::segura($personaje));
             if ($falta = self::cobrar($personaje, $cuenta, Gemas::tipoDe($parte->tipo))) {
                 return self::error($falta);
             }
@@ -293,8 +299,9 @@ class Herreria
         $roto = false;
         $piedras = $piedra ? (int) $personaje->piedras_protectoras : 0;
         $usadas = 0;
+        $segura = self::segura($personaje);
         while ($forja < $meta && ! $roto && ! ($piedra && $usadas >= $piedras)) {
-            $cuenta = self::forja($forja, $inversion);
+            $cuenta = self::forja($forja, $inversion, $segura);
             if ($personaje->oro - $oro < $cuenta['oro'] || $personaje->diamante - $esmeraldas < $cuenta['esmeraldas']
                 || Gemas::tiene($personaje, $tipoGema) - $gemas < $cuenta['gemas']) {
                 break;
