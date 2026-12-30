@@ -170,7 +170,7 @@
             ['Los dos tienen que estar en la misma zona.', "Los dos tienen que ser nivel " . ($nivelMaxNovato + 1) . " o más.", 'Si le ganás, cobrás el 5% de la experiencia de tu nivel si la diferencia de nivel es de 5 o menos, y el 1,5% si es mayor.', 'Si te atacan y el otro pierde, esa experiencia la cobrás vos.', 'Si te atacan, vos también quedás en recuperación, igual que el que atacó.'],
         ]],
         ['Mercado', '🛒', [
-            ['Sets completos para comprar con esmeraldas.', 'Pociones.', 'Objetos de la Semana: partes de sets, botín, piezas de equipamientos y una mascota. Lo Raro se compra con oro, y lo Épico y la mascota, con esmeraldas.', 'Vendidos por jugadores: lo que otros pusieron a la venta. Para vender algo tuyo, tocalo en el inventario, poné el precio y elegí si lo cobrás en oro o en esmeraldas.'],
+            ['Sets completos para comprar con esmeraldas.', 'Pociones.', 'Objetos de la Semana: partes de sets, botín, piezas de equipamientos y una mascota. Son iguales para todos, de 5 niveles menos que el mejor jugador, y no cambian hasta que se renueva el mercado. Lo Raro se compra con oro, y lo Épico y la mascota, con esmeraldas.', 'Vendidos por jugadores: lo que otros pusieron a la venta. Para vender algo tuyo, tocalo en el inventario, poné el precio y elegí si lo cobrás en oro o en esmeraldas.'],
         ]],
         ['Banco de Oro', '🪙', [
             'Tocando tu oro en el panel abrís el banco: podés guardar oro y retirarlo cuando quieras.',

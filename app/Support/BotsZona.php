@@ -83,7 +83,7 @@ class BotsZona
         if ($poderes && $set->nivel >= Herreria::FUSION_NIVEL_DOS_PODERES) {
             $poderes = 2;
         }
-        $ids = $poderes ? Herreria::poderesPosibles($set->tipo)->shuffle()->take($poderes)->pluck('id')->values()->all() : null;
+        $ids = $poderes ? Herreria::poderesPosibles()->shuffle()->take($poderes)->pluck('id')->values()->all() : null;
         foreach (['equipo', 'entrenamiento', 'accesorio'] as $tipo) {
             $parte = new Objeto();
             $parte->forceFill([

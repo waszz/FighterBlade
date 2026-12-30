@@ -6,7 +6,8 @@ namespace App\Support;
 // así lo que se ve es lo que se pelea:
 //  - "optimizar_stats" (ENERGIZADO, GOLPES VELOCES, OFENSIVO EXPERTO, MOLE, TÉCNICAS CERTERAS): de los stats que nombra,
 //    el segundo más alto sube el mayor × factor
-//  - "multiplicador_stat" (SUPER ATAQUE, DEFENSA, ENERGÍA, FUERZA, RESISTENCIA, VELOCIDAD): multiplica su stat
+//  - "multiplicador_stat" (SUPER ATAQUE, DEFENSA, RESISTENCIA, VELOCIDAD): multiplica su stat
+//  - "multiplicador_poder" (PODER INTERIOR, PODER TITÁNICO): multiplica todos, o sea el Poder de Batalla entero, con cualquier tipo de daño
 class PoderesStats
 {
     // Mismo orden en que se aplicaban en el panel
@@ -14,8 +15,6 @@ class PoderesStats
     const MULTIPLICAR = [
         'SUPER ATAQUE'      => 'ataque',
         'SUPER DEFENSA'     => 'defensa',
-        'SUPER ENERGÍA'     => 'energia',
-        'SUPER FUERZA'      => 'fuerza',
         'SUPER RESISTENCIA' => 'resistencia',
         'SUPER VELOCIDAD'   => 'velocidad',
     ];
@@ -54,6 +53,18 @@ class PoderesStats
                         && strtolower($mod['stat'] ?? '') === $statDelPoder
                         && isset($stats[$statDelPoder])) {
                         $stats[$statDelPoder] = intval(round($stats[$statDelPoder] * ($mod['factor'] ?? 1)));
+                    }
+                }
+            }
+        }
+
+        foreach ($poderes as $poder) {
+            foreach (self::modificadores($poder) as $mod) {
+                if (($mod['tipo'] ?? '') === 'multiplicador_poder') {
+                    foreach (array_keys(PoderBatalla::REPARTO['fisico']) as $stat) {
+                        if (isset($stats[$stat])) {
+                            $stats[$stat] = intval(round($stats[$stat] * ($mod['factor'] ?? 1)));
+                        }
                     }
                 }
             }

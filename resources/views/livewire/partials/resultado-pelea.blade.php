@@ -826,12 +826,18 @@
           <p class="text-lg">
             <span class="font-bold">{{ $personaje->nombre }}</span> ha recibido
             <span class="text-red-400 font-extrabold">{{ $danioTotalEnemigo }}</span> puntos de daño
+            @if (($danioExtraTotalEnemigo ?? 0) > 0)
+              <span class="block text-sm font-normal text-purple-300">{{ max(0, $danioTotalEnemigo - $danioExtraTotalEnemigo) }} de golpes + {{ $danioExtraTotalEnemigo }} de daño directo</span>
+            @endif
           </p>
 
           @if($enemigo)
           <p class="text-lg">
             <span class="font-bold">{{ $enemigo->nombre }}</span> ha recibido
             <span class="text-red-400 font-extrabold">{{ $danioTotalPersonaje }}</span> puntos de daño
+            @if (($danioExtraTotalPersonaje ?? 0) > 0)
+              <span class="block text-sm font-normal text-purple-300">{{ max(0, $danioTotalPersonaje - $danioExtraTotalPersonaje) }} de golpes + {{ $danioExtraTotalPersonaje }} de daño directo</span>
+            @endif
           </p>
           @endif
 

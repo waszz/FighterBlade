@@ -83,7 +83,7 @@ class Forja extends Component
 
         if ($set && $resultado['resultado'] !== 'error') {
             $tocaron  = $resultado['poderes'] ?? [];
-            $posibles = Herreria::poderesPosibles($set['post']->tipo)->shuffle()->take(14); // los que van pasando mientras se fusiona
+            $posibles = Herreria::poderesPosibles()->shuffle()->take(14); // los que van pasando mientras se fusiona
             $this->animar($resultado, $piezas, $piezas, match (count($tocaron)) {
                 0       => 'Falló',
                 1       => '¡Poder obtenido!',
@@ -173,7 +173,7 @@ class Forja extends Component
         }
 
         // Los poderes que le pueden tocar al set
-        $posibles = $set ? Herreria::poderesPosibles($set['post']->tipo) : collect();
+        $posibles = $set ? Herreria::poderesPosibles() : collect();
 
         return view('livewire.forja', compact('destruibles', 'posibles', 'personaje', 'sets', 'set', 'partes', 'parte', 'cuentas', 'subir'));
     }

@@ -302,12 +302,8 @@ class Explorar extends Component
     public $poderes                         = [];
     public $poderesPersonaje                = [];
     public $poderesEnemigo                  = [];
-    public $danioPoderesPersonaje           = 0;
-    public $danioPoderesEnemigo             = 0;
     public $danioExtraTotalPersonaje        = 0;
     public $danioExtraTotalEnemigo          = 0;
-    public bool $huboDanioDirectoPersonaje  = false;
-    public bool $huboDanioDirectoEnemigo    = false;
     public $absorcionTotalPersonaje         = 0;
     public $absorcionTotalEnemigo           = 0;
     public $danioEjercidoTotalPersonaje     = 0;
@@ -1627,20 +1623,13 @@ if ($tieneSiempreEnPie) {
         $this->dispatch('statsActualizados');
     }
 
-    public function tieneDanioDirecto($poderes): bool
+    // Cuánto suman sus poderes de daño directo, en % del daño que hizo en la batalla (DIRECT DAMAGE, CONGELAR, HEMORRAGIA, SANGRADO y QUEMAR).
+    // El de ESPINAS no lleva stat_base: ese devuelve lo que recibió
+    public static function porcentajeDanioDirecto($poderes): float
     {
-        // Convertir a array si es Collection
-        $poderesArray = $poderes instanceof \Illuminate\Support\Collection  ? $poderes->toArray() : $poderes;
-
-        foreach ($poderesArray as $poder) {
-            $modificadores = is_array($poder['modificadores']) ? $poder['modificadores'] : json_decode($poder['modificadores'] ?? '[]', true);
-            foreach ($modificadores as $mod) {
-                if (($mod['tipo'] ?? '') === 'daño_directo') {
-                    return true;
-                }
-            }
-        }
-        return false;
+        return collect($poderes)->flatMap(fn ($p) => is_array($p['modificadores']) ? $p['modificadores'] : (json_decode($p['modificadores'] ?? '[]', true) ?: []))
+            ->filter(fn ($mod) => ($mod['tipo'] ?? '') === 'daño_directo' && ! empty($mod['stat_base']))
+            ->sum('porcentaje');
     }
 
     public function cargarObjetos()
@@ -1755,10 +1744,6 @@ private function aplicarReduccionDanioPorTipo($danio, $poderes, $tipoDanio)
 
         $this->mostrarBotonesBatalla = false;
 
-        $this->danioPoderesPersonaje     = 0;
-        $this->danioPoderesEnemigo       = 0;
-        $this->huboDanioDirectoPersonaje = false;
-        $this->huboDanioDirectoEnemigo   = false;
         $this->danioExtraTotalPersonaje  = 0;
         $this->danioExtraTotalEnemigo    = 0;
 
@@ -1865,60 +1850,10 @@ private function aplicarReduccionDanioPorTipo($danio, $poderes, $tipoDanio)
         $esJefe = (bool) $this->jefeActivo();
         $reductorDanioJugador = ($this->esPvp || $this->modoTorneo) ? 1 : self::DANIO_JUGADOR_CONTRA_JUEGO;
         $calcularDanioSegunTipo = function ($tipo, $stats, $nivel, $tipoAtaque, $atacante) use (
-            $calcularDanioFisico, $calcularDanioElemental, &$poderesPersonaje, $reductorDanioJugador, $esCaza, $esExploracion, $esJefe
+            $calcularDanioFisico, $calcularDanioElemental, $reductorDanioJugador, $esCaza, $esExploracion, $esJefe
         ) {
             $danioFisico    = 0;
             $danioElemental = 0;
-
-            $poderes = $atacante === 'personaje' ? $poderesPersonaje : $this->enemigo->poderes;
-
-            $danioExtraPoderes = 0;
-            $huboDanioDirecto  = false;
-
-            foreach ($poderes as $poder) {
-                $modificadoresRaw = $poder['modificadores'] ?? '[]';
-                $modificadores    = is_array($modificadoresRaw) ? $modificadoresRaw : (json_decode($modificadoresRaw, true) ?? []);
-
-                foreach ($modificadores as $mod) {
-                    if (($mod['tipo'] ?? '') === 'daño_directo') {
-                        $statBase   = $mod['stat_base'] ?? null;
-                        $porcentaje = ($mod['porcentaje'] ?? 0) / 100;
-
-                        if ($statBase && isset($stats[$statBase])) {
-                            $multiplicadorNivel = 1 + ($nivel * self::DANIO_POR_NIVEL);
-                            $danioBase          = rand(
-                                round($stats[$statBase] * $multiplicadorNivel * 0.8),
-                                round($stats[$statBase] * $multiplicadorNivel * 1.2)
-                            );
-                            $danioExtra = round($danioBase * $porcentaje);
-
-                            if ($tipo === 'hibrido') {
-                                $danioFisico += round($danioExtra / 2);
-                                $danioElemental += round($danioExtra / 2);
-                            } elseif ($tipo === 'fisico') {
-                                $danioFisico += $danioExtra;
-                            } else {
-                                $danioElemental += $danioExtra;
-                            }
-
-                            $danioExtraPoderes += $danioExtra;
-                            $huboDanioDirecto = true;
-                        }
-                    }
-                }
-            }
-
-            if ($atacante === 'personaje') {
-                $this->danioPoderesPersonaje += $danioExtraPoderes;
-                if ($huboDanioDirecto) {
-                    $this->huboDanioDirectoPersonaje = true;
-                }
-            } else {
-                $this->danioPoderesEnemigo += $danioExtraPoderes;
-                if ($huboDanioDirecto) {
-                    $this->huboDanioDirectoEnemigo = true;
-                }
-            }
 
             if ($tipo === 'hibrido') {
                 $danioFisico += $calcularDanioFisico($stats, $nivel) * self::FACTOR_DANIO_HIBRIDO;
@@ -1980,11 +1915,9 @@ private function aplicarReduccionDanioPorTipo($danio, $poderes, $tipoDanio)
             ];
         };
 
-        $calcularContraataque = function ($defensorTipo, $defensorStats, $defensorNivel, $defensorNombre, $defensorPoderes) use ($calcularDanioFisico, $calcularDanioElemental) {
-            $danioFisico       = 0;
-            $danioElemental    = 0;
-            $danioExtraContra  = 0;
-            $poseeDanioDirecto = false; // Variable para saber si tiene el poder daño directo
+        $calcularContraataque = function ($defensorTipo, $defensorStats, $defensorNivel) use ($calcularDanioFisico, $calcularDanioElemental) {
+            $danioFisico    = 0;
+            $danioElemental = 0;
 
             // Daño base 50% para contraataque
             if ($defensorTipo === 'hibrido') {
@@ -1996,61 +1929,15 @@ private function aplicarReduccionDanioPorTipo($danio, $poderes, $tipoDanio)
                 $danioFisico = $calcularDanioFisico($defensorStats, $defensorNivel) * 0.5;
             }
 
-            // Agregar daño extra por poderes en contraataque
-            foreach ($defensorPoderes as $poder) {
-                $modificadoresRaw = $poder['modificadores'] ?? '[]';
-                $modificadores    = is_array($modificadoresRaw) ? $modificadoresRaw : (json_decode($modificadoresRaw, true) ?? []);
-
-                foreach ($modificadores as $mod) {
-                    if (($mod['tipo'] ?? '') === 'daño_directo') {
-                        $poseeDanioDirecto = true;
-
-                        $statBase   = $mod['stat_base'] ?? null;
-                        $porcentaje = ($mod['porcentaje'] ?? 0) / 100;
-
-                        if ($statBase && isset($defensorStats[$statBase])) {
-                            $multiplicadorNivel = 1 + ($defensorNivel * self::DANIO_POR_NIVEL);
-                            $danioBase          = rand(
-                                round($defensorStats[$statBase] * $multiplicadorNivel * 0.8),
-                                round($defensorStats[$statBase] * $multiplicadorNivel * 1.2)
-                            );
-                            $danioExtra = round($danioBase * $porcentaje);
-
-                            if ($defensorTipo === 'hibrido') {
-                                $danioFisico += round($danioExtra / 2);
-                                $danioElemental += round($danioExtra / 2);
-                            } elseif ($defensorTipo === 'fisico') {
-                                $danioFisico += $danioExtra;
-                            } else {
-                                $danioElemental += $danioExtra;
-                            }
-
-                            $danioExtraContra += $danioExtra;
-                        }
-                    }
-                }
-            }
-
-// Si no tiene el poder daño directo, no suma daño extra
-            if (! $poseeDanioDirecto) {
-                $danioExtraContra = 0;
-            }
-
-            // Acumulo daño extra de contraataque para mostrar (usalo si quieres)
-            // Pero en esta función no se acumula en la propiedad, solo se retorna.
             return [
                 'fisico'    => round($danioFisico),
                 'elemental' => round($danioElemental),
-                'extra'     => round($danioExtraContra),
             ];
         };
 
         $this->totalDanioPersonaje = 0;
         $this->totalDanioEnemigo   = 0;
 
-        // Variables para acumular daño extra global
-        $danioExtraTotalPersonaje = 0;
-        $danioExtraTotalEnemigo   = 0;
 
         // Guardar los stats base originales
         $statsBasePersonaje = $statsPersonaje;
@@ -2195,8 +2082,6 @@ $aplicarEstadoEspecial($statsBaseEnemigo, $this->enemigo->poderes ?? [], 'TRANCE
 
  for ($r = 1; $r <= self::RONDAS; $r++) {
 
-    $this->danioPoderesPersonaje = 0;
-    $this->danioPoderesEnemigo   = 0;
     $this->rondaActual           = $r;
 
     $modificarStatsConBuffs = function ($stats, $poderes, $rondaActual, $esPersonaje) use (&$poderActivoFrenesiPersonaje, &$poderActivoFrenesiEnemigo,
@@ -2463,8 +2348,6 @@ if ($nombrePoder === 'FURIA CIEGA') {
                 }
             }
 
-            $danioExtraRondaPersonaje = $this->danioPoderesPersonaje;
-            $danioExtraRondaEnemigo   = $this->danioPoderesEnemigo;
 $defensaDefensor = ($statsDefensor['defensa'] ?? 0) * (1 + ($nivelDefensor * 0.03));
 
 // Determinar poderes defensor antes que nada
@@ -2562,11 +2445,10 @@ $contraataqueOcurre = mt_rand(1, 10000) <= $chanceContraataque * 100 && ($danioF
 $bloqueoPorDefensa = false;
 
 if ($contraataqueOcurre) {
-    $daniosContraataque = $calcularContraataque($tipoDefensor, $statsDefensor, $nivelDefensor, $nombreDefensor, $poderesDefensor);
+    $daniosContraataque = $calcularContraataque($tipoDefensor, $statsDefensor, $nivelDefensor);
 
     $danioContraataqueFisico    = $daniosContraataque['fisico'];
     $danioContraataqueElemental = $daniosContraataque['elemental'];
-    $danioExtraContra           = $daniosContraataque['extra'];
 
     $receptorPoderes = $atacante === 'personaje' ? $this->personaje->poderes : ($this->enemigo->poderes ?? []);
 
@@ -2574,17 +2456,11 @@ if ($contraataqueOcurre) {
     $danioContraataqueFisico = $this->aplicarReduccionDanioPorTipo($danioContraataqueFisico, $receptorPoderes, 'fisico');
     $danioContraataqueElemental = $this->aplicarReduccionDanioPorTipo($danioContraataqueElemental, $receptorPoderes, 'elemental');
 
-    // Verificar si el defensor tiene el poder daño directo
-    if (! $this->tieneDanioDirecto($poderesDefensor)) {
-        $danioExtraContra = 0; // Si no tiene, anulamos el daño extra
-    }
-
     if ($jugadorDefiendeContraJuego) {
         $danioContraataqueFisico    = round($danioContraataqueFisico * $reductorDanioJugador);
         $danioContraataqueElemental = round($danioContraataqueElemental * $reductorDanioJugador);
-        $danioExtraContra           = round($danioExtraContra * $reductorDanioJugador);
     }
-    $danioContraataqueTotal = $danioContraataqueFisico + $danioContraataqueElemental + $danioExtraContra;
+    $danioContraataqueTotal = $danioContraataqueFisico + $danioContraataqueElemental;
 
     // El ataque original no hace daño ni texto ni gif
     $danioFinal = 0;
@@ -2592,10 +2468,8 @@ if ($contraataqueOcurre) {
     // Acumular daño total
     if ($atacante === 'personaje') {
         $this->totalDanioEnemigo += $danioContraataqueTotal;
-        $danioExtraTotalEnemigo += $danioExtraContra;
     } else {
         $this->totalDanioPersonaje += $danioContraataqueTotal;
-        $danioExtraTotalPersonaje += $danioExtraContra;
     }
 
     // Mostrar solo defensa y contraataque sin ataque bloqueado ni texto de ataque
@@ -2638,14 +2512,12 @@ if ($contraataqueOcurre) {
         $textoTipoDanio      = "$nombreDefensor resiste el golpe y no recibe daño.";
     }
 
-    // Acumular daño total + daño extra de poderes (y el rebote, para el que lo resistió)
+    // Acumular daño total (y el rebote, para el que lo resistió)
     if ($atacante === 'personaje') {
-        $this->totalDanioPersonaje += round($danioFinal) + $danioExtraRondaPersonaje;
-        $danioExtraTotalPersonaje += $danioExtraRondaPersonaje;
+        $this->totalDanioPersonaje += round($danioFinal);
         $this->totalDanioEnemigo += $danioRebote;
     } else {
-        $this->totalDanioEnemigo += round($danioFinal) + $danioExtraRondaEnemigo;
-        $danioExtraTotalEnemigo += $danioExtraRondaEnemigo;
+        $this->totalDanioEnemigo += round($danioFinal);
         $this->totalDanioPersonaje += $danioRebote;
     }
 
@@ -2825,9 +2697,11 @@ if ($this->totalDanioEnemigo < $this->totalDanioPersonaje && $ataqueDesesperadoE
     $res[] = $resultadoExtra;
 }
 
-// Acumular daño extra global (si quieres usar para mostrar resumen u otra cosa)
-        $this->danioExtraTotalPersonaje = $danioExtraTotalPersonaje;
-        $this->danioExtraTotalEnemigo   = $danioExtraTotalEnemigo;
+// Daño directo de los poderes: un % de todo lo que pegó en la batalla, que se suma al final. Igual para cualquier tipo de daño
+        $this->danioExtraTotalPersonaje = (int) round($this->totalDanioPersonaje * self::porcentajeDanioDirecto($poderesPersonaje) / 100);
+        $this->danioExtraTotalEnemigo   = (int) round($this->totalDanioEnemigo * self::porcentajeDanioDirecto($this->enemigo->poderes) / 100);
+        $this->totalDanioPersonaje += $this->danioExtraTotalPersonaje;
+        $this->totalDanioEnemigo   += $this->danioExtraTotalEnemigo;
 
 // Guardar daño original antes de absorción
         $this->danioEjercidoTotalPersonaje = $this->totalDanioPersonaje;
@@ -2845,99 +2719,33 @@ if ($this->totalDanioEnemigo < $this->totalDanioPersonaje && $ataqueDesesperadoE
     $danioRegenerable = max(0, $danioRecibido - $danioDirectoRecibido);
 
     $danioHecho = $esPersonaje ? $this->danioEjercidoTotalPersonaje : $this->danioEjercidoTotalEnemigo;
-//ABSOVER SALUD Y ROBAR VIDA
-if ($danioRegenerable > 0) {
+    // ABSORVER SALUD y ROBAR VIDA curan un % del daño hecho; REGENERAR y REGENERAR SUPERIOR, un % del recibido. Se suman, y como mucho
+    // curan todo lo recibido (el daño directo no se cura). Igual para los dos lados
+    $cura = 0;
     foreach ($poderes as $poder) {
-        $modificadores = is_array($poder['modificadores'])
-            ? $poder['modificadores']
-            : json_decode($poder['modificadores'], true);
-
+        $modificadores = is_array($poder['modificadores']) ? $poder['modificadores'] : (json_decode($poder['modificadores'], true) ?: []);
         foreach ($modificadores as $mod) {
-            if (
-                ($mod['tipo'] ?? '') === 'porcentaje_regeneracion' &&
-                ($mod['stat_base'] ?? '') === 'danio_ejercido'
-            ) {
-                $porcentaje = ($mod['valor'] ?? 0) / 100;
-
-                $absorcionCalculada = round($danioHecho * $porcentaje);
-                $absorcion = min($danioRegenerable, $absorcionCalculada);
-
-                if ($esPersonaje) {
-                    $this->absorcionTotalPersonaje += $absorcion;
-                } else {
-                    $this->absorcionTotalEnemigo += $absorcion;
-                }
-
-                // Reducir daño final (sin tocar daño directo)
-                $danioFinal = $danioRegenerable - $absorcion + $danioDirectoRecibido;
-
-                if ($esPersonaje) {
-                    $this->totalDanioEnemigo = $danioFinal;
-                } else {
-                    $this->totalDanioPersonaje = $danioFinal;
-                }
-            }
+            $cura += match (true) {
+                ($mod['tipo'] ?? '') === 'porcentaje_regeneracion' && ($mod['stat_base'] ?? '') === 'danio_ejercido' => round($danioHecho * ($mod['valor'] ?? 0) / 100),
+                ($mod['tipo'] ?? '') === 'regeneracion' && ($mod['base'] ?? '') === 'danio_recibido' => round($danioRegenerable * ($mod['porcentaje'] ?? 0) / 100),
+                default => 0,
+            };
         }
     }
-}
-    // --- Ahora regenerar por REGENERAR SUPERIOR (daño recibido) ---
-   if ($danioRegenerable > 0) {
-    foreach ($poderes as $poder) {
-        $nombrePoder = strtoupper($poder['nombre'] ?? '');
-
-        // Solo considerar poderes que sean de tipo 'regeneracion' sobre 'danio_recibido'
-        if (in_array($nombrePoder, ['REGENERAR SUPERIOR', 'REGENERAR'])) {
-            $modificadores = is_array($poder['modificadores'])
-                ? $poder['modificadores']
-                : json_decode($poder['modificadores'], true);
-
-            foreach ($modificadores as $mod) {
-                if (
-                    ($mod['tipo'] ?? '') === 'regeneracion' &&
-                    ($mod['base'] ?? '') === 'danio_recibido'
-                ) {
-                    $porcentaje = ($mod['porcentaje'] ?? 0) / 100;
-
-                    $regeneracionCalculada = round($danioRegenerable * $porcentaje);
-                    $regeneracion = min($danioRegenerable, $regeneracionCalculada);
-
-                    if ($esPersonaje) {
-                        $this->absorcionTotalPersonaje += $regeneracion;
-                    } else {
-                        $this->absorcionTotalEnemigo += $regeneracion;
-                    }
-
-                    // Reducir daño final con la regeneración acumulada
-                    $danioFinal = $danioRegenerable - $this->absorcionTotalPersonaje + $danioDirectoRecibido;
-
-                    if ($esPersonaje) {
-                        $this->totalDanioEnemigo = $danioFinal;
-                    } else {
-                        $this->totalDanioPersonaje = $danioFinal;
-                    }
-                }
-            }
-        }
+    $cura = (int) min($danioRegenerable, $cura);
+    if ($esPersonaje) {
+        $this->absorcionTotalPersonaje = $cura;
+        $this->totalDanioEnemigo -= $cura;
+    } else {
+        $this->absorcionTotalEnemigo = $cura;
+        $this->totalDanioPersonaje -= $cura;
     }
-}
 }
 
 foreach (['personaje', 'enemigo'] as $tipo) {
     $esPersonaje = $tipo === 'personaje';
     $poderes     = $esPersonaje ? $poderesPersonaje : ($this->enemigo->poderes ?? []);
-    $stats       = $esPersonaje ? $statsPersonaje : $statsEnemigo;
-    $nivel       = $esPersonaje ? $nivelPersonaje : $nivelEnemigo;
     $tipoDanio   = $esPersonaje ? $tipoPersonaje : $tipoEnemigo;
-
-    // Calcular daño realizado sin contar el daño directo extra ya sumado
-    $danioSinExtra = ($esPersonaje
-        ? $this->totalDanioPersonaje - $this->danioExtraTotalPersonaje
-        : $this->totalDanioEnemigo - $this->danioExtraTotalEnemigo
-    );
-
-    $danioRecibido = $esPersonaje ? $this->totalDanioEnemigo : $this->totalDanioPersonaje;
-
-    $aplicarDanioDirecto = $danioSinExtra <= 0; // Solo aplicar si no hizo daño normal
 
     foreach ($poderes as $poder) {
         $modificadores = is_array($poder['modificadores'])
@@ -2945,44 +2753,6 @@ foreach (['personaje', 'enemigo'] as $tipo) {
             : json_decode($poder['modificadores'], true) ?? [];
 
         foreach ($modificadores as $mod) {
-
-            // --- DAÑO DIRECTO ---
-            if (($mod['tipo'] ?? '') === 'daño_directo' && $aplicarDanioDirecto) {
-                $statBase   = $mod['stat_base'] ?? null;
-                $porcentaje = ($mod['porcentaje'] ?? 0) / 100;
-
-                if ($statBase && isset($stats[$statBase])) {
-                    $multiplicadorNivel = 1 + ($nivel * self::DANIO_POR_NIVEL);
-                    $danioBase = rand(
-                        round($stats[$statBase] * $multiplicadorNivel * 0.8),
-                        round($stats[$statBase] * $multiplicadorNivel * 1.2)
-                    );
-                    $danioExtra = round($danioBase * $porcentaje);
-
-                    if ($esPersonaje) {
-                        $this->totalDanioPersonaje += $danioExtra;
-                        $this->danioExtraTotalPersonaje += $danioExtra;
-                    } else {
-                        $this->totalDanioEnemigo += $danioExtra;
-                        $this->danioExtraTotalEnemigo += $danioExtra;
-                    }
-
-                    $this->resultadosRondas[] = [
-                        'ronda'            => 'final',
-                        'atacante'         => $esPersonaje ? 'personaje' : 'enemigo',
-                        'danio_fisico'     => $tipoDanio === 'elemental' ? 0 : $danioExtra,
-                        'danio_elemental'  => $tipoDanio === 'elemental' ? $danioExtra : 0,
-                        'danio'            => $danioExtra,
-                        'gif'              => $esPersonaje
-                            ? ($this->personaje->post->gif_especial ?? 'especial.gif')
-                            : ($this->gifsEnemigo()->gif_especial ?? 'especial.gif'),
-                        'tipo_ataque'      => 'directo_final',
-                        'tipo_accion'      => 'especial',
-                        'texto_tipo_danio' => ($esPersonaje ? $this->personaje->nombre : $this->enemigo->nombre)
-                            . ' activa daño directo al final del combate.',
-                    ];
-                }
-            }
 
             // --- ESTADO: CONGELADO ---
             if (($mod['tipo'] ?? '') === 'estado' && ($mod['estado'] ?? '') === 'Congelado') {
@@ -3096,7 +2866,7 @@ if (($mod['tipo'] ?? '') === 'estado' && ($mod['estado'] ?? '') === 'Envenenado'
 }
 
         // --- DEVOLUCION DE DAÑO (ESPINAS) ---
-if (($mod['tipo'] ?? '') === 'daño_directo') {
+if (($mod['tipo'] ?? '') === 'daño_directo' && empty($mod['stat_base'])) {
     $porcentaje = ($mod['porcentaje'] ?? 0) / 100;
 
     $danioRecibido = $esPersonaje ? $this->totalDanioEnemigo : $this->totalDanioPersonaje;
@@ -3132,78 +2902,6 @@ if (($mod['tipo'] ?? '') === 'daño_directo') {
         ];
     }
 }
-
-// --- PODER: HEMORRAGIA ---
-if (($mod['tipo'] ?? '') === 'daño_directo' && ($mod['stat_base'] ?? '') === 'ataque') {
-    
-    $porcentaje = ($mod['porcentaje'] ?? 0) / 100;
-
-    // El ataque base depende de quién es el atacante
-    $ataqueBase = $esPersonaje
-        ? $this->personaje->ataque_total
-        : $this->enemigo->ataque_total;
-
-    $danioDirecto = round($ataqueBase * $porcentaje);
-
-
-    if ($danioDirecto > 0) {
-        if ($esPersonaje) {
-            $this->totalDanioPersonaje += $danioDirecto;
-            $this->danioExtraTotalPersonaje += $danioDirecto;
-        } else {
-            $this->totalDanioEnemigo += $danioDirecto;
-            $this->danioExtraTotalEnemigo += $danioDirecto;
-        }
-
-        $this->resultadosRondas[] = [
-            'ronda'            => 'final',
-            'atacante'         => $esPersonaje ? 'personaje' : 'enemigo',
-            'danio_fisico'     => $tipoDanio === 'elemental' ? 0 : $danioDirecto,
-            'danio_elemental'  => $tipoDanio === 'elemental' ? $danioDirecto : 0,
-            'danio'            => $danioDirecto,
-            'gif'              => $esPersonaje
-                ? ($this->personaje->post->gif_especial ?? 'especial.gif')
-                : ($this->gifsEnemigo()->gif_especial ?? 'especial.gif'),
-            'tipo_ataque'      => 'daño_directo',
-            'tipo_accion'      => 'especial',
-            'texto_tipo_danio' => ($esPersonaje ? $this->personaje->nombre : $this->enemigo->nombre)
-                . " provoca Hemorragia e inflige {$danioDirecto} de daño directo.",
-        ];
-    }
-}
-
-// --- PODER: SANGRADO ---
-if (($mod['tipo'] ?? '') === 'daño_directo' && ($mod['stat_base'] ?? '') === 'ataque') {
-    $porcentaje = ($mod['porcentaje'] ?? 0) / 100;
-
-    // Tirada base de ataque según quién es
-    $ataqueBase = $esPersonaje ? $this->personaje->ataque_total : $this->enemigo->ataque_total;
-
-    // Calcular daño directo
-    $danioDirecto = round($ataqueBase * $porcentaje);
-
-    if ($esPersonaje) {
-        $this->totalDanioPersonaje += $danioDirecto;
-        $this->danioExtraTotalPersonaje += $danioDirecto;
-    } else {
-        $this->totalDanioEnemigo += $danioDirecto;
-        $this->danioExtraTotalEnemigo += $danioDirecto;
-    }
-
-    $this->resultadosRondas[] = [
-        'ronda'            => 'final',
-        'atacante'         => $esPersonaje ? 'personaje' : 'enemigo',
-        'danio'            => $danioDirecto,
-        'gif'              => $esPersonaje
-            ? ($this->personaje->post->gif_especial ?? 'especial.gif')
-            : ($this->gifsEnemigo()->gif_especial ?? 'especial.gif'),
-        'tipo_ataque'      => 'daño_directo',
-        'tipo_accion'      => 'especial',
-        'texto_tipo_danio' => ($esPersonaje ? $this->personaje->nombre : $this->enemigo->nombre)
-            . " inflige {$danioDirecto} de daño directo con SANGRADO.",
-    ];
-}
-
 
 // --- ESTADO: DESANGRADO ---
 if (($mod['tipo'] ?? '') === 'estado' && ($mod['estado'] ?? '') === 'Desangrado') {
@@ -3281,40 +2979,6 @@ if (($mod['tipo'] ?? '') === 'estado' && ($mod['estado'] ?? '') === 'Paralizado'
     }
 }
 
-// --- PODER: QUEMAR ---
-if (($mod['tipo'] ?? '') === 'daño_directo' && ($mod['stat_base'] ?? '') === 'ataque') {
-    $porcentaje = ($mod['porcentaje'] ?? 0) / 100;
-
-    // Tirada base de ataque según quién es
-    $ataqueBase = $esPersonaje ? $this->personaje->ataque_total : $this->enemigo->ataque_total;
-
-    // Calcular daño directo
-    $danioDirecto = round($ataqueBase * $porcentaje);
-
-        
-
-    if ($esPersonaje) {
-        $this->totalDanioPersonaje += $danioDirecto;
-        $this->danioExtraTotalPersonaje += $danioDirecto;
-    } else {
-        $this->totalDanioEnemigo += $danioDirecto;
-        $this->danioExtraTotalEnemigo += $danioDirecto;
-    }
-
-    $this->resultadosRondas[] = [
-        'ronda'            => 'final',
-        'atacante'         => $esPersonaje ? 'personaje' : 'enemigo',
-        'danio'            => $danioDirecto,
-        'gif'              => $esPersonaje
-            ? ($this->personaje->post->gif_especial ?? 'especial.gif')
-            : ($this->gifsEnemigo()->gif_especial ?? 'especial.gif'),
-        'tipo_ataque'      => 'daño_directo',
-        'tipo_accion'      => 'especial',
-        'texto_tipo_danio' => ($esPersonaje ? $this->personaje->nombre : $this->enemigo->nombre)
-            . " inflige {$danioDirecto} de daño directo con QUEMAR.",
-    ];
-}
-
 // --- ESTADO: QUEMADO ---
 if (($mod['tipo'] ?? '') === 'estado' && ($mod['estado'] ?? '') === 'Quemado') {
     $chance = $mod['chance'] ?? 0;
@@ -3347,7 +3011,7 @@ if (($mod['tipo'] ?? '') === 'estado' && ($mod['estado'] ?? '') === 'Quemado') {
                 ? ($this->personaje->post->gif_especial ?? 'especial.gif')
                 : ($this->gifsEnemigo()->gif_especial ?? 'especial.gif'),
             'tipo_ataque'      => 'estado',
-            'texto_tipo_danio' => '🔥 El oponente queda quemado: pierde 10% de Resistencia y Defensa por 30 minutos.',
+            'texto_tipo_danio' => '🔥 El oponente queda quemado: pierde ' . \App\Support\PocionEstado::BAJA_AL_QUEDAR . '% de Poder de Batalla por 30 minutos.',
         ];
     }
 }

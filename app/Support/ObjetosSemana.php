@@ -9,8 +9,8 @@ use App\Models\Post;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
-// Objetos de la Semana del Mercado: OFERTA dice qué se vende y a cuánto. Las cosas son las mismas para todos y cambian con el
-// mercado (Mercado::proximaRotacion); el botín, el equipamiento y la mascota salen del nivel de cada jugador
+// Objetos de la Semana del Mercado: OFERTA dice qué se vende y a cuánto. Son los mismos para todos, del nivel del mejor jugador
+// menos 5. Todo (también el nivel) se decide una sola vez y no cambia hasta la próxima vuelta del mercado (Mercado::proximaRotacion)
 class ObjetosSemana
 {
     // precio: [base, por nivel del objeto]. Los de más rareza, en esmeraldas
@@ -25,15 +25,12 @@ class ObjetosSemana
         ['que' => 'mascota', 'rareza' => 'raro', 'moneda' => 'diamante', 'precio' => [800, 0]], // en Extras, 1.000
     ];
 
-    // Los objetos salen como mínimo de este nivel (desde el que empieza a caer el botín)
-    const NIVEL_MINIMO = Botin::NIVEL_MINIMO_ZONA;
-
     private static function clave(): string
     {
-        return 'objetos_semana_' . Mercado::ultimaRotacion()->toDateString();
+        return 'objetos_semana_fijos_' . Mercado::ultimaRotacion()->toDateString();
     }
 
-    // Lo sorteado para esta vuelta: OFERTA con 'cual' (el objeto elegido)
+    // Lo sorteado para esta vuelta: OFERTA con 'cual' (el objeto elegido) y 'nivel'
     public static function sorteo(): array
     {
         return Cache::remember(self::clave(), Mercado::proximaRotacion(), fn () => self::sortear());
@@ -46,12 +43,12 @@ class ObjetosSemana
 
     private static function sortear(): array
     {
-        // Las partes, de sets hasta 15 niveles menos que el máximo del mercado; si no hay, de cualquiera hasta ese nivel
-        $maximo = Mercado::nivelMaximoMercado();
-        $sets = fn (int $desde) => Post::whereBetween('nivel', [$desde, $maximo])->whereNotNull('equipo_nombre')->inRandomOrder()->limit(20)->pluck('id');
-        $sets = $sets(max(5, $maximo - 15))->whenEmpty(fn () => $sets(0));
+        $nivel = Botin::nivelDeZona(Mercado::nivelMaximoMercado()); // de 5 en 5, como todo el botín
+        // Las partes, de los sets de ese nivel; si no hay, de los más altos que no lo pasen
+        $sets = Post::where('nivel', '<=', $nivel)->whereNotNull('equipo_nombre')->get(['id', 'nivel']);
+        $sets = $sets->where('nivel', $sets->max('nivel'))->pluck('id');
         $opciones = [
-            'parte'        => $sets->map(fn ($id) => $id . '-' . Herreria::PARTES[array_rand(Herreria::PARTES)]),
+            'parte'        => $sets->crossJoin(Herreria::PARTES)->map(fn ($parte) => implode('-', $parte)),
             'botin'        => collect(array_keys(array_intersect_key(...array_values(Botin::OBJETOS)))),
             'equipamiento' => collect(Equipamiento::disponibles())->flatMap(fn ($e, $clave) => array_map(fn ($tipo) => "{$clave}-{$tipo}", array_keys($e['objetos'])))->values(),
             'mascota'      => collect(Mascota::enVenta())->where('rareza', 'raro')->keys(),
@@ -59,18 +56,18 @@ class ObjetosSemana
         $opciones = array_map(fn ($lista) => $lista->shuffle(), $opciones);
 
         return collect(self::OFERTA)
-            ->map(fn ($oferta) => $oferta + ['cual' => $opciones[$oferta['que']]->shift()]) // sin repetir
+            ->map(fn ($oferta) => $oferta + ['cual' => $opciones[$oferta['que']]->shift(), 'nivel' => $nivel]) // sin repetir
             ->whereNotNull('cual')->values()->all();
     }
 
-    // Lo que ve ese jugador: [['objeto' => Objeto sin guardar, 'precio', 'moneda', 'clave'], ...]
-    public static function para(Personaje $personaje): array
+    // Lo que se vende: [['objeto' => Objeto sin guardar, 'precio', 'moneda', 'clave'], ...]
+    public static function ofertas(): array
     {
         $sorteo = collect(self::sorteo());
         $posts = Post::conRivales()->whereIn('id', $sorteo->where('que', 'parte')->map(fn ($o) => (int) $o['cual']))->get()->keyBy('id');
-        $nivel = max(self::NIVEL_MINIMO, (int) $personaje->nivel);
 
-        return $sorteo->map(function ($oferta) use ($posts, $nivel) {
+        return $sorteo->map(function ($oferta) use ($posts) {
+            $nivel = $oferta['nivel'];
             $partes = explode('-', $oferta['cual']);
             $datos = match ($oferta['que']) {
                 'parte'        => ($post = $posts[(int) $partes[0]] ?? null) ? self::parte($post, $partes[1]) : null,
@@ -86,7 +83,7 @@ class ObjetosSemana
                 'objeto' => new Objeto($datos),
                 'precio' => $oferta['precio'][0] + $oferta['precio'][1] * $datos['nivel'],
                 'moneda' => $oferta['moneda'],
-                // Si cambia el mercado o su nivel mientras lo mira, no compra otra cosa
+                // Si cambia el mercado mientras lo mira, no compra otra cosa
                 'clave'  => "{$oferta['que']}-{$oferta['cual']}-{$datos['nivel']}",
             ];
         })->filter()->values()->all();
@@ -110,7 +107,7 @@ class ObjetosSemana
     {
         return DB::transaction(function () use ($personajeId, $clave) {
             $personaje = Personaje::whereKey($personajeId)->where('user_id', auth()->id())->lockForUpdate()->first();
-            $oferta = $personaje ? collect(self::para($personaje))->firstWhere('clave', $clave) : null;
+            $oferta = $personaje ? collect(self::ofertas())->firstWhere('clave', $clave) : null;
             if (! $oferta) {
                 return 'Ese objeto ya no está en venta.';
             }

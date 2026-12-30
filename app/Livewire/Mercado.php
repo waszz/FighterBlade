@@ -260,7 +260,7 @@ public function comprarObjeto(int $objetoId, int $precio, string $moneda)
 
 public function render()
 {
-    $semana = \App\Support\ObjetosSemana::para($this->personaje);
+    $semana = \App\Support\ObjetosSemana::ofertas();
     $enVenta = Objeto::with('personaje:id,nombre')->whereNotNull('precio_venta')->latest('updated_at')->get();
     [$de, $cual] = array_pad(array_values($this->viendo ?? []), 2, null);
 

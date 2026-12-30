@@ -49,9 +49,6 @@ class Herreria
         'maxima' => ['nombre' => 'Máxima', 'oro' => 200, 'esmeraldas' => 100, 'exito' => 6500, 'doble' => 3500],
     ];
 
-    // Poderes que no le hacen nada a un tipo de daño (multiplican un atributo que ese tipo no usa): no le salen
-    const SIN_EFECTO = ['fisico' => ['SUPER ENERGÍA'], 'elemental' => ['SUPER FUERZA']];
-
     // Clase de los reflejos de una parte ('' si todavía no llegó a +25). El botín arranca con los de su rareza: valen los mejores de los dos
     public static function brillo(int $forja, ?string $rareza = null): string
     {
@@ -357,7 +354,7 @@ class Herreria
             }
 
             $cantidad = random_int(1, 10000) <= $cuenta['doble'] ? 2 : 1;
-            $poderes  = self::poderesPosibles($set['post']->tipo)->shuffle()->take($cantidad);
+            $poderes  = self::poderesPosibles()->shuffle()->take($cantidad);
             foreach ($set['partes'] as $parte) {
                 $parte->poderes_fusion = $poderes->pluck('id')->values()->all();
                 $parte->save();
@@ -367,10 +364,9 @@ class Herreria
         });
     }
 
-    public static function poderesPosibles(?string $tipo): Collection
+    public static function poderesPosibles(): Collection
     {
-        return Poder::orderBy('nombre')->get()
-            ->reject(fn ($p) => in_array(mb_strtoupper($p->nombre), self::SIN_EFECTO[$tipo] ?? [], true));
+        return Poder::orderBy('nombre')->get();
     }
 
     // Hace el trabajo con el personaje bloqueado (dos toques juntos no se pisan)

@@ -70,7 +70,7 @@ class PoderesSeeder extends Seeder
             ],
             [
                 'nombre'        => 'COMBO VELOZ', //!!HECHO!!
-                'descripcion'   => 'Aumenta en un 100% VEL durante los primeros 3 rounds',
+                'descripcion'   => 'Sube un 15% tu Poder de Batalla durante los primeros 3 rounds.',
                 'modificadores' => json_encode([
                     [
                         'tipo'             => 'aumento_stat',
@@ -83,12 +83,12 @@ class PoderesSeeder extends Seeder
             ],
             [
                 'nombre'        => 'CONGELAR',//!!HECHO!!
-                'descripcion'   => 'Ejerce daño directo equivalente al 15% de una tirada de ENE. 10% de chances de dejar Congelado al contrincante en pelea',
+                'descripcion'   => 'Al final de la batalla suma daño directo: un 15% de todo el daño que hiciste. 10% de chances de dejar Congelado al contrincante en pelea.',
                 'modificadores' => json_encode([
                     [
                         'tipo'       => 'daño_directo',
                         'porcentaje' => 15,
-                        'stat_base'  => 'energia',
+                        'stat_base'  => 'danio_hecho',
                     ],
                     [
                         'tipo'   => 'estado',
@@ -100,7 +100,7 @@ class PoderesSeeder extends Seeder
             ],
             [
                 'nombre'        => 'CONTROL CLIMATICO', //!!HECHO!!
-                'descripcion'   => 'Reduce en un 50% VEL del enemigo',
+                'descripcion'   => 'El rival pelea con 7,5% menos de Poder de Batalla.',
                 'modificadores' => json_encode([
                     [
                         'tipo'     => 'modificador_stat',
@@ -126,19 +126,19 @@ class PoderesSeeder extends Seeder
             ],
             [
                 'nombre'        => 'DIRECT DAMAGE',//!!HECHO!!
-                'descripcion'   => 'Ejerce daño directo equivalente al 35% de una tirada de ENE',
+                'descripcion'   => 'Al final de la batalla suma daño directo: un 35% de todo el daño que hiciste.',
                 'modificadores' => json_encode([
                     [
                         'tipo'       => 'daño_directo',
                         'porcentaje' => 35,
-                        'stat_base'  => 'energia',
+                        'stat_base'  => 'danio_hecho',
                     ],
                 ]),
                 'imagen'        => 'direct_damage.png',
             ],
             [
                 'nombre'        => 'ENEMISTAD', //!!HECHO!!
-                'descripcion'   => 'Aumenta en un 25% FUE, ATA, VEL durante los primeros 5 rounds',
+                'descripcion'   => 'Sube tu Poder de Batalla durante los primeros 5 rounds, según tu tipo de daño: 17,5% con físico, 11% con elemental y 14% con híbrido.',
                 'modificadores' => json_encode([
                     [
                         'tipo'            => 'aumento_stat',
@@ -151,7 +151,7 @@ class PoderesSeeder extends Seeder
             ],
             [
                 'nombre'        => 'ENERGIZADO', //!!HECHO!!
-                'descripcion'   => 'Optimiza VEL y ENE sumándole al menor el valor del mayor multiplicado por 0.8',
+                'descripcion'   => 'Sube tu Poder de Batalla según tu tipo de daño: 12% con físico, 20% con elemental y 12% con híbrido.',
                 'modificadores' => json_encode([
                     [
                         'tipo'   => 'optimizar_stats',
@@ -192,7 +192,7 @@ class PoderesSeeder extends Seeder
             ],
             [
                 'nombre'        => 'FRENESÍ', //!!HECHO!!
-                'descripcion'   => '20% de chance de entrar en Frenesí. Un estado en el que se mejora en un 35% ATA, FUE y VEL',
+                'descripcion'   => '20% de chance de entrar en Frenesí, un estado que sube tu Poder de Batalla según tu tipo de daño: 24,5% con físico, 16% con elemental y 19% con híbrido.',
                 'modificadores' => json_encode([
                     [
                         'tipo' => 'estado_en_ronda',
@@ -210,7 +210,7 @@ class PoderesSeeder extends Seeder
             ],
             [
                 'nombre'        => 'FURIA CIEGA', //!!HECHO!!
-                'descripcion'   => '20% de chance de entrar en Furia Ciega. Un estado en el que se mejora en un 25% ATA, FUE y ENE y se reduce en un 25% DEF y RES',
+                'descripcion'   => '20% de chance de entrar en Furia Ciega, un estado que sube un 14% tu Poder de Batalla para atacar y lo baja un 7,5% para defender.',
                 'modificadores' => json_encode([
                     [
                         'tipo'                => 'estado_en_ronda',
@@ -232,7 +232,7 @@ class PoderesSeeder extends Seeder
             ],
             [
                 'nombre'        => 'GOLPES VELOCES', //!!HECHO!!
-                'descripcion'   => 'Optimiza ATA y VEL sumándole al menor el valor del mayor multiplicado por 0.8',
+                'descripcion'   => 'Sube tu Poder de Batalla según tu tipo de daño: 24% con físico, 24% con elemental y 20% con híbrido.',
                 'modificadores' => json_encode([
                     [
                         'tipo'   => 'optimizar_stats',
@@ -244,12 +244,12 @@ class PoderesSeeder extends Seeder
             ],
             [
                 'nombre'        => 'HEMORRAGIA',//!!HECHO!!
-                'descripcion'   => 'Ejerce daño directo equivalente al 15% de una tirada de ATA. 10% de chances de dejar Desangrado al contrincante en pelea',
+                'descripcion'   => 'Al final de la batalla suma daño directo: un 15% de todo el daño que hiciste. 10% de chances de dejar Desangrado al contrincante en pelea.',
                 'modificadores' => json_encode([
                     [
                         'tipo'       => 'daño_directo',
                         'porcentaje' => 15,
-                        'stat_base'  => 'ataque',
+                        'stat_base'  => 'danio_hecho',
                     ],
                     [
                         'tipo' => 'estado',
@@ -262,7 +262,7 @@ class PoderesSeeder extends Seeder
             ],
             [
                 'nombre'        => 'INSTINTO MEJORADO', //!!HECHO!!
-                'descripcion'   => 'Aumenta en un 100% VEL, ATA y ENE durante el primer round. Anula los siguientes poderes: Camuflaje',
+                'descripcion'   => 'Sube tu Poder de Batalla durante el primer round, según tu tipo de daño: 45% con físico, 70% con elemental y 55% con híbrido. Anula los siguientes poderes: Camuflaje.',
                 'modificadores' => json_encode([
                     [
                         'tipo'       => 'buff_temporal',
@@ -279,7 +279,7 @@ class PoderesSeeder extends Seeder
             ],
             [
                 'nombre'        => 'INTIMIDAR', //!!HECHO!!
-                'descripcion'   => 'Reduce en un 75% DEF del enemigo',
+                'descripcion'   => 'El rival pelea con 11% menos de Poder de Batalla: se defiende peor.',
                 'modificadores' => json_encode([
                     [
                         'tipo'       => 'debuff',
@@ -327,7 +327,7 @@ class PoderesSeeder extends Seeder
             // ],
             [
                 'nombre'        => 'MOLE', //!!HECHO!!
-                'descripcion'   => 'Optimiza FUE y RES sumándole al menor el valor del mayor multiplicado por 0.8',
+                'descripcion'   => 'Sube tu Poder de Batalla según tu tipo de daño: 20% con físico, 12% con elemental y 12% con híbrido.',
                 'modificadores' => json_encode([
                     [
                         'tipo'   => 'optimizar_stats',
@@ -339,7 +339,7 @@ class PoderesSeeder extends Seeder
             ],
             [
                 'nombre'        => 'OFENSIVO EXPERTO', //!!HECHO!!
-                'descripcion'   => 'Optimiza FUE y ATA sumándole al menor el valor del mayor multiplicado por 0.8',
+                'descripcion'   => 'Sube tu Poder de Batalla según tu tipo de daño: 24% con físico, 24% con elemental y 20% con híbrido.',
                 'modificadores' => json_encode([
                     [
                         'tipo'   => 'optimizar_stats',
@@ -390,12 +390,12 @@ class PoderesSeeder extends Seeder
             ],
             [
                 'nombre'        => 'QUEMAR',//!!HECHO!!
-                'descripcion'   => 'Ejerce daño directo equivalente al 15% de una tirada de ATA. 10% de chances de dejar Quemado al contrincante en pelea',
+                'descripcion'   => 'Al final de la batalla suma daño directo: un 15% de todo el daño que hiciste. 10% de chances de dejar Quemado al contrincante en pelea.',
                 'modificadores' => json_encode([
                     [
                         'tipo'       => 'daño_directo',
                         'porcentaje' => 15,
-                        'stat_base'  => 'ataque',
+                        'stat_base'  => 'danio_hecho',
                     ],
                     [
                         'tipo' => 'estado',
@@ -471,12 +471,12 @@ class PoderesSeeder extends Seeder
             ],
             [
                 'nombre'        => 'SANGRADO',//!!HECHO!!
-                'descripcion'   => 'Ejerce daño directo equivalente al 15% de una tirada de ATA. 10% de chances de dejar Desangrado al contrincante en pelea',
+                'descripcion'   => 'Al final de la batalla suma daño directo: un 15% de todo el daño que hiciste. 10% de chances de dejar Desangrado al contrincante en pelea.',
                 'modificadores' => json_encode([
                     [
                         'tipo'       => 'daño_directo',
                         'porcentaje' => 15,
-                        'stat_base'  => 'ataque',
+                        'stat_base'  => 'danio_hecho',
                     ],
                     [
                         'tipo' => 'estado',
@@ -489,7 +489,7 @@ class PoderesSeeder extends Seeder
             ],
             [
                 'nombre'        => 'SUPER ATAQUE',//!!HECHO!!
-                'descripcion'   => 'Multiplica el valor de ATA por 1.75.',
+                'descripcion'   => 'Sube tu Poder de Batalla según tu tipo de daño: 22,5% con físico, 22,5% con elemental y 19% con híbrido.',
                 'modificadores' => json_encode([
                     [
                         'tipo'   => 'multiplicador_stat',
@@ -501,7 +501,7 @@ class PoderesSeeder extends Seeder
             ],
             [
                 'nombre'        => 'SUPER CARGA',//!!HECHO!!
-                'descripcion'   => '30% de chance de entrar en Super Carga. Mejora en un 25% ENE y VEL.',
+                'descripcion'   => '30% de chance de entrar en Super Carga, un estado que sube tu Poder de Batalla según tu tipo de daño: 4% con físico, 10% con elemental y 7,5% con híbrido.',
                 'modificadores' => json_encode([
                     [
                         'tipo'           => 'estado_con_modificacion_stat',
@@ -524,7 +524,7 @@ class PoderesSeeder extends Seeder
             ],
             [
                 'nombre'        => 'SUPER DEFENSA',//!!HECHO!!
-                'descripcion'   => 'Multiplica el valor de DEF por 1.75.',
+                'descripcion'   => 'Sube un 11% tu Poder de Batalla.',
                 'modificadores' => json_encode([
                     [
                         'tipo'   => 'multiplicador_stat',
@@ -535,32 +535,30 @@ class PoderesSeeder extends Seeder
                 'imagen'        => 'super_defensa.png',
             ],
             [
-                'nombre'        => 'SUPER ENERGÍA',//!!HECHO!!
-                'descripcion'   => 'Multiplica el valor de ENE por 1.75.',
+                'nombre'        => 'PODER INTERIOR',//!!HECHO!!
+                'descripcion'   => 'Sube un 19% tu Poder de Batalla.',
                 'modificadores' => json_encode([
                     [
-                        'tipo'   => 'multiplicador_stat',
-                        'stat'   => 'energia',
-                        'factor' => 1.75,
+                        'tipo'   => 'multiplicador_poder',
+                        'factor' => 1.19,
                     ],
                 ]),
                 'imagen'        => 'super_energia.png',
             ],
             [
-                'nombre'        => 'SUPER FUERZA',//!!HECHO!!
-                'descripcion'   => 'Multiplica el valor de FUE por 1.75.',
+                'nombre'        => 'PODER TITÁNICO',//!!HECHO!!
+                'descripcion'   => 'Sube un 19% tu Poder de Batalla.',
                 'modificadores' => json_encode([
                     [
-                        'tipo'   => 'multiplicador_stat',
-                        'stat'   => 'fuerza',
-                        'factor' => 1.75,
+                        'tipo'   => 'multiplicador_poder',
+                        'factor' => 1.19,
                     ],
                 ]),
                 'imagen'        => 'super_fuerza.png',
             ],
             [
                 'nombre'        => 'SUPER NOVA',//!!HECHO!!
-                'descripcion'   => '20% de chance de entrar en Super Nova. Un estado en el que se mejora en un 50% ENE y VEL.',
+                'descripcion'   => '20% de chance de entrar en Super Nova, un estado que sube tu Poder de Batalla según tu tipo de daño: 7,5% con físico, 20% con elemental y 15% con híbrido.',
                 'modificadores' => json_encode([
                     [
                         'tipo'           => 'estado_con_modificacion_stat',
@@ -577,7 +575,7 @@ class PoderesSeeder extends Seeder
             ],
             [
                 'nombre'        => 'SUPER RESISTENCIA',//!!HECHO!!
-                'descripcion'   => 'Multiplica el valor de RES por 1.75.',
+                'descripcion'   => 'Sube un 11% tu Poder de Batalla.',
                 'modificadores' => json_encode([
                     [
                         'tipo'   => 'multiplicador_stat',
@@ -589,7 +587,7 @@ class PoderesSeeder extends Seeder
             ],
             [
                 'nombre'        => 'SUPER SENTIDOS',//!!HECHO!!
-                'descripcion'   => 'Aumenta en un 50% durante los primeros 3 rounds ATA, FUE y VEL. Anula los siguientes poderes: Camuflaje.',
+                'descripcion'   => 'Sube tu Poder de Batalla durante los primeros 3 rounds, según tu tipo de daño: 35% con físico, 22,5% con elemental y 27,5% con híbrido. Anula los siguientes poderes: Camuflaje.',
                 'modificadores' => json_encode([
                     [
                         'tipo'       => 'buff_temporal',
@@ -606,7 +604,7 @@ class PoderesSeeder extends Seeder
             ],
             [
                 'nombre'        => 'SUPER VELOCIDAD',//!!HECHO!!
-                'descripcion'   => 'Reduce en un 50% el tiempo de viaje y multiplica el valor de VEL por 1.75.',
+                'descripcion'   => 'Reduce en un 50% el tiempo de viaje y sube un 11% tu Poder de Batalla.',
                 'modificadores' => json_encode([
                     [
                         'tipo'   => 'multiplicador_stat',
@@ -623,7 +621,7 @@ class PoderesSeeder extends Seeder
             ],
             [
                 'nombre'        => 'TÉCNICAS CERTERAS',//!!HECHO!!
-                'descripcion'   => 'Optimiza FUE y VEL sumándole al menor el valor del mayor multiplicado por 0.8.',
+                'descripcion'   => 'Sube tu Poder de Batalla según tu tipo de daño: 20% con físico, 12% con elemental y 12% con híbrido.',
                 'modificadores' => json_encode([
                     [
                         'tipo'   => 'optimizar_stats',
@@ -647,7 +645,7 @@ class PoderesSeeder extends Seeder
             ],
             [
                 'nombre'        => 'TRANCE',//!!HECHO!!
-                'descripcion'   => '20% de chance de entrar en Trance. Un estado en el que se mejora en un 35% ATA y DEF.',
+                'descripcion'   => '20% de chance de entrar en Trance, un estado que sube tu Poder de Batalla según tu tipo de daño: 16% con físico, 16% con elemental y 14% con híbrido.',
                 'modificadores' => json_encode([
                     [
                         'tipo'           => 'estado_con_modificacion_stat',
@@ -719,8 +717,8 @@ class PoderesSeeder extends Seeder
                 'SUPER ATAQUE',
                 'SUPER CARGA',
                 'SUPER DEFENSA',
-                'SUPER ENERGÍA',
-                'SUPER FUERZA',
+                'PODER INTERIOR',
+                'PODER TITÁNICO',
                 'SUPER NOVA',
                 'SUPER RESISTENCIA',
                 'SUPER SENTIDOS',
