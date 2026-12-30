@@ -4,15 +4,21 @@ namespace App\Livewire;
 
 use App\Models\Arena as ArenaModelo;
 use App\Models\ArenaPelea;
+use App\Models\ArenaSemana;
 use App\Models\Personaje;
+use App\Support\TiendaArena;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 // Sección Arena: el equipo de 5 sets, los rivales, el resultado de cada enfrentamiento y el ranking. Ver App\Models\Arena
 class Arena extends Component
 {
+    const PESTANAS = ['pelear' => 'Pelear', 'tienda' => 'Tienda', 'ranking' => 'Ranking'];
+
     #[Locked]
     public $personajeId;
+    #[Locked]
+    public string $pestana = 'pelear';
     // El lugar del equipo para el que se está eligiendo un set (0 a 4)
     #[Locked]
     public ?int $eligiendo = null;
@@ -28,6 +34,12 @@ class Arena extends Component
     public function mount($personaje)
     {
         $this->personajeId = $personaje->id;
+    }
+
+    public function ver($pestana)
+    {
+        $this->pestana = is_string($pestana) && isset(self::PESTANAS[$pestana]) ? $pestana : 'pelear';
+        $this->eligiendo = null;
     }
 
     private function personaje(): Personaje
@@ -98,7 +110,29 @@ class Arena extends Component
 
     public function pelear($rivalId)
     {
-        $resultado = ArenaModelo::pelear($this->personaje(), (int) $rivalId);
+        $this->mostrar(ArenaModelo::pelear($this->personaje(), (int) $rivalId));
+    }
+
+    public function revancha($id)
+    {
+        $this->mostrar(ArenaModelo::revancha($this->personaje(), (int) $id));
+    }
+
+    // Cambia medallas por un premio de la tienda
+    public function canjear($que)
+    {
+        $r = TiendaArena::canjear((int) $this->personajeId, is_string($que) ? $que : '');
+        if (isset($r['error'])) {
+            $this->dispatch('error', ['message' => $r['error']]);
+
+            return;
+        }
+        $this->dispatch('success', ['message' => $r['mensaje']]);
+        $this->dispatch('statsActualizados');
+    }
+
+    private function mostrar(ArenaPelea|string $resultado): void
+    {
         if (is_string($resultado)) {
             $this->dispatch('error', ['message' => $resultado]);
 
@@ -131,6 +165,11 @@ class Arena extends Component
 
     public function render()
     {
+        try {
+            ArenaSemana::actualizar();
+        } catch (\Throwable $e) {
+            report($e);
+        }
         $personaje = $this->personaje();
         $arena = ArenaModelo::de($personaje)->setRelation('personaje', $personaje);
         $sets = ArenaModelo::setsDe($personaje);
@@ -139,8 +178,8 @@ class Arena extends Component
 
         $resultado = $this->resultadoId ? ArenaPelea::with('atacante', 'defensor')->find($this->resultadoId) : null;
         $novato = $personaje->esNovato();
-        // Con un resultado en pantalla los rivales no se ven: no hace falta buscarlos
-        $rivales = $resultado || $novato ? collect() : $arena->rivalesOfrecidos()->map(function ($rival) use ($arena) {
+        // Con un resultado en pantalla, o en otra pestaña, los rivales no se ven: no hace falta buscarlos
+        $rivales = $resultado || $novato || $this->pestana !== 'pelear' ? collect() : $arena->rivalesOfrecidos()->map(function ($rival) use ($arena) {
             $suyos = $rival->lugares();
             $rival->anotarPoder($suyos);
 
@@ -160,6 +199,8 @@ class Arena extends Component
             'historial' => ArenaPelea::with('atacante', 'defensor')
                 ->where(fn ($q) => $q->where('atacante_id', $personaje->id)->orWhere('defensor_id', $personaje->id))->latest('id')->take(10)->get(),
             'ranking' => $ranking->filter(fn ($fila, $id) => $jugadores->has($id))->map(fn ($fila, $id) => $jugadores[$id]->filaRanking(self::datoRanking((int) $fila->puntos), $id === $personaje->id))->values(),
+            'comprados' => $this->pestana === 'tienda' ? $personaje->cosmeticosComprados() : [],
+            'campeon' => $this->pestana === 'ranking' ? Personaje::find(ArenaSemana::campeonActual()?->campeon_id) : null,
             'puesto' => ($p = $ranking->keys()->search($personaje->id)) === false ? null : $p + 1,
         ]);
     }

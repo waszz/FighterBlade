@@ -322,6 +322,7 @@
 .cos-marco-bosque  { --a: #4ade80; --b: #14532d; }
 .cos-marco-mares   { --a: #38bdf8; --b: #0c4a6e; }
 .cos-marco-fenix   { --a: #ff8a1f; --b: #ffe066; animation: cosMarco 1.4s ease-in-out infinite alternate; }
+.cos-marco-gladiador { --a: #e8b23a; --b: #a3161f; animation: cosMarco 1.2s ease-in-out infinite alternate; }
 .cos-marco-dragon  { --a: #f43f5e; --b: #ffd700; animation: cosMarco 1s ease-in-out infinite alternate; }
 @keyframes cosMarco { from { filter: brightness(1); } to { filter: brightness(1.3); } }
 /* Lo que todavía no descubrió: la silueta */

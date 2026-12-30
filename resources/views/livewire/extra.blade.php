@@ -124,7 +124,7 @@
             </button>
             @endforeach
         </div>
-        <p class="text-center text-sm text-gray-300">{{ $tipoCos['descripcion'] }} {{ isset($tipoCos['como']) ? $tipoCos['como'] : (isset($tipoCos['gana']) ? 'Se ganan explorando y los podés poner o sacar cuando quieras.' : 'Se compran una vez y los podés poner o sacar cuando quieras.') }}</p>
+        <p class="text-center text-sm text-gray-300">{{ $tipoCos['descripcion'] }} {{ isset($tipoCos['como']) ? $tipoCos['como'] : (isset($tipoCos['gana']) ? 'Se ganan jugando y los podés poner o sacar cuando quieras.' : 'Se compran una vez y los podés poner o sacar cuando quieras.') }}</p>
 
         <div wire:key="cosmeticos-{{ $tipoCosmetico }}" class="grid grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3">
             @foreach (['heroe' => $heroes, 'alas' => $alas][$tipoCosmetico] ?? \App\Support\Cosmeticos::delTipo($tipoCosmetico) as $claveCos => $cos)
@@ -186,13 +186,13 @@
                             Quitar
                         </button>
                     @else
-                        <span class="text-xs font-bold text-emerald-300">{{ ! empty($cos['exclusivo']) ? 'Solo tuyo' : (isset($cos['pide']) ? 'Ganado' : 'Comprado') }}</span>
+                        <span class="text-xs font-bold text-emerald-300">{{ ! empty($cos['exclusivo']) ? 'Solo tuyo' : (isset($cos['precio']) ? 'Comprado' : 'Ganado') }}</span>
                         <button wire:click="equiparCosmetico('{{ $claveCos }}')"
                             class="metal-boton w-full px-3 py-1 rounded text-white text-sm font-bold bg-gradient-to-b from-fuchsia-500 to-fuchsia-800">
                             Poner
                         </button>
                     @endif
-                @elseif (isset($cos['pide']))
+                @elseif (! isset($cos['precio']))
                     <p class="text-xs text-gray-300">{{ \App\Support\Cosmeticos::comoSeGana($cos) }}</p>
                 @else
                     <div class="font-bold text-sm"><img src="{{ asset('images/diamante.png?v=3') }}" alt="Esmeraldas" class="inline-block h-4 w-4 align-[-0.2em]"> <span class="font-bold bg-gradient-to-r from-[#6ee7b7] via-[#34d399] to-[#10b981] bg-clip-text text-transparent [filter:drop-shadow(1px_1px_0_#000)]">{{ number_format($cos['precio'], 0, ',', '.') }}</span></div>

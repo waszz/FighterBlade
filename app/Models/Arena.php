@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\DB;
 //  - Los lugares vacíos los ocupan sets prestados. El equipo también defiende cuando el jugador no está.
 //  - Las peleas usan el motor del PvP sin guardar nada (Explorar::peleaDeTorneo): no dan oro ni exp, ni dejan recuperándose.
 //  - Puntos: sistema Elo. El que defiende gana o pierde la mitad, porque no eligió pelear.
+//  - Cada pelea da medallas para la tienda (App\Support\TiendaArena), y al que le ganaron defendiendo le toca una revancha.
+//  - Los lunes se cierra la semana: premios, título y puntos (App\Models\ArenaSemana).
 //  - Los bots también tienen equipo y puntos, para que siempre haya rivales, pero no salen en el ranking.
 class Arena extends Model
 {
@@ -32,6 +34,7 @@ class Arena extends Model
     const K = 32;                 // lo máximo que se gana o se pierde en un enfrentamiento
     const DIAS_GUARDADAS = 7;     // las repeticiones más viejas se borran
     const NIVEL_PRESTADO_MIN = 5;
+    const MEDALLAS = ['victoria' => 3, 'derrota' => 1, 'defensa' => 1]; // atacando, y por defender y ganar
     const PARTES = ['equipo', 'entrenamiento', 'accesorio'];
     // Marca de sus peleas en peleas.ciudad_actual: no van a Mis Peleas (se ven desde la Arena)
     const MARCA = 'Arena';
@@ -312,11 +315,49 @@ class Arena extends Model
         return $gano ? max(1, (int) round(self::K * (1 - $esperado))) : -max(1, (int) round(self::K * $esperado));
     }
 
+    // La revancha contra uno que le ganó mientras defendía: una por cada derrota, no gasta pelea del día y no da otra revancha
+    public static function revancha(Personaje $personaje, int $peleaId): ArenaPelea|string
+    {
+        $original = ArenaPelea::with('atacante')->where('defensor_id', $personaje->id)->find($peleaId);
+        if (! $original?->daRevancha($personaje->id) || ! $original->atacante) {
+            return 'Esa revancha ya no está disponible.';
+        }
+        $cerro = self::cerrarSemana();
+        if ($cerro) {
+            return $cerro;
+        }
+        self::de($personaje);
+        // Se marca primero: dos toques seguidos no pelean dos veces
+        if (! ArenaPelea::whereKey($original->id)->where('revancha_usada', false)->update(['revancha_usada' => true])) {
+            return 'Ya te tomaste esa revancha.';
+        }
+
+        return self::jugar($personaje, self::with('personaje')->where('personaje_id', $personaje->id)->first(), (int) $original->atacante_id, true,
+            fn () => ArenaPelea::whereKey($original->id)->update(['revancha_usada' => false]));
+    }
+
+    // Antes de pelear: si empezó otra semana, primero se reparten los premios de la anterior con los puntos como quedaron
+    private static function cerrarSemana(): ?string
+    {
+        try {
+            ArenaSemana::actualizar();
+        } catch (\Throwable $e) {
+            report($e);
+
+            return 'La Arena está cerrando la semana. Probá de nuevo en un momento.';
+        }
+
+        return null;
+    }
+
     // Pelea contra uno de los rivales ofrecidos. Devuelve la ArenaPelea, o un texto con el motivo si no se puede
     public static function pelear(Personaje $personaje, int $rivalId): ArenaPelea|string
     {
         if ($personaje->esNovato()) {
             return 'La Arena se abre en el nivel ' . (Explorar::NIVEL_MAX_ENEMIGO_ESPECIAL + 1) . '.';
+        }
+        if ($cerro = self::cerrarSemana()) {
+            return $cerro;
         }
         self::de($personaje);
         // Primero se gasta la pelea del día y se sacan los rivales: dos toques seguidos no pelean dos veces
@@ -337,14 +378,19 @@ class Arena extends Model
             return $antes;
         }
 
+        return self::jugar($personaje, $antes, $rivalId, false, fn () => self::whereKey($antes->id)->update(['peleas_hoy' => DB::raw('GREATEST(peleas_hoy, 1) - 1')]));
+    }
+
+    // $devolver: lo que se deshace si algo falla, para que no pierda la pelea del día o la revancha
+    private static function jugar(Personaje $personaje, self $mia, int $rivalId, bool $revancha, callable $devolver): ArenaPelea|string
+    {
         try {
             $rival = self::with('personaje')->where('personaje_id', $rivalId)->firstOrFail();
-            $duelos = self::duelos($personaje, $antes->lugares(), $rival->personaje, $rival->lugares());
+            $duelos = self::duelos($personaje, $mia->lugares(), $rival->personaje, $rival->lugares());
 
-            return DB::transaction(fn () => self::cerrar($personaje, $antes, $rival, $duelos), 3);
+            return DB::transaction(fn () => self::cerrar($personaje, $mia, $rival, $duelos, $revancha), 3);
         } catch (\Throwable $e) {
-            // Si algo falla no pierde la pelea del día
-            self::whereKey($antes->id)->update(['peleas_hoy' => DB::raw('GREATEST(peleas_hoy, 1) - 1')]);
+            $devolver();
             report($e);
 
             return 'La pelea no se pudo jugar. Probá de nuevo: no te gastó ninguna.';
@@ -383,7 +429,7 @@ class Arena extends Model
             'poder' => $lugar['poder'], 'forja' => $lugar['forja'], 'rareza' => $lugar['rareza'], 'prestado' => $lugar['prestado']];
     }
 
-    private static function cerrar(Personaje $personaje, self $mia, self $rival, array $duelos): ArenaPelea
+    private static function cerrar(Personaje $personaje, self $mia, self $rival, array $duelos, bool $revancha): ArenaPelea
     {
         foreach ($duelos as &$duelo) {
             [$pa, $pb, $motor, $ciudad] = $duelo['guardar'];
@@ -395,20 +441,21 @@ class Arena extends Model
         $cambio = self::cambio((int) $mia->puntos, (int) $rival->puntos, $gano);
         $suyo = (int) round(self::cambio((int) $rival->puntos, (int) $mia->puntos, ! $gano) / 2);
 
-        $sumar = fn (self $quien, int $puntos, bool $victoria) => self::whereKey($quien->id)->update([
+        $sumar = fn (self $quien, int $puntos, bool $victoria, int $medallas) => self::whereKey($quien->id)->update([
             'puntos' => DB::raw("GREATEST(0, puntos + ({$puntos}))"), ($victoria ? 'ganadas' : 'perdidas') => DB::raw(($victoria ? 'ganadas' : 'perdidas') . ' + 1'),
+            'medallas' => DB::raw("medallas + {$medallas}"),
         ]);
-        $sumar($mia, $cambio, $gano);
-        $sumar($rival, $suyo, ! $gano);
+        $sumar($mia, $cambio, $gano, self::MEDALLAS[$gano ? 'victoria' : 'derrota']);
+        $sumar($rival, $suyo, ! $gano, $gano ? 0 : self::MEDALLAS['defensa']);
 
         self::borrarViejas($personaje->id);
         $pelea = ArenaPelea::create(['atacante_id' => $personaje->id, 'defensor_id' => $rival->personaje_id, 'gano' => $gano,
-            'cambio_atacante' => $cambio, 'cambio_defensor' => $suyo, 'duelos' => $duelos]);
+            'cambio_atacante' => $cambio, 'cambio_defensor' => $suyo, 'duelos' => $duelos, 'es_revancha' => $revancha]);
         if (! self::esBot($rival->personaje)) {
             [$a, $b] = $pelea->marcador();
             NotificacionJuego::avisar($rival->personaje_id, '🏟️', $gano
-                ? "{$personaje->nombre} le ganó a tu equipo en la Arena ({$a} a {$b}): " . ($suyo ? "perdiste " . abs($suyo) . ' puntos.' : 'no perdiste puntos.')
-                : "Tu equipo le ganó a {$personaje->nombre} defendiendo en la Arena ({$b} a {$a})" . ($suyo ? ": +{$suyo} puntos." : '.'));
+                ? "{$personaje->nombre} " . ($revancha ? 'se tomó la revancha y ' : '') . "le ganó a tu equipo en la Arena ({$a} a {$b}): " . ($suyo ? "perdiste " . abs($suyo) . ' puntos.' : 'no perdiste puntos.') . ($revancha ? '' : ' Tenés una revancha.')
+                : "Tu equipo le ganó a {$personaje->nombre} defendiendo en la Arena ({$b} a {$a})" . ($suyo ? ": +{$suyo} puntos y " : ': ') . self::MEDALLAS['defensa'] . ' medalla.');
         }
 
         return $pelea;

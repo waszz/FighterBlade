@@ -264,6 +264,7 @@ def recetas(): return {
  'veneno':(lambda:A(26).anillo('#3fae1e','#d6ff7a').humo(18,'#2f7d18',.4,76,(40,70),105).burbujas(20,[('#5fd62e','#d6ff7a'),('#9a4be0','#e3b6ff'),('#5fd62e','#d6ff7a')]).chispas(12,['#c9ff6b'],(1,2),80),'#5fd62e',.45),
  'furia':(lambda:A(27).anillo('#ff1f3d','#ffc2cb').humo(18,'#4a0010',.55,76,(42,75),130).ramas(5,'#ff1f3d','#ffd9de',2.2).chispas(30,['#ff3b5e','#ffb3bf','#ff1f3d'],(1,2.6),82,175),'#ff1f3d',.6),
  'prisma':(lambda:A(28).anillo('#ff5ac8','#7ff3ff').chispas(12,['#ff7ab8','#ffe27a','#8affc0','#7fd4ff','#c9a0ff'],(1.6,2.8),84,165,'estrella').vuelan(10,[('#ff9ad6','#ffe6f6','#c43f9a'),('#8ff0ff','#ffffff','#2fa6d0'),('#ffe58a','#ffffff','#d6a21a')],'cristal',(5,10),(66,88),(5,160)),'#c9a0ff',.45),
+ 'coliseo':(lambda:A(29).anillo('#ffb02e','#fff0a0').humo(16,'#a8743a',.38,80,(40,70),45).destellos(7,'#ffcf6b',(85,130),.45).vuelan(16,[('#e8a51c','#fff0a0','#7a4300'),('#c8202c','#ff8a7a','#4a0008')],'hoja',(7,12),(66,88),(5,165)).chispas(22,['#ffe58a','#ff7a3a'],(1.2,2.6),80,165),'#ffae1f',.5),
 }
 def lenguas(sal):
     """La máscara de x-aura-silueta: manchas altas que se repiten sin cortes. La unión va por donde hay menos, y ahí queda vacía"""

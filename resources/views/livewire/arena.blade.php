@@ -1,5 +1,7 @@
 @php
     use App\Models\Arena;
+    use App\Models\ArenaSemana;
+    use App\Support\TiendaArena;
     $miles = fn ($n) => number_format((int) $n, 0, ',', '.');
     $boton = 'metal-boton rounded-lg px-4 py-2 text-sm font-bold text-white bg-gradient-to-b disabled:opacity-50 disabled:cursor-not-allowed';
     $liga = Arena::liga((int) $arena->puntos);
@@ -14,15 +16,22 @@
     <div class="metal-panel rounded-xl p-4">
         <h2 class="flex items-center justify-center gap-2 text-2xl font-bold text-yellow-300 [text-shadow:0_2px_0_#000]"><x-icono-seccion nombre="arena" class="!w-10 !h-10" /> Arena</h2>
         <p class="mt-1 text-center text-sm text-gray-300">Tu equipo de {{ Arena::SETS }} sets contra el de otro jugador. Gana el primero que llega a {{ Arena::VICTORIAS }}.</p>
-        <div class="mt-3 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+        <div class="mt-3 grid grid-cols-2 gap-2 text-center sm:grid-cols-5">
             <div class="metal-caja rounded-lg p-2"><span class="block text-xs text-gray-300">Puntos</span><b class="text-lg">{{ $miles($arena->puntos) }}</b></div>
             <div class="metal-caja rounded-lg p-2"><span class="block text-xs text-gray-300">Liga</span><b class="text-lg {{ $liga['texto'] }}">{{ $liga['nombre'] }}</b></div>
             <div class="metal-caja rounded-lg p-2"><span class="block text-xs text-gray-300">Puesto</span><b class="text-lg">{{ $puesto ? $puesto . '.º' : '—' }}</b></div>
             <div class="metal-caja rounded-lg p-2"><span class="block text-xs text-gray-300">Ganadas / perdidas</span><b class="text-lg">{{ \App\Models\Personaje::ganadasPerdidas($arena->ganadas, $arena->perdidas) }}</b></div>
+            <div class="metal-caja rounded-lg p-2 max-sm:col-span-2"><span class="block text-xs text-gray-300">Medallas</span><x-medallas :cuantas="$arena->medallas" class="text-lg" /></div>
         </div>
         @if ($sigue)
             <p class="mt-2 text-center text-xs text-gray-300">Te faltan {{ $miles($sigue['desde'] - $arena->puntos) }} puntos para la liga {{ $sigue['nombre'] }}.</p>
         @endif
+    </div>
+
+    <div class="grid grid-cols-3 gap-2">
+        @foreach (\App\Livewire\Arena::PESTANAS as $clave => $nombre)
+            <button type="button" wire:click="ver('{{ $clave }}')" class="{{ $boton }} !px-1 {{ $pestana === $clave ? 'from-emerald-500 to-emerald-800' : 'from-gray-600 to-gray-800' }}">{{ $nombre }}</button>
+        @endforeach
     </div>
     @endunless
 
@@ -64,9 +73,91 @@
             </ol>
             <div class="mt-4 text-center {{ $reciente ? 'arena-aparece' : '' }}" style="--turno:{{ count($duelos) }}">
                 <p class="text-2xl font-extrabold [text-shadow:0_2px_0_#000] {{ $gane ? 'text-emerald-300' : 'text-red-400' }}">{{ $gane ? '¡Ganaste' : 'Perdiste' }} {{ $ataque ? "{$golesA} a {$golesB}" : "{$golesB} a {$golesA}" }}{{ $gane ? '!' : '' }}</p>
-                <p class="mt-1 font-bold {{ $cambio < 0 ? 'text-red-300' : 'text-emerald-300' }}">{{ $conSigno($cambio) }} puntos</p>
-                <button type="button" wire:click="cerrarResultado" wire:loading.attr="disabled" class="{{ $boton }} mt-3 from-emerald-500 to-emerald-800">Volver a la Arena</button>
+                <p class="mt-1 flex items-center justify-center gap-3 font-bold">
+                    <span class="{{ $cambio < 0 ? 'text-red-300' : 'text-emerald-300' }}">{{ $conSigno($cambio) }} puntos</span>
+                    @if ($medallas = $resultado->medallasDe($personajeId))<x-medallas :cuantas="$medallas" />@endif
+                </p>
+                <div class="mt-3 flex flex-wrap justify-center gap-2">
+                    @if ($resultado->daRevancha($personajeId))
+                        <button type="button" wire:click="revancha({{ $resultado->id }})" wire:loading.attr="disabled" class="{{ $boton }} from-red-500 to-red-800">Revancha</button>
+                    @endif
+                    <button type="button" wire:click="cerrarResultado" wire:loading.attr="disabled" class="{{ $boton }} from-emerald-500 to-emerald-800">Volver a la Arena</button>
+                </div>
             </div>
+        </div>
+    @elseif ($pestana === 'tienda')
+        {{-- ===== Tienda: se paga con medallas ===== --}}
+        <div class="metal-panel rounded-xl p-4" wire:key="tienda">
+            <p class="mb-3 text-center text-sm text-gray-300">Cada pelea da medallas: {{ Arena::MEDALLAS['victoria'] }} si ganás, {{ Arena::MEDALLAS['derrota'] }} si perdés y {{ Arena::MEDALLAS['defensa'] }} cuando tu equipo gana defendiendo.</p>
+            <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
+                @foreach (TiendaArena::PREMIOS + TiendaArena::cosmeticos() as $clave => $premio)
+                    @php
+                        $cosmetico = $premio['tipo'] ?? null;
+                        $tiene = $cosmetico && in_array($clave, $comprados, true);
+                        $detalle = match ($cosmetico ?? $clave) {
+                            'gemas'  => TiendaArena::GEMAS_CADA_TIPO . ' de cada tipo, para la Herrería.',
+                            'piedra' => 'Evita que se rompa lo que forjás.',
+                            'cofre'  => "Un cofre de nivel {$personaje->nivel}.",
+                            'titulo' => 'Título para debajo de tu nombre.',
+                            'marco'  => 'Marco para tu foto.',
+                            'aura'   => 'Aura para tu luchador y tu personaje.',
+                        };
+                    @endphp
+                    <div class="metal-caja flex flex-col items-center gap-2 rounded-lg p-3 text-center" wire:key="premio-{{ $clave }}">
+                        <div class="flex h-36 w-full items-center justify-center overflow-hidden">
+                            @switch ($cosmetico ?? $clave)
+                                @case('gemas') <img src="{{ asset('images/iconos/gema-equipo.png?v=2') }}" alt="" loading="lazy" class="h-20 object-contain [filter:drop-shadow(0_4px_4px_#000)]"> @break
+                                @case('piedra') <img src="{{ asset('images/hallazgos/piedra.webp?v=2') }}" alt="" loading="lazy" class="h-20 object-contain [filter:drop-shadow(0_4px_4px_#000)]"> @break
+                                @case('cofre') <img src="{{ asset('storage/posts/' . \App\Support\RecompensasTorre::cofre(max(1, $personaje->nivel))['imagen']) }}" alt="" loading="lazy" class="h-24 object-contain [filter:drop-shadow(0_4px_4px_#000)]"> @break
+                                @case('titulo') <div><p class="font-bold">{{ $personaje->nombre }}</p><p class="titulo-puesto">{{ $premio['nombre'] }}</p></div> @break
+                                @case('marco') <img src="{{ asset('storage/' . $personaje->fotoChat()) }}" alt="" class="h-20 w-20 rounded-full object-cover {{ $premio['clase'] }}"> @break
+                                @case('aura')
+                                    @if ($gif = $personaje->post?->gif)
+                                        @php $factor = round(0.62 * \App\Models\Post::AURA_ALTO / max(\App\Models\Post::AURA_ALTO, \App\Models\Post::medidaAura($gif)['alto']), 2); @endphp
+                                        <div class="self-end pb-1"><x-con-aura :aura="$premio['dibujo']" :gif="$gif" :factor="$factor" mini><img src="{{ asset('storage/' . $gif) }}" alt="" style="{{ \App\Models\Post::estiloGif($gif, $factor) }}" class="block max-w-none"></x-con-aura></div>
+                                    @endif
+                                    @break
+                            @endswitch
+                        </div>
+                        <p class="font-bold leading-tight text-yellow-300">{{ $premio['nombre'] }}</p>
+                        <p class="text-xs text-gray-300">{{ $detalle }}</p>
+                        @if ($tiene)
+                            <p class="mt-auto text-sm font-bold text-emerald-300">Ya lo tenés</p>
+                            <p class="text-xs text-gray-300">Ponételo en Extras → Cosméticos.</p>
+                        @else
+                            <x-medallas :cuantas="$premio['medallas']" :tengo="$arena->medallas" class="mt-auto" />
+                            <x-confirmar titulo="¿Cambiar tus medallas?" :texto="'Recibís: ' . e($premio['nombre']) . '.'" accion="canjear" :parametros="[$clave]" boton="Cambiar" color="from-emerald-500 to-emerald-800">
+                                <button type="button" @disabled($arena->medallas < $premio['medallas']) class="{{ $boton }} w-full !py-1.5 from-emerald-500 to-emerald-800">Cambiar</button>
+                            </x-confirmar>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @elseif ($pestana === 'ranking')
+        @if ($campeon)
+            <p class="metal-panel rounded-xl p-3 text-center font-bold" wire:key="campeon"><span class="titulo-puesto">Campeón de la Arena</span>: <span class="{{ $campeon->claseNombre() }}">{{ $campeon->nombre }}</span></p>
+        @endif
+        <div class="metal-panel rounded-xl p-3 sm:p-4" wire:key="ranking">
+            <h3 class="mb-3 text-center text-lg font-bold text-yellow-300">Ranking de la Arena</h3>
+            @if ($ranking->isEmpty())
+                <p class="text-center text-sm text-gray-300">Todavía no peleó nadie. ¡Podés ser el primero!</p>
+            @else
+                <x-ranking :filas="$ranking" />
+            @endif
+        </div>
+        <div class="metal-panel rounded-xl p-4" wire:key="premios">
+            <h3 class="mb-2 text-lg font-bold text-yellow-300">Premios del lunes</h3>
+            @foreach (['1.º' => ArenaSemana::PREMIOS[1], '2.º' => ArenaSemana::PREMIOS[2], '3.º' => ArenaSemana::PREMIOS[3], '4.º al 10.º' => ArenaSemana::PREMIOS[10], 'Los demás, con ' . ArenaSemana::PELEAS_RESTO . ' peleas' => ArenaSemana::PREMIO_RESTO] as $lugar => $premio)
+                <div class="metal-caja mb-1.5 flex items-center gap-3 rounded-lg px-3 py-1 text-sm">
+                    <b class="min-w-0 flex-1 text-gray-200">{{ $lugar }}</b>
+                    @if ($premio['esmeraldas'])
+                        <span class="flex items-center gap-1 font-bold"><img src="{{ asset('images/diamante.png?v=3') }}" alt="Esmeraldas" class="h-5 w-5"><span class="num-esmeralda">{{ $premio['esmeraldas'] }}</span></span>
+                    @endif
+                    <x-medallas :cuantas="$premio['medallas']" class="w-12" />
+                </div>
+            @endforeach
+            <p class="mt-2 text-xs text-gray-300">Cuentan los que atacaron al menos una vez en la semana. El primero lleva el título «Campeón de la Arena» hasta el lunes siguiente. Después de los premios, los puntos de todos se acercan un poco a {{ $miles(Arena::PUNTOS) }}.</p>
         </div>
     @else
         {{-- ===== Mi equipo ===== --}}
@@ -174,27 +265,20 @@
                             [$ga, $gb] = $fila->marcador();
                             $cambio = $ataque ? $fila->cambio_atacante : $fila->cambio_defensor;
                         @endphp
-                        <li wire:key="historial-{{ $fila->id }}">
-                            <button type="button" wire:click="verResultado({{ $fila->id }})" class="metal-caja flex w-full items-center gap-2 rounded-lg p-2 text-left text-sm hover:brightness-125">
-                                <b class="w-20 shrink-0 {{ $gane ? 'text-emerald-300' : 'text-red-300' }}">{{ $gane ? 'Ganaste' : 'Perdiste' }}</b>
-                                <span class="min-w-0 flex-1 truncate">{{ $ataque ? 'Atacaste a' : 'Te atacó' }} <b>{{ ($ataque ? $fila->defensor : $fila->atacante)?->nombre ?? 'un jugador' }}</b></span>
+                        <li wire:key="historial-{{ $fila->id }}" class="flex gap-1.5">
+                            <button type="button" wire:click="verResultado({{ $fila->id }})" class="metal-caja flex min-w-0 flex-1 items-center gap-2 rounded-lg p-2 text-left max-sm:flex-wrap max-sm:gap-y-0.5 text-sm hover:brightness-125">
+                                <b class="w-20 shrink-0 max-sm:flex-1 {{ $gane ? 'text-emerald-300' : 'text-red-300' }}">{{ $gane ? 'Ganaste' : 'Perdiste' }}</b>
+                                <span class="min-w-0 flex-1 truncate max-sm:order-last max-sm:flex-none max-sm:w-full">{{ $ataque ? ($fila->es_revancha ? 'Tu revancha contra' : 'Atacaste a') : ($fila->es_revancha ? 'Su revancha:' : 'Te atacó') }} <b>{{ ($ataque ? $fila->defensor : $fila->atacante)?->nombre ?? 'un jugador' }}</b></span>
                                 <span class="shrink-0 font-bold">{{ $ataque ? "{$ga} a {$gb}" : "{$gb} a {$ga}" }}</span>
                                 <span class="w-8 shrink-0 text-right font-bold {{ $cambio < 0 ? 'text-red-300' : 'text-emerald-300' }}">{{ $conSigno($cambio) }}</span>
                             </button>
+                            @if ($fila->daRevancha($personajeId))
+                                <button type="button" wire:click="revancha({{ $fila->id }})" wire:loading.attr="disabled" class="{{ $boton }} shrink-0 !px-3 !py-1 from-red-500 to-red-800">Revancha</button>
+                            @endif
                         </li>
                     @endforeach
                 </ul>
             </div>
         @endif
-
-        {{-- ===== Ranking ===== --}}
-        <div class="metal-panel rounded-xl p-3 sm:p-4" wire:key="ranking">
-            <h3 class="mb-3 text-center text-lg font-bold text-yellow-300">Ranking de la Arena</h3>
-            @if ($ranking->isEmpty())
-                <p class="text-center text-sm text-gray-300">Todavía no peleó nadie. ¡Podés ser el primero!</p>
-            @else
-                <x-ranking :filas="$ranking" />
-            @endif
-        </div>
     @endif
 </div>

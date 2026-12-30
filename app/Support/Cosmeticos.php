@@ -111,6 +111,11 @@ class Cosmeticos
         'titulo_mares' => ['tipo' => 'titulo', 'nombre' => 'Señor de los Mares', 'pide' => ['peces', 12]],
         'titulo_suerte' => ['tipo' => 'titulo', 'nombre' => 'Elegido por la Suerte', 'pide' => ['extraordinarios', 1]],
         'titulo_leyenda' => ['tipo' => 'titulo', 'nombre' => 'Leyenda Viviente', 'pide' => ['zonas', 41]],
+        // De la Arena: se cambian por medallas (App\Support\TiendaArena). El de campeón pasa de mano en mano cada lunes (App\Models\ArenaSemana)
+        'titulo_gladiador' => ['tipo' => 'titulo', 'nombre' => 'Gladiador', 'medallas' => 80],
+        'titulo_campeon_arena' => ['tipo' => 'titulo', 'nombre' => 'Campeón de la Arena', 'como' => 'Terminá primero la semana de la Arena. Se lleva hasta el lunes siguiente'],
+        'marco_gladiador' => ['tipo' => 'marco', 'nombre' => 'Marco del Gladiador', 'medallas' => 120, 'clase' => 'cos-marco-gladiador'],
+        'aura_coliseo' => ['tipo' => 'aura', 'nombre' => 'Aura del Coliseo', 'medallas' => 300, 'dibujo' => 'coliseo'],
         'marco_viajero' => ['tipo' => 'marco', 'nombre' => 'Marco del Viajero', 'pide' => ['zonas', 3], 'clase' => 'cos-marco-viajero'],
         'marco_bosque' => ['tipo' => 'marco', 'nombre' => 'Marco del Bosque', 'pide' => ['zonas', 8], 'clase' => 'cos-marco-bosque'],
         'marco_mares' => ['tipo' => 'marco', 'nombre' => 'Marco de los Mares', 'pide' => ['zonas', 15], 'clase' => 'cos-marco-mares'],
@@ -148,6 +153,7 @@ class Cosmeticos
         'sombra'   => ['#3a0a78', '#9a3cf0', 44, 1.15],
         'furia'    => ['#a30018', '#ff3b52', 38, 1.2],
         'sagrada'  => ['#e08a00', '#ffeaa0', 20, 1],
+        'coliseo'  => ['#a01810', '#ffc23d', 36, 1],
         'prisma'   => ['#ff2ea6', '#ff8ad8', 30, .9],
     ];
 
@@ -166,6 +172,12 @@ class Cosmeticos
 
     public static function comoSeGana(array $cosmetico): string
     {
+        if (isset($cosmetico['medallas'])) {
+            return "Se cambia por {$cosmetico['medallas']} medallas en la Arena";
+        }
+        if (isset($cosmetico['como'])) {
+            return $cosmetico['como'];
+        }
         [$que, $cuantos] = $cosmetico['pide'];
 
         return sprintf(self::PIDE[$que][$cuantos > 1], $cuantos) . (in_array($que, self::PIDE_APARTE, true) ? '' : ' en tus expediciones');
