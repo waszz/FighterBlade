@@ -81,10 +81,11 @@ class Misiones extends Component
         if ($personaje->viajando_hasta && now()->lt($personaje->viajando_hasta)) {
             return 'Estás viajando. Peleá cuando llegues.';
         }
-        if ($personaje->fin_exploracion && now()->lt($personaje->fin_exploracion)) {
-            return $personaje->exploracion_duracion > 0
-                ? 'Estás de expedición. Terminá la expedición antes de pelear.'
-                : 'Te estás recuperando. Esperá para pelear.';
+        if ($personaje->estaDeExpedicion()) {
+            return 'Estás de expedición. Terminá la expedición antes de pelear.';
+        }
+        if ($personaje->segundosRecuperacion() > 0) {
+            return 'Te estás recuperando. Esperá para pelear.';
         }
         // En combate: enemigo guardado, o marca de combate con un enemigo cargado en la sesión
         if ($personaje->enemigo_actual_id || (session('combate_activo') === true && session()->has('enemigo'))) {

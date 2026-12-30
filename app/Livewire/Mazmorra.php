@@ -145,10 +145,11 @@ class Mazmorra extends Component
         if ($personaje->viajando_hasta && now()->lt($personaje->viajando_hasta)) {
             return 'Estás viajando. Peleá cuando llegues.';
         }
-        if ($personaje->fin_exploracion && now()->lt($personaje->fin_exploracion)) {
-            return $personaje->exploracion_duracion > 0
-                ? 'Estás de expedición. Terminá la expedición antes de pelear.'
-                : 'Te estás recuperando. Esperá para pelear.';
+        if ($personaje->estaDeExpedicion()) {
+            return 'Estás de expedición. Terminá la expedición antes de pelear.';
+        }
+        if ($personaje->segundosRecuperacion() > 0) {
+            return 'Te estás recuperando. Esperá para pelear.';
         }
         if ($personaje->enemigo_actual_id || (session('combate_activo') === true && session()->has('enemigo'))) {
             return 'Terminá tu combate actual antes de pelear.';

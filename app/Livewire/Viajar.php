@@ -78,8 +78,8 @@ class Viajar extends Component
 
    private function noPuedeViajar(): bool
 {
-    // Explorando
-    $explorando = $this->personaje->fin_exploracion && now()->lt($this->personaje->fin_exploracion);
+    // Explorando o recuperándose (con una expedición terminada, por cobrar, sí se puede)
+    $explorando = $this->personaje->estaDeExpedicion() || $this->personaje->segundosRecuperacion() > 0;
 
     // Combate activo
     $combateActivo = session('combate_activo', false);

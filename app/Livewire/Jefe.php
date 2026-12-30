@@ -123,10 +123,11 @@ class Jefe extends Component
         if ($personaje->viajando_hasta && now()->lt($personaje->viajando_hasta)) {
             return 'Estás viajando. Esperá a llegar.';
         }
-        if ($personaje->fin_exploracion && now()->lt($personaje->fin_exploracion)) {
-            return $personaje->exploracion_duracion > 0
-                ? 'Estás de expedición. Terminá la expedición primero.'
-                : 'Te estás recuperando. Esperá un momento.';
+        if ($personaje->estaDeExpedicion()) {
+            return 'Estás de expedición. Terminá la expedición primero.';
+        }
+        if ($personaje->segundosRecuperacion() > 0) {
+            return 'Te estás recuperando. Esperá un momento.';
         }
         if ($personaje->enemigo_actual_id || $personaje->enemigo_actual_personaje_id || $personaje->mision_activa_id || $personaje->torre_piso_activo
             || (session('combate_activo') === true && session()->has('enemigo'))) {

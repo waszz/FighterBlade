@@ -130,21 +130,24 @@
 
             {{-- Explorando: cuenta regresiva y cancelar. Al llegar a 0 avisa a la Ciudad para que aparezca el enemigo --}}
             @php
+                $porCobrar = $personaje->expedicionPorCobrar();
                 $finExplorando = $personaje->fin_exploracion && $personaje->exploracion_duracion > 0
                     ? \Carbon\Carbon::parse($personaje->fin_exploracion) : null;
-                $segundosExplorando = $finExplorando ? max(0, $finExplorando->timestamp - now()->timestamp) : 0;
+                $segundosExplorando = $finExplorando && ! $porCobrar ? max(0, $finExplorando->timestamp - now()->timestamp) : 0;
             @endphp
             {{-- Contenedores fijos (display: contents) para los paneles que aparecen y desaparecen: si el @if quedara suelto,
                  Livewire empareja mal los elementos al redibujar y pisa el componente de stats de abajo (se traba el juego) --}}
             <div wire:key="panel-explorando" class="contents">
             @if ($finExplorando)
                 <div wire:key="explorando-{{ $finExplorando->timestamp }}"
-                     x-data="{ fin: Date.now() / 1000 + {{ $segundosExplorando }}, s: {{ $segundosExplorando }}, avisado: false }"
+                     x-data="{ fin: Date.now() / 1000 + {{ $segundosExplorando }}, s: {{ $segundosExplorando }}, avisado: @js($porCobrar) }"
                      x-init="const t = setInterval(() => {
                                  s = Math.max(0, Math.ceil(fin - Date.now() / 1000));
-                                 if (s <= 0 && !avisado) {
-                                     avisado = true; clearInterval(t);
-                                     setTimeout(() => $wire.recargarPersonaje(), 1200);
+                                 if (s > 0) return;
+                                 clearInterval(t);
+                                 if (!avisado) {
+                                     avisado = true;
+                                     setTimeout(() => $el.isConnected && $wire.recargarPersonaje(), 1200);
                                  }
                              }, 250)"
                      class="metal-caja border-sky-500 w-full p-2 rounded-lg text-center font-mono">
@@ -154,6 +157,7 @@
                         {{ gmdate('i:s', $segundosExplorando) }}
                     </p>
                     <p class="text-sm font-bold text-yellow-300" x-show="s <= 0" x-cloak>¡Encontraste un enemigo!</p>
+                    <p class="text-xs text-gray-300" x-show="s <= 0" x-cloak>Te espera en la Ciudad</p>
                     <button wire:click="cancelarExploracion" wire:loading.attr="disabled" x-show="s > 0"
                             class="metal-boton mt-1 w-full py-1 rounded text-xs font-bold text-white bg-gradient-to-b from-red-500 to-red-800">
                         Cancelar expedición

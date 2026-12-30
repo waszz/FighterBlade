@@ -439,6 +439,17 @@ class Explorar extends Component
         // 9️⃣ Exploración
         $finExploracion = $this->personaje->fin_exploracion;
 
+        // Sin hora de fin: su rival ya apareció (queda cerrada) o se cortó justo al aparecer (se cobra ahora)
+        if (! $finExploracion && ! $this->enemigo && $this->personaje->exploracion_duracion > 0) {
+            if (($this->personaje->expedicion['cobrada'] ?? true) === false) {
+                $this->generarYGuardarEnemigo();
+                return;
+            }
+            $this->personaje->exploracion_duracion = 0;
+            $this->personaje->minutos_originales   = null;
+            $this->personaje->save();
+        }
+
         // (si ya hay un enemigo cargado —PvP, misión, caza— no se toca)
         if ($finExploracion && ! $this->enemigo) {
             $finExploracionCarbon = \Carbon\Carbon::parse($finExploracion);
@@ -655,6 +666,8 @@ public function colorBarraPorStat($valor)
                 $this->personaje->comerciante_reciente = false;
             }
             $this->personaje->enemigo_actual_id = $enemigo->id;
+            // La expedición ya está cobrada: lo que quede de ella es este rival (sus premios salen de minutos_originales)
+            $this->personaje->exploracion_duracion = 0;
             // Con qué + sale (ver App\Support\PoderRival)
             $this->personaje->enemigo_forja = \App\Support\PoderRival::alAzar('explorar', (int) $enemigo->nivel);
             $this->personaje->save();
@@ -753,7 +766,12 @@ public function colorBarraPorStat($valor)
             return;
         }
 
-        // Terminó de explorar pero se sigue recuperando de un PvP: la exploración se estira (no se limpia nada)
+        // En la pantalla hay otra pelea o su resultado: la expedición espera, su rival aparece al volver a la Ciudad
+        if ($this->enemigo) {
+            return;
+        }
+
+        // Terminó de explorar pero se sigue recuperando de otra pelea: la exploración se estira (no se limpia nada)
         if ($this->personaje->exploracion_duracion > 0 && $this->personaje->fin_recuperacion && now()->lt($this->personaje->fin_recuperacion)) {
             $this->generarYGuardarEnemigo();
             return;
@@ -1171,9 +1189,7 @@ public function colorBarraPorStat($valor)
         }
 
         $this->personaje->oro -= $costoOro;
-        $this->personaje->exploracion_duracion = 0;
-        $this->personaje->fin_exploracion      = null; // <--- importante para que el contador desaparezca
-        $this->personaje->fin_recuperacion     = null;
+        $this->personaje->recuperarse();
         $this->personaje->save();
 
         $this->dispatch('recuperacionCompleta');
@@ -1219,7 +1235,13 @@ public function colorBarraPorStat($valor)
 
     private function determinarGanador()
     {
-        $minutosOriginales = (int) ($this->personaje->minutos_originales ?? $this->personaje->exploracion_duracion ?? 5);
+        // Pelea de otra cosa (caza, misión, PvP...) con una expedición en curso o por cobrar: la expedición queda como está
+        // y sus minutos no cuentan para esta pelea
+        $esDeExpedicion    = $this->esExploracion();
+        $guardaExpedicion  = ! $esDeExpedicion && $this->personaje->exploracion_duracion > 0;
+        $minutosOriginales = $esDeExpedicion ? (int) ($this->personaje->minutos_originales ?? $this->personaje->exploracion_duracion ?? 5) : 0;
+        // Con una expedición guardada, fin_exploracion es de ella: la recuperación va aparte
+        $columnaRecuperacion = $guardaExpedicion ? 'fin_recuperacion' : 'fin_exploracion';
 
 // No mapees ni hagas match, porque el minuto original ya es el correcto para drop y recompensas
         $statsOriginal = null;
@@ -1384,14 +1406,14 @@ public function colorBarraPorStat($valor)
     });
 if ($tieneSiempreEnPie) {
         // Aplica reducción 100% al tiempo de recuperación
-        $this->personaje->fin_exploracion = now();
+        $this->personaje->$columnaRecuperacion = now();
     } else {
             // Recuperación por derrota según el nivel; la poción de recuperación la deja en 15 s como máximo
             $segundos = \App\Support\Cocina::recuperacion($this->personaje, self::segundosRecuperacion($this->personaje->nivel, 'Derrota', $this->esPvp));
             if ($usarPocionRecuperacion) {
                 $segundos = min($segundos, 15);
             }
-            $this->personaje->fin_exploracion = now()->addSeconds($segundos);
+            $this->personaje->$columnaRecuperacion = now()->addSeconds($segundos);
         }
 
         } else {
@@ -1486,7 +1508,7 @@ if ($tieneSiempreEnPie) {
             'ciudad_id'         => $this->ciudadActual->id ?? null,
             // Para "Mis Drops": de dónde salió la pelea y cuántos minutos se exploró
             'origen'            => $origenPelea,
-            'minutos'           => (int) ($this->personaje->exploracion_duracion ?? 0) ?: null,
+            'minutos'           => ($minutosOriginales && $this->esZonaInicial() ? self::MINUTOS_ZONA_INICIAL : $minutosOriginales) ?: null,
             'escenario_mision'  => $this->escenarioMision,
             'rondas'            => $this->resultadosRondas,
             'vista'             => $this->estadoVistaPelea(),
@@ -1518,7 +1540,7 @@ if ($tieneSiempreEnPie) {
         if ($this->resultadoFinal !== 'Derrota' && ! $this->esDuelo) {
             $siempreEnPie = $this->poderesDelPersonajeEnPelea()
                 ->contains(fn ($poder) => strtoupper($poder['nombre'] ?? '') === 'SIEMPRE EN PIE');
-            $this->personaje->fin_exploracion = $siempreEnPie
+            $this->personaje->$columnaRecuperacion = $siempreEnPie
                 ? now()
                 : now()->addSeconds(\App\Support\Cocina::recuperacion($this->personaje, self::segundosRecuperacion($this->personaje->nivel, (string) $this->resultadoFinal, $this->esPvp)));
         }
@@ -1546,7 +1568,8 @@ if ($tieneSiempreEnPie) {
             $this->avisarAlRivalPvp();
         }
         // Mostrar el contador de recuperación sin recargar la página
-        $restante = $this->personaje->fin_exploracion ? now()->diffInSeconds($this->personaje->fin_exploracion, false) : 0;
+        // (con una expedición guardada lo muestra el panel: este contador, con una expedición, hace aparecer a su rival)
+        $restante = ! $guardaExpedicion && $this->personaje->fin_exploracion ? now()->diffInSeconds($this->personaje->fin_exploracion, false) : 0;
         $this->tiempoExploracion = $restante > 0 ? (int) ceil($restante) : null;
 
         // 🎯 Cacería: ganada solo con victoria; con derrota o empate la bestia se escapa
@@ -1604,8 +1627,8 @@ if ($tieneSiempreEnPie) {
             $intentoJefe->save();
         }
 
-        // Finalizamos el combate y actualizamos (un duelo aceptado mientras explora no corta la exploración)
-        if (! $this->esDuelo) {
+        // Finalizamos el combate y actualizamos (una expedición en curso o por cobrar queda guardada, sea cual sea la otra pelea)
+        if (! $guardaExpedicion) {
             $this->personaje->exploracion_duracion = 0;
             $this->personaje->minutos_originales   = null;
         }
@@ -3952,6 +3975,11 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
 
     public function huir()
     {
+        // Huir del rival de la expedición la cierra; huir de otra pelea la deja esperando
+        if ($this->personaje && $this->enemigo && $this->esExploracion()) {
+            $this->personaje->exploracion_duracion = 0;
+            $this->personaje->minutos_originales   = null;
+        }
         // Huir de una bestia: se escapa (la cacería ya se gastó)
         $this->cazaActiva()?->update(['estado' => 'perdida']);
         if ($this->personaje) {
@@ -3973,6 +4001,12 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
         $this->resultadosRondas      = [];
         // Listos para el próximo enemigo (solo se ven cuando hay uno)
         $this->mostrarBotonesBatalla = true;
+
+        // Tenía una expedición terminada: aparece su rival, como al entrar a la Ciudad
+        if ($this->personaje?->expedicionPorCobrar()) {
+            $this->esPvp = false;
+            $this->generarYGuardarEnemigo();
+        }
     }
 
     // El ojo de la zona: ver o no a la mascota puesta al lado del personaje. El poder no cambia

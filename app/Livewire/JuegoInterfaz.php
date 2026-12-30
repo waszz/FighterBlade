@@ -192,7 +192,7 @@ public function calcularStatsTotales()
     public function cancelarExploracion()
     {
         $personaje = Personaje::find($this->personaje->id);
-        if ($personaje->exploracion_duracion > 0 && $personaje->fin_exploracion && now()->lt($personaje->fin_exploracion)) {
+        if ($personaje->estaDeExpedicion()) {
             $personaje->fin_exploracion = null;
             $personaje->exploracion_duracion = 0;
             $personaje->expedicion = null; // cancelar pierde los hallazgos
@@ -220,16 +220,7 @@ public function calcularStatsTotales()
         }
 
         $personaje->oro -= $costo;
-        if ($personaje->exploracion_duracion > 0) {
-            // Lo atacaron mientras exploraba: la exploración sigue. Si ya había terminado y solo se estiraba
-            // por la recuperación (ver Explorar::generarYGuardarEnemigo), el enemigo aparece ya
-            if ($personaje->fin_recuperacion && $personaje->fin_exploracion?->eq($personaje->fin_recuperacion)) {
-                $personaje->fin_exploracion = now();
-            }
-        } else {
-            $personaje->fin_exploracion = null;
-        }
-        $personaje->fin_recuperacion = null;
+        $personaje->recuperarse();
         $personaje->save();
 
         $this->dispatch('success', ['message' => "Te recuperaste pagando $costo de oro."]);

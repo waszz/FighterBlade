@@ -188,6 +188,31 @@ protected $casts = [
         return max(0, $segundos);
     }
 
+    // Todavía está afuera. Una expedición que ya terminó y espera que la cobre no cuenta: se puede hacer lo demás y sigue
+    // esperando (tampoco la que solo se estira por una recuperación: ver Explorar::generarYGuardarEnemigo)
+    public function estaDeExpedicion(): bool
+    {
+        return $this->exploracion_duracion > 0 && $this->fin_exploracion && now()->lt($this->fin_exploracion)
+            && ! $this->fin_recuperacion?->eq($this->fin_exploracion);
+    }
+
+    // La expedición terminó y todavía no apareció su rival
+    public function expedicionPorCobrar(): bool
+    {
+        return $this->exploracion_duracion > 0 && $this->fin_exploracion && ! $this->estaDeExpedicion();
+    }
+
+    // Termina la recuperación ya (con oro). La expedición, en curso o por cobrar, no se toca. No guarda
+    public function recuperarse(): void
+    {
+        if (! ($this->exploracion_duracion > 0)) {
+            $this->fin_exploracion = null;
+        } elseif ($this->fin_recuperacion && $this->fin_exploracion?->eq($this->fin_recuperacion)) {
+            $this->fin_exploracion = now(); // solo se estiraba por la recuperación: el rival aparece ya
+        }
+        $this->fin_recuperacion = null;
+    }
+
     // Qué impide cada estado (los que no están en ninguna lista, como Envenenado, Desangrado y Quemado, no impiden nada):
     //  - pelear: explorar, misiones, torre, caza y atacar a otro jugador → Aturdido y Paralizado
     //  - viajar: viajar y teletransportarse → Congelado y Paralizado

@@ -145,7 +145,7 @@ class Caza extends Component
             $this->dispatch('error', ['message' => 'Terminá tu combate actual antes de enfrentar a la bestia.']);
             return;
         }
-        if ($personaje->fin_exploracion && now()->lt($personaje->fin_exploracion)) {
+        if ($personaje->estaDeExpedicion() || $personaje->segundosRecuperacion() > 0) {
             $this->dispatch('error', ['message' => 'Te estás recuperando. Esperá para enfrentar a la bestia.']);
             return;
         }
@@ -275,10 +275,11 @@ class Caza extends Component
         if ($personaje->viajando_hasta && now()->lt($personaje->viajando_hasta)) {
             return 'Estás viajando. Cazá cuando llegues.';
         }
-        if ($personaje->fin_exploracion && now()->lt($personaje->fin_exploracion)) {
-            return $personaje->exploracion_duracion > 0
-                ? 'Estás de expedición. Terminá la expedición antes de cazar.'
-                : 'Te estás recuperando. Esperá para salir a cazar.';
+        if ($personaje->estaDeExpedicion()) {
+            return 'Estás de expedición. Terminá la expedición antes de cazar.';
+        }
+        if ($personaje->segundosRecuperacion() > 0) {
+            return 'Te estás recuperando. Esperá para salir a cazar.';
         }
         // En combate: enemigo guardado, o marca de combate con un enemigo cargado en la sesión
         if ($personaje->enemigo_actual_id || $personaje->mision_activa_id || $personaje->torre_piso_activo
