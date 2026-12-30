@@ -168,32 +168,71 @@
                     <button type="button" wire:click="ponerMejores" wire:loading.attr="disabled" class="{{ $boton }} !px-3 !py-1 from-slate-500 to-slate-800">Poner los mejores</button>
                 @endif
             </div>
-            <div class="grid grid-cols-3 gap-2 sm:grid-cols-5">
+            {{-- La formación sobre el piso de la arena. Se arrastra un luchador hasta el lugar de otro y se cambian entre ellos --}}
+            <div class="arena-escena" style="background-image:url('{{ asset('images/arena-piso.webp') }}')"
+                x-data="{
+                    toque: null, de: null, a: null, dx: 0, dy: 0, arrastro: false,
+                    baja(e, i) {
+                        this.arrastro = false;
+                        if (e.button) return;
+                        const lugares = [...$el.querySelectorAll('[data-lugar]')].map(el => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+                        this.toque = { i, x: e.clientX, y: e.clientY, lugares };
+                    },
+                    mueve(e) {
+                        if (! this.toque) return;
+                        this.dx = e.clientX - this.toque.x; this.dy = e.clientY - this.toque.y;
+                        if (this.de === null && Math.hypot(this.dx, this.dy) < 8) return;
+                        this.de = this.toque.i; this.arrastro = true;
+                        const l = this.toque.lugares, x = l[this.de].x + this.dx, y = l[this.de].y + this.dy;
+                        const cerca = l.map((p, i) => [Math.hypot(p.x - x, p.y - y), i]).sort((p, q) => p[0] - q[0])[0];
+                        this.a = cerca[1] !== this.de && cerca[0] < 110 ? cerca[1] : null;
+                    },
+                    suelta(vale) {
+                        if (vale && this.de !== null && this.a !== null) $wire.cambiarLugar(this.de, this.a);
+                        this.toque = this.de = this.a = null;
+                    },
+                }"
+                @pointermove.window="mueve($event)" @pointerup.window="suelta(true)" @pointercancel.window="suelta(false)" @dragstart.prevent
+                @click.capture="if (arrastro) { $event.stopPropagation(); $event.preventDefault(); arrastro = false }">
                 @foreach ($lugares as $i => $lugar)
-                    <div wire:key="lugar-{{ $i }}" class="metal-caja flex min-w-0 flex-col items-center rounded-lg p-2 {{ $eligiendo === $i ? '!border-yellow-400' : '' }}">
-                        <span class="mb-1.5 text-xs font-bold text-gray-300">{{ $i + 1 }}.º</span>
-                        <button type="button" wire:click="elegirLugar({{ $i }})" class="w-full min-w-0 hover:brightness-125" aria-label="Cambiar el set {{ $i + 1 }}">
-                            <x-set-arena :set="Arena::resumen($lugar)" />
-                            <span class="block truncate text-xs font-bold">{{ $lugar['post']->titulo }}</span>
-                            <span class="block text-xs {{ $lugar['prestado'] ? 'text-orange-300' : 'text-gray-300' }}">{{ $lugar['prestado'] ? 'Prestado' : "Partes +{$lugar['suman']}" }}</span>
-                            <span class="block text-xs text-gray-300">Nivel +{{ $lugar['nivel'] }}</span>
+                    @php
+                        $gif = $lugar['post']->gif ?: $lugar['post']->imagen;
+                        [$x, $y] = [[27, 36], [71, 49], [27, 67], [71, 84], [27, 98]][$i]; // dónde va el borde de abajo del cartel, en % de la escena
+                    @endphp
+                    <div wire:key="lugar-{{ $i }}" data-lugar="{{ $i }}" class="arena-lugar" style="left:{{ $x }}%;top:{{ $y }}%;z-index:{{ $y }}" @pointerdown="baja($event, {{ $i }})"
+                        :class="{ 'arena-agarrado': de === {{ $i }}, 'arena-destino': a === {{ $i }}, 'arena-elegido': {{ $eligiendo === $i ? 'true' : 'false' }} }">
+                        <button type="button" wire:click="elegirLugar({{ $i }})" class="arena-luchador" aria-label="Cambiar el set {{ $i + 1 }}: {{ $lugar['post']->titulo }}" :style="de === {{ $i }} ? `transform:translate(${dx}px,${dy}px)` : ''">
+                            <img src="{{ asset('storage/' . $gif) }}" alt="{{ $lugar['post']->titulo }}" draggable="false" style="{{ \App\Models\Post::estiloGif($gif, 0.72) }}" class="block max-w-none">
+                            <span class="arena-cartel">
+                                <x-icono-tipo :tipo="$lugar['post']->tipo ?: 'fisico'" tam="w-7 h-7" class="pointer-events-none" />
+                                <span class="text-left leading-tight">
+                                    <b class="block">{{ $i + 1 }}.º · Nv {{ $lugar['post']->nivel }}</b>
+                                    <span class="block {{ $lugar['prestado'] ? 'text-orange-300' : 'text-yellow-300' }}">{{ $lugar['prestado'] ? 'Prestado' : $miles($lugar['poder']) }}</span>
+                                </span>
+                            </span>
                         </button>
-                        <span class="mt-1 flex h-7 flex-wrap items-center justify-center gap-1">
-                            <x-icono-tipo :tipo="$lugar['post']->tipo ?: 'fisico'" tam="w-6 h-6" class="cursor-pointer" />
-                            @foreach (Arena::poderesDe($lugar) as $poder)<x-icono-poder :poder="$poder" tam="w-6 h-6" class="cursor-pointer" />@endforeach
-                        </span>
-                        <span class="mt-1 flex gap-1">
-                            <button type="button" wire:click="mover({{ $i }}, -1)" wire:loading.attr="disabled" @disabled($i === 0) aria-label="Pelea antes" class="metal-boton h-8 w-8 rounded bg-gradient-to-b from-slate-500 to-slate-800 font-bold disabled:opacity-30">‹</button>
-                            <button type="button" wire:click="mover({{ $i }}, 1)" wire:loading.attr="disabled" @disabled($i === Arena::SETS - 1) aria-label="Pelea después" class="metal-boton h-8 w-8 rounded bg-gradient-to-b from-slate-500 to-slate-800 font-bold disabled:opacity-30">›</button>
-                        </span>
                     </div>
                 @endforeach
             </div>
-            <p class="mt-3 text-xs text-gray-300">Tocá un set para cambiarlo. Cada uno pelea con el poder de sus 3 partes (rareza, + y bonus de set) más el del nivel del set: si lo mejorás en la Herrería, ya cuenta. Este equipo también te defiende cuando no estás.</p>
+            <p class="mt-3 text-xs text-gray-300">Arrastrá un luchador hasta el lugar de otro para cambiar el orden en que pelean. Tocalo para ver su poder o elegir otro set. Este equipo también te defiende cuando no estás.</p>
 
             @if ($eligiendo !== null)
                 <div class="mt-3 border-t-2 border-[#575e6a] pt-3" wire:key="elegir-{{ $eligiendo }}">
+                    @php $lugar = $lugares[$eligiendo]; @endphp
+                    <div class="metal-caja mb-3 flex items-center gap-3 rounded-lg p-3" wire:key="detalle-{{ $eligiendo }}">
+                        <x-set-arena :set="Arena::resumen($lugar)" tam="w-14 h-14" class="shrink-0" />
+                        <div class="min-w-0 flex-1 text-sm">
+                            <p class="truncate font-bold">{{ $eligiendo + 1 }}.º · {{ $lugar['post']->titulo }}</p>
+                            <p class="{{ $lugar['prestado'] ? 'text-orange-300' : 'text-gray-300' }}">{{ $lugar['prestado'] ? 'Prestado, sin mejoras' : "Partes +{$lugar['suman']}" }}</p>
+                            <p class="text-gray-300">Nivel +{{ $lugar['nivel'] }}</p>
+                            <span class="mt-1 flex flex-wrap gap-1">
+                                <x-icono-tipo :tipo="$lugar['post']->tipo ?: 'fisico'" tam="w-7 h-7" class="cursor-pointer" />
+                                @foreach (Arena::poderesDe($lugar) as $poder)<x-icono-poder :poder="$poder" tam="w-7 h-7" class="cursor-pointer" />@endforeach
+                            </span>
+                        </div>
+                    </div>
                     <p class="mb-2 font-bold text-yellow-300">Elegí el set {{ $eligiendo + 1 }}</p>
+                    <p class="mb-2 text-xs text-gray-300">Cada uno pelea con el poder de sus 3 partes (rareza, + y bonus de set) más el del nivel del set: si lo mejorás en la Herrería, ya cuenta.</p>
                     @if ($sets->isEmpty())
                         <p class="text-sm text-gray-300">Todavía no tenés ningún set completo para usar. Necesitás el Equipo, el Entrenamiento y el Accesorio del mismo set, y tener su nivel.</p>
                     @else

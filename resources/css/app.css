@@ -952,5 +952,18 @@ button.podio-luchador:hover .marco-parte { translate: 0 -4px; }
 
 /* Arena: los resultados de cada pelea aparecen de a uno */
 .arena-aparece { animation: arena-aparece .35s ease-out both; animation-delay: calc(var(--turno, 0) * .7s + .2s); }
+/* Equipo de la Arena: la formación parada en el piso; cada luchador se arrastra */
+.arena-escena { position: relative; height: 560px; overflow: hidden; border: 2px solid #000; border-radius: 10px; background: #6d5a42 top / cover; box-shadow: 0 0 0 1px #575e6a, inset 0 0 50px rgba(0, 0, 0, .55); user-select: none; -webkit-user-select: none; }
+.arena-lugar { position: absolute; width: 0; height: 0; }
+.arena-luchador { position: absolute; bottom: 0; left: 0; display: flex; width: max-content; min-width: 120px; translate: -50% 0; flex-direction: column; align-items: center; cursor: grab; touch-action: none; -webkit-touch-callout: none; }
+.arena-luchador > img { position: relative; z-index: 1; }
+/* El círculo del piso */
+.arena-luchador::before { content: ''; position: absolute; bottom: 30px; left: 50%; width: 112px; height: 34px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .55) 35%, rgba(56, 130, 246, .35) 70%, rgba(125, 211, 252, .95) 88%, transparent 96%); }
+.arena-cartel { position: relative; z-index: 2; display: flex; align-items: center; gap: 5px; height: 38px; margin-top: 6px; padding: 0 12px 0 4px; border-radius: 19px; font-size: 12px; color: #fff; background: rgba(15, 18, 24, .85); box-shadow: 0 0 0 1px #000, 0 2px 5px rgba(0, 0, 0, .6); white-space: nowrap; }
+.arena-luchador:hover .arena-cartel, .arena-elegido .arena-cartel { box-shadow: 0 0 0 2px #facc15; }
+.arena-agarrado { z-index: 200 !important; }
+.arena-agarrado .arena-luchador { cursor: grabbing; filter: drop-shadow(0 10px 8px rgba(0, 0, 0, .8)); }
+.arena-destino .arena-luchador { filter: brightness(1.35); }
+.arena-destino .arena-cartel { box-shadow: 0 0 0 2px #4ade80; }
 @keyframes arena-aparece { from { opacity: 0; transform: translateY(12px) scale(.97); } }
 @media (prefers-reduced-motion: reduce) { .arena-aparece { animation: none; } }

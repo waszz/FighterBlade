@@ -89,11 +89,11 @@ class Arena extends Component
         });
     }
 
-    // Lo cambia con el de al lado (-1 o 1)
-    public function mover($lugar, $hacia)
+    // Cambia dos sets de lugar entre ellos (al arrastrar uno sobre el otro)
+    public function cambiarLugar($de, $a)
     {
-        [$de, $a] = [(int) $lugar, (int) $lugar + ((int) $hacia < 0 ? -1 : 1)];
-        if (min($de, $a) < 0 || max($de, $a) >= ArenaModelo::SETS) {
+        [$de, $a] = [(int) $de, (int) $a];
+        if ($de === $a || min($de, $a) < 0 || max($de, $a) >= ArenaModelo::SETS) {
             return;
         }
         $this->cambiarEquipo(function ($ids) use ($de, $a) {
