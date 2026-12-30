@@ -165,6 +165,7 @@
         {{-- ===== Cambiar trofeos ===== --}}
         @php $costo = CanjeCaza::PARTES[$rareza]; $datosParte = $set ? CanjeCaza::parte($set, $parte, $rareza) : null; @endphp
         <div class="metal-panel rounded-xl p-4 space-y-4" wire:key="canje">
+            <p class="text-sm text-gray-300">Los trofeos también sirven para recetas especiales: en Actividades, Cocina, "Con trofeos de caza".</p>
             <h3 class="text-lg font-bold text-yellow-300">La parte de set que elijas</h3>
             @if ($set)
                 <div class="flex flex-col sm:flex-row gap-4">

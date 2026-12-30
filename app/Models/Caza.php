@@ -240,11 +240,12 @@ class Caza extends Model
         return $conPoderes ? PoderesStats::aplicar($stats, PoderRival::poderes($this->post, $this->nivel)) : $stats;
     }
 
-    // Lo que deja si le gana ese personaje (su rango de cazador suma garras): [trofeo => cantidad]
+    // Lo que deja si le gana ese personaje (su rango de cazador y la comida suman garras): [trofeo => cantidad]
     public function trofeosAlGanar(?Personaje $personaje = null): array
     {
         $trofeos = $this->rarezaInfo()['trofeos'];
         $trofeos['garra'] += $this->ruidos + ($personaje ? Cazador::rango((int) $personaje->puntos_cazador)['garras'] : 0);
+        $trofeos['garra'] = (int) ceil($trofeos['garra'] * (100 + \App\Support\Cocina::bonus($personaje, 'garras')) / 100);
         if ($this->semanal_id && self::where('semanal_id', $this->semanal_id)->where('personaje_id', $this->personaje_id)->where('estado', 'ganada')->exists()) {
             unset($trofeos['piel']);
         }

@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Caza;
 use App\Models\Objeto;
 use App\Models\Personaje;
 use Illuminate\Support\Facades\DB;
@@ -28,9 +29,11 @@ class Cocina
         'hallazgos'    => ['nombre' => 'chance de hallazgos', 'imagen' => 'images/iconos/descubrimientos.png?v=3'],
         'recuperacion' => ['nombre' => 'menos espera después de pelear', 'imagen' => 'images/casino/rapida.png'],
         'trabajo'      => ['nombre' => 'premios del trabajo que empieces', 'imagen' => 'images/iconos/actividades.png?v=3'],
+        'bestias'      => ['nombre' => 'Poder de Batalla contra las bestias', 'imagen' => 'images/caza/huellas.webp'],
+        'garras'       => ['nombre' => 'garras al vencer bestias', 'imagen' => 'images/caza/garra.webp'],
     ];
 
-    // rango: 0 a 4, de Pescador
+    // rango: 0 a 4, de Pescador. trofeos: las especiales, que además piden lo que dejan las bestias (Caza::TROFEOS)
     const COMIDAS = [
         'parrilla'  => ['nombre' => 'Pescado a la parrilla', 'rareza' => 'comun', 'rango' => 0, 'cortes' => 4, 'hierbas' => 0, 'minutos' => 60, 'bonus' => ['poder' => 5]],
         'sopa'      => ['nombre' => 'Sopa de pescado', 'rareza' => 'comun', 'rango' => 0, 'cortes' => 4, 'hierbas' => 0, 'minutos' => 60, 'bonus' => ['xp' => 10]],
@@ -45,6 +48,14 @@ class Cocina
         'langosta'  => ['nombre' => 'Langosta con papas', 'rareza' => 'epico', 'rango' => 3, 'cortes' => 26, 'hierbas' => 6, 'minutos' => 120, 'bonus' => ['poder' => 12, 'xp' => 25]],
         'banquete'  => ['nombre' => 'Banquete real', 'rareza' => 'legendario', 'rango' => 4, 'cortes' => 50, 'hierbas' => 15, 'minutos' => 180,
             'bonus' => ['poder' => 15, 'xp' => 30, 'oro' => 30, 'drop' => 25, 'hallazgos' => 40, 'recuperacion' => 50, 'trabajo' => 20]],
+
+        'brochetas' => ['nombre' => 'Brochetas de bestia', 'rareza' => 'raro', 'rango' => 0, 'cortes' => 4, 'hierbas' => 2, 'trofeos' => ['garra' => 2], 'minutos' => 60, 'bonus' => ['bestias' => 15]],
+        'caldo'     => ['nombre' => 'Caldo de garras', 'rareza' => 'raro', 'rango' => 1, 'cortes' => 8, 'hierbas' => 5, 'trofeos' => ['garra' => 3], 'minutos' => 90, 'bonus' => ['xp' => 20, 'recuperacion' => 40]],
+        'estofado'  => ['nombre' => 'Estofado del cazador', 'rareza' => 'epico', 'rango' => 2, 'cortes' => 14, 'hierbas' => 6, 'trofeos' => ['garra' => 5], 'minutos' => 90, 'bonus' => ['poder' => 10, 'bestias' => 10]],
+        'curry'     => ['nombre' => 'Curry de colmillo', 'rareza' => 'epico', 'rango' => 2, 'cortes' => 12, 'hierbas' => 10, 'trofeos' => ['garra' => 3, 'colmillo' => 1], 'minutos' => 90, 'bonus' => ['garras' => 50, 'drop' => 15]],
+        'asado'     => ['nombre' => 'Asado del rastreador', 'rareza' => 'epico', 'rango' => 3, 'cortes' => 24, 'hierbas' => 12, 'trofeos' => ['garra' => 7, 'colmillo' => 3], 'minutos' => 120, 'bonus' => ['poder' => 14, 'oro' => 25, 'drop' => 20]],
+        'festin'    => ['nombre' => 'Festín de la bestia', 'rareza' => 'legendario', 'rango' => 4, 'cortes' => 45, 'hierbas' => 25, 'trofeos' => ['garra' => 12, 'colmillo' => 5, 'piel' => 1], 'minutos' => 180,
+            'bonus' => ['poder' => 20, 'xp' => 35, 'oro' => 35, 'drop' => 30, 'recuperacion' => 50, 'bestias' => 15, 'garras' => 50]],
     ];
 
     // rango: 0 a 4, de Alquimista. Las que no traen nombre son las de PocionPoder
@@ -63,6 +74,10 @@ class Cocina
             'descripcion' => 'Cada vez que ganás, ' . self::CHANCE_ESMERALDAS . '% de hallar de ' . self::ESMERALDAS[0] . ' a ' . self::ESMERALDAS[1] . ' esmeraldas'],
         'legendaria'   => ['rango' => 3, 'cortes' => 24, 'hierbas' => 40, 'rareza' => 'legendario'],
         'mar'          => ['rango' => 4, 'cortes' => 40, 'hierbas' => 55, 'rareza' => 'legendario', 'nombre' => 'Elixir del Mar', 'afecta' => PocionPoder::AFECTA, 'multiplicador' => 1.35, 'imagen' => 'pocion-mar.png', 'descripcion' => '+35% de Poder de Batalla'],
+
+        'sangrado'     => ['rango' => 1, 'cortes' => 8, 'hierbas' => 12, 'trofeos' => ['garra' => 3], 'rareza' => 'raro', 'nombre' => 'Poción de Sangrado'],
+        'colmillo'     => ['rango' => 2, 'cortes' => 12, 'hierbas' => 20, 'trofeos' => ['garra' => 5, 'colmillo' => 2], 'rareza' => 'epico', 'nombre' => 'Poción del Colmillo', 'afecta' => PocionPoder::AFECTA, 'multiplicador' => 1.25, 'imagen' => 'pocion-colmillo.png', 'descripcion' => '+25% de Poder de Batalla'],
+        'bestia'       => ['rango' => 4, 'cortes' => 40, 'hierbas' => 50, 'trofeos' => ['garra' => 12, 'colmillo' => 6, 'piel' => 1], 'rareza' => 'legendario', 'nombre' => 'Elixir de la Bestia', 'afecta' => PocionPoder::AFECTA, 'multiplicador' => 1.4, 'imagen' => 'pocion-bestia.png', 'descripcion' => '+40% de Poder de Batalla'],
     ];
 
     // Poción Buscaesmeraldas: en cada victoria, % de hallar y cuántas
@@ -137,6 +152,18 @@ class Cocina
         })->all();
     }
 
+    // Las recetas de una pestaña de la Cocina: comidas, pociones o caza (las que piden trofeos, de los dos tipos)
+    public static function recetas(string $cuales): array
+    {
+        $deCaza = fn ($receta) => isset($receta['trofeos']);
+
+        return match ($cuales) {
+            'pociones' => array_filter(self::pociones(), fn ($receta) => ! $deCaza($receta)),
+            'caza'     => array_filter(self::COMIDAS, $deCaza) + array_filter(self::pociones(), $deCaza),
+            default    => array_filter(self::COMIDAS, fn ($receta) => ! $deCaza($receta)),
+        };
+    }
+
     // Los datos para crear una comida en el inventario (Objeto::create, con personaje_id)
     public static function objeto(string $clave): array
     {
@@ -199,7 +226,7 @@ class Cocina
     // La experiencia de Pescador o Alquimista que da prepararlo
     public static function exp(array $receta): int
     {
-        return $receta['cortes'] + $receta['hierbas'];
+        return $receta['cortes'] + $receta['hierbas'] + 2 * array_sum($receta['trofeos'] ?? []);
     }
 
     // Hace una comida: va al inventario. Devuelve ['error'] o ['nombre', 'exp' => ver Actividades::sumarExp]
@@ -245,6 +272,7 @@ class Cocina
                 Actividades::profesiones($personajeId)[$profesion]['rango'] < $receta['rango'] => 'Te falta rango de ' . Actividades::PROFESIONES[$profesion]['nombre'] . ': es para ' . Actividades::nombreRango($receta['rango']) . ' o más.',
                 $personaje->cortes < $receta['cortes'] => $personaje->peces ? 'Te faltan cortes: cortá los peces que tenés en la bolsa.' : 'Te faltan cortes de pescado: los conseguís pescando.',
                 $personaje->hierbas < $receta['hierbas'] => 'Te faltan hierbas: las juntás en las expediciones y como Alquimista.',
+                ! Caza::tieneTrofeos($personaje, $receta['trofeos'] ?? []) => 'Te faltan trofeos: los conseguís venciendo bestias en la Caza.',
                 default => $hacer($personaje),
             };
             if ($error) {
@@ -252,6 +280,9 @@ class Cocina
             }
             $personaje->cortes -= $receta['cortes'];
             $personaje->hierbas -= $receta['hierbas'];
+            foreach ($receta['trofeos'] ?? [] as $trofeo => $cantidad) {
+                $personaje->{Caza::TROFEOS[$trofeo]['columna']} -= $cantidad;
+            }
             $personaje->save();
 
             return ['nombre' => $receta['nombre'], 'exp' => Actividades::sumarExp($personaje, $profesion, self::exp($receta))];

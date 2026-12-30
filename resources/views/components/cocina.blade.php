@@ -6,9 +6,6 @@
     $miles = fn ($n) => number_format($n, 0, ',', '.');
     $guardadas = Cocina::guardadas($personaje);
     $despensa = array_intersect_key(Cocina::COMIDAS, $guardadas);
-    $pociones = $recetas === 'pociones';
-    $oficio = $pociones ? 'alquimista' : 'pescador';
-    $rango = $profesiones[$oficio]['rango'];
 @endphp
 <div wire:key="pestana-cocina" class="mx-auto max-w-5xl">
     <div class="mb-4 text-center text-sm text-gray-300">
@@ -16,6 +13,7 @@
         <div class="mt-2 flex flex-wrap justify-center gap-2 font-semibold text-white">
             <span class="metal-etiqueta flex items-center gap-1.5 rounded-lg bg-[#07090d] px-2.5 py-1"><img src="{{ asset(Cocina::imagen('cortes')) }}" alt="" class="h-6 w-6 object-contain"> {{ $miles($personaje->cortes) }} {{ $personaje->cortes === 1 ? 'corte' : 'cortes' }} de pescado</span>
             <span class="metal-etiqueta flex items-center gap-1.5 rounded-lg bg-[#07090d] px-2.5 py-1"><img src="{{ asset('images/hallazgos/hierbas.webp') }}" alt="" class="h-6 w-6 object-contain"> {{ $miles($personaje->hierbas) }} {{ $personaje->hierbas === 1 ? 'hierba' : 'hierbas' }}</span>
+            <x-trofeos class="metal-etiqueta rounded-lg bg-[#07090d] px-2.5 py-0.5" :de="collect(\App\Models\Caza::TROFEOS)->map(fn ($t) => (int) $personaje->{$t['columna']})->all()" />
         </div>
         @if ($peces = Cocina::peces($personaje))
         <button type="button" wire:click="cortarPeces" wire:loading.attr="disabled" class="boton-metal boton-verde mx-auto mt-3">Cortar {{ ($total = array_sum(array_column($peces, 'cantidad'))) === 1 ? 'el pez' : "los {$miles($total)} peces" }} de tu bolsa: +{{ $miles(array_sum(array_map(fn ($pez) => $pez['cantidad'] * $pez['cortes'], $peces))) }} cortes</button>
@@ -63,18 +61,26 @@
         @endif
     </section>
 
-    <div class="mb-2 flex justify-center gap-2">
-        @foreach (['comidas' => 'Comidas', 'pociones' => 'Pociones'] as $clave => $nombre)
+    <div class="mb-2 flex flex-wrap justify-center gap-2">
+        @foreach (['comidas' => 'Comidas', 'pociones' => 'Pociones', 'caza' => 'Con trofeos de caza'] as $clave => $nombre)
         <button type="button" wire:click="elegirRecetas('{{ $clave }}')" aria-pressed="{{ $recetas === $clave ? 'true' : 'false' }}" class="boton-metal {{ $recetas === $clave ? 'boton-oro' : '' }}">{{ $nombre }}</button>
         @endforeach
     </div>
-    <p class="mb-3 text-center text-sm text-gray-300">Tu rango de {{ Actividades::PROFESIONES[$oficio]['nombre'] }}: <b class="text-white">{{ Actividades::nombreRango($rango) }}</b>. Cada rango abre recetas nuevas, y preparar también suma experiencia. {{ $pociones ? 'Para las pociones cuenta solo el rango de Alquimista, y para las comidas, el de Pescador.' : 'Para las comidas cuenta solo el rango de Pescador, y para las pociones, el de Alquimista.' }}</p>
+    @if ($recetas === 'caza')
+    <p class="mb-3 text-center text-sm text-gray-300">Recetas especiales: además de pescado y hierbas, piden los trofeos que dejan las bestias de la Caza. Tu rango de Pescador, para las comidas: <b class="text-white">{{ Actividades::nombreRango($profesiones['pescador']['rango']) }}</b>. De Alquimista, para las pociones: <b class="text-white">{{ Actividades::nombreRango($profesiones['alquimista']['rango']) }}</b>.</p>
+    @else
+    @php $oficio = $recetas === 'pociones' ? 'alquimista' : 'pescador'; @endphp
+    <p class="mb-3 text-center text-sm text-gray-300">Tu rango de {{ Actividades::PROFESIONES[$oficio]['nombre'] }}: <b class="text-white">{{ Actividades::nombreRango($profesiones[$oficio]['rango']) }}</b>. Cada rango abre recetas nuevas, y preparar también suma experiencia. {{ $recetas === 'pociones' ? 'Para las pociones cuenta solo el rango de Alquimista, y para las comidas, el de Pescador.' : 'Para las comidas cuenta solo el rango de Pescador, y para las pociones, el de Alquimista.' }}</p>
+    @endif
 
     <div class="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr))]">
-        @foreach ($pociones ? Cocina::pociones() : Cocina::COMIDAS as $clave => $receta)
+        @foreach (Cocina::recetas($recetas) as $clave => $receta)
         @php
+            $pociones = isset($receta['afecta']);
+            $oficio = $pociones ? 'alquimista' : 'pescador';
+            $rango = $profesiones[$oficio]['rango'];
             $falta = $rango < $receta['rango'];
-            $alcanza = $personaje->cortes >= $receta['cortes'] && $personaje->hierbas >= $receta['hierbas'];
+            $alcanza = $personaje->cortes >= $receta['cortes'] && $personaje->hierbas >= $receta['hierbas'] && \App\Models\Caza::tieneTrofeos($personaje, $receta['trofeos'] ?? []);
         @endphp
         <section wire:key="receta-{{ $recetas }}-{{ $clave }}" class="metal-panel flex flex-col rounded-xl p-3">
             <div class="flex items-center gap-3 {{ $falta ? 'opacity-60' : '' }}">
@@ -96,12 +102,15 @@
                 <p class="border-t border-white/10 pt-2 text-center text-xs font-bold text-gray-400">🔒 Necesitás ser {{ Actividades::PROFESIONES[$oficio]['nombre'] }} {{ Actividades::nombreRango($receta['rango']) }} (nivel {{ array_keys(Actividades::RANGOS)[$receta['rango']] }}). Sos {{ Actividades::PROFESIONES[$oficio]['nombre'] }} nivel {{ $profesiones[$oficio]['nivel'] }}.</p>
                 @endif
                 <button type="button" wire:click="{{ $pociones ? 'mezclar' : 'cocinar' }}('{{ $clave }}')" wire:loading.attr="disabled" @disabled($falta || ! $alcanza)
-                    class="metal-boton mt-1 flex w-full items-center justify-center gap-3 rounded bg-gradient-to-b from-green-500 to-green-800 px-3 py-1.5 text-sm font-bold disabled:opacity-50">
+                    class="metal-boton mt-1 flex w-full flex-wrap items-center justify-center gap-x-3 rounded bg-gradient-to-b from-green-500 to-green-800 px-3 py-1.5 text-sm font-bold disabled:opacity-50">
                     {{ $pociones ? 'Mezclar' : 'Cocinar' }}
                     <span class="flex items-center gap-1 {{ $personaje->cortes < $receta['cortes'] ? 'text-red-300' : '' }}"><img src="{{ asset(Cocina::imagen('cortes')) }}" alt="Cortes" class="h-5 w-5 object-contain">{{ $receta['cortes'] }}</span>
                     @if ($receta['hierbas'])
                     <span class="flex items-center gap-1 {{ $personaje->hierbas < $receta['hierbas'] ? 'text-red-300' : '' }}"><img src="{{ asset('images/hallazgos/hierbas.webp') }}" alt="Hierbas" class="h-5 w-5 object-contain">{{ $receta['hierbas'] }}</span>
                     @endif
+                    @isset ($receta['trofeos'])
+                    <x-trofeos :de="$receta['trofeos']" :tengo="$personaje" class="!gap-x-2" />
+                    @endisset
                 </button>
             </div>
         </section>

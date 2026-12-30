@@ -24,7 +24,7 @@ class Actividades extends Component
     public string $profesion = 'herrero';
 
     #[Locked]
-    public string $recetas = 'comidas'; // en la Cocina: comidas o pociones
+    public string $recetas = 'comidas'; // en la Cocina: comidas, pociones o caza
 
     #[Locked]
     public ?array $resultado = null; // lo que dio el último trabajo cobrado, mientras está abierto
@@ -68,7 +68,7 @@ class Actividades extends Component
 
     public function elegirRecetas(string $recetas)
     {
-        $this->recetas = $recetas === 'pociones' ? 'pociones' : 'comidas';
+        $this->recetas = in_array($recetas, ['pociones', 'caza'], true) ? $recetas : 'comidas';
     }
 
     // Todos los de la bolsa

@@ -19,6 +19,7 @@ class PocionEstado
         'veneno'    => ['estado' => 'Envenenado', 'icono' => '☠️', 'baja' => 10],
         'fuego'     => ['estado' => 'Quemado', 'icono' => '🔥', 'baja' => 12],
         'hielo'     => ['estado' => 'Congelado', 'icono' => '❄️', 'baja' => 12],
+        'sangrado'  => ['estado' => 'Desangrado', 'icono' => '🩸', 'baja' => 14], // de garras de bestia
         'mareo'     => ['estado' => 'Aturdido', 'icono' => '💫', 'baja' => 15],
         'paralisis' => ['estado' => 'Paralizado', 'icono' => '⚡', 'baja' => 15],
     ];

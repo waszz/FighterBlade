@@ -1801,6 +1801,10 @@ private function aplicarReduccionDanioPorTipo($danio, $poderes, $tipoDanio)
                 }
             }
         }
+        // 🍖 Comidas para la caza: más Poder de Batalla contra las bestias
+        if (! $this->modoTorneo && ($contraBestias = \App\Support\Cocina::bonus($this->personaje, 'bestias')) && $this->cazaActiva()) {
+            $statsPersonaje = array_map(fn ($valor) => is_numeric($valor) ? (int) round($valor * (100 + $contraBestias) / 100) : $valor, $statsPersonaje);
+        }
         $statsEnemigo   = $this->statsEnemigoEnPelea($poderesEnemigoPelea);
         // ☠️ Poción de veneno, fuego, hielo...: el rival pelea con menos Poder de Batalla
         $this->efectoPocion = null;
