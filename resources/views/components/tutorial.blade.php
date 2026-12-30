@@ -4,7 +4,6 @@
 @php
     $nivelMaxNovato = \App\Livewire\Explorar::NIVEL_MAX_ENEMIGO_ESPECIAL;
     $costoTeleport = \App\Livewire\Viajar::COSTO_TELEPORT;
-    $rarezas = \App\Models\Caza::RAREZAS;
 
     $topeContra = \App\Livewire\Explorar::CONTRA_TOPE;
     $topeRebote = \App\Livewire\Explorar::REBOTE_TOPE;
@@ -163,8 +162,8 @@
             ['Cada piso da 50% más de experiencia que una pelea común, y oro según su nivel.', 'Los primeros 4 pisos te hacen subir de nivel mucho más rápido.', 'Cada ' . \App\Support\MiniPase::CADA . ' pisos tenés un premio para reclamar, igual que en las Misiones.', 'Los pisos de nivel 10, 20, 30… hasta 100 dan además un cofre o una joya la primera vez que los superás.'],
         ]],
         ['Caza', '🎯', [
-            'Cada ciudad tiene un tablero de presas que cambia cada 8 horas. Elegís una presa y la parte que querés conseguir.',
-            ['Primero la rastreás: tarda 30 minutos (15 con Expedición rápida).', 'Si le ganás, la parte elegida te cae seguro.', 'Las presas son más fuertes según su rareza, pero dan más oro: ' . collect($rarezas)->map(fn ($r) => $r['nombre'] . ' ×' . $r['oro'] . ' de oro')->implode(', ') . '. Las legendarias dan además ' . $rarezas['legendaria']['diamantes'] . ' esmeraldas.', 'Tenés hasta ' . \App\Models\Caza::CARGAS_MAX . ' cargas: cada caza usa una, se recuperan de a una cada ' . \App\Models\Caza::CARGA_HORAS . ' horas y podés comprar una extra por ' . \App\Models\Caza::COSTO_CARGA_DIAMANTES . ' esmeraldas.'],
+            'Seguís el rastro de una de las cinco bestias (Kraken, Ojo Maldito, Hidra, Medusa y Gólem de Runas) y peleás con ella. Es siempre de tu nivel.',
+            ['El rastro tiene ' . \App\Models\Caza::PASOS . ' pasos y en cada uno elegís una pista. Las huellas son seguras; la sangre, la cueva y el nido dan más, pero pueden salir mal.', 'Si salen bien, la bestia llega herida y con menos Poder de Batalla. Si hacés ruido se enfurece: pega más, pero deja una garra de más.', 'Antes de salir podés preparar una Carnada (' . \App\Models\Caza::COSTO_CARNADA . ' peces), para que vengan bestias más raras, y una Trampa (' . \App\Models\Caza::COSTO_TRAMPA . ' hierbas), que le saca ' . \App\Models\Caza::TRAMPA . '% de Poder.', 'Una mascota Rastreadora puesta huele una pista en cada paso y te dice cómo va a salir.', 'Al ganar te deja garras, colmillos y pieles, y las cambiás por la parte de set que elijas, gemas, un cofre o el Ojo Errante, una mascota que solo sale de acá.', 'Tenés ' . \App\Models\Caza::CARGAS_MAX . ' cacerías: vuelve una cada ' . \App\Models\Caza::CARGA_HORAS . ' horas y podés comprar otra por ' . \App\Models\Caza::COSTO_CARGA_DIAMANTES . ' esmeraldas.'],
         ]],
         ['Pelear contra jugadores (PvP)', '🤺', [
             'Podés atacar a otro jugador desde la lista de usuarios de la zona o desde el Ranking.',
@@ -177,7 +176,7 @@
             'Tocando tu oro en el panel abrís el banco: podés guardar oro y retirarlo cuando quieras.',
         ]],
         ['Casino', '🎰', [
-            'En el Casino jugás a la tragamonedas con tus vidas (se recargan con el tiempo). Según la combinación podés ganar sets, gemas, buffs, expedición rápida, pociones, vidas, cargas de caza y más.',
+            'En el Casino jugás a la tragamonedas con tus vidas (se recargan con el tiempo). Según la combinación podés ganar sets, gemas, buffs, expedición rápida, pociones, vidas, cacerías y más.',
         ]],
         ['Clanes', '🚩', [
             'Podés fundar un clan o pedir entrar a uno desde el Ranking de clanes. Los miembros comparten un inventario del clan y suman prestigio juntos.',

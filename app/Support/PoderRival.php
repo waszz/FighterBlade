@@ -2,7 +2,7 @@
 
 namespace App\Support;
 
-// La forja de los rivales del juego (expedición, misiones, Torre, Mazmorra, caza y jefe): cada uno sale con sus 3 partes a un + al azar.
+// La forja de los rivales del juego (expedición, misiones, Torre, Mazmorra y jefe): cada uno sale con sus 3 partes a un + al azar.
 // Vale lo mismo que en la Herrería: cada + suma 1 de poder por parte, o sea 3 en total.
 // El tope es su nivel (nivel 40 → hasta +40, máximo +100) y los + altos salen menos. El poder de antes de cada lugar es el del rival
 // con el + promedio: los que salen con menos son más fáciles y los que salen con más, más difíciles; en promedio la dificultad no cambia
@@ -24,9 +24,6 @@ class PoderRival
         'mazmorra-normal'    => [0, 60],
         'mazmorra-dificil'   => [30, 80],
         'mazmorra-pesadilla' => [60, 100],
-        'caza-comun'         => [0, 60],
-        'caza-rara'          => [30, 80],
-        'caza-legendaria'    => [60, 100],
         'jefe'               => [70, 100],
     ];
 

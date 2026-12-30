@@ -893,6 +893,8 @@
           @if (! empty($recompensas['botin']))
             @include('livewire.partials.botin-caido', ['botin' => $recompensas['botin']])
           @endif
+          {{-- Trofeos de la cacería --}}
+          <x-trofeos :de="$recompensas['trofeos'] ?? []" class="justify-center text-lg" />
           @if (! empty($recompensas['pase']))
           <p class="text-sm font-semibold flex items-center justify-center gap-2">
             <x-icono-seccion nombre="pase" class="!w-6 !h-6" />

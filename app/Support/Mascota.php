@@ -6,7 +6,7 @@ use App\Models\Objeto;
 
 // Mascotas: un objeto más del botín, con su ranura (Botin::LUGARES). Suman poder y se forjan como los demás, y al tocarlas en el
 // inventario se ven animadas en su tarjeta (x-mascota); también en la zona, al lado del personaje, salvo que se oculten con el ojo.
-// Unas caen en las expediciones, otras las tira el jefe de la semana, y algunas se compran en Extras.
+// Unas caen en las expediciones, otras las tira el jefe de la semana, y algunas se compran en Extras. El Ojo Errante, por trofeos de la Cacería.
 // Dibujos: public/images/mascotas/{clave}.webp (resources/mascotas) y su ícono, botin/mascota-{clave}.webp
 // aparte: sus dibujos no van al repo, que es público; se suben a mano a storage/app/public/mascotas y posts/botin. Sin ellos no aparecen
 class Mascota
@@ -40,6 +40,7 @@ class Mascota
         'neon'       => ['nombre' => 'Centauro de Neón', 'texto' => 'text-fuchsia-300', 'sale' => 'jefe', 'clase' => 'mascota-suave mascota-ancha', 'talla' => 1.9, 'aparte' => true],
         'glacial'    => ['nombre' => 'Águila Glacial', 'texto' => 'text-blue-300', 'sale' => 'jefe', 'clase' => 'mascota-suave mascota-ancha', 'talla' => 1.8, 'aparte' => true],
         'trol'       => ['nombre' => 'Trol de Hielo', 'texto' => 'text-teal-300', 'sale' => 'jefe', 'clase' => 'mascota-suave mascota-ancha', 'talla' => 1.8, 'aparte' => true],
+        'ojito'      => ['nombre' => 'Ojo Errante', 'texto' => 'text-sky-300', 'sale' => 'caza', 'clase' => 'mascota-suave mascota-vuela', 'talla' => 1.5], // solo con trofeos (CanjeCaza)
     ];
 
     // % de que salga una mascota en vez del botín: en la expedición [desde cuántos minutos => %] y en el jefe

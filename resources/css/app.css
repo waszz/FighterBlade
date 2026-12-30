@@ -650,6 +650,43 @@ button.pase-reclamar:hover { background: #16a34a; }
 .mazmorra-paso-mirando { color: #fde047; }
 .mazmorra-paso-mirando .mazmorra-paso-foto { box-shadow: 0 0 0 2px #000, 0 0 0 4px #facc15, 0 0 14px #facc15; }
 
+/* Cacería de Bestias: la escena con la bestia bien grande, el rastro paso a paso y las pistas */
+.caza-escena { position: relative; width: 100%; height: 270px; overflow: hidden; border-radius: 10px; background: linear-gradient(rgba(4, 7, 12, .55), rgba(4, 7, 12, .3) 45%, rgba(4, 7, 12, .7)), var(--fondo) center bottom / cover, #07090d; user-select: none; box-shadow: 0 0 0 1px #000, 0 0 0 2px #575e6a; }
+.caza-escena .mazmorra-placa { width: max-content; padding: 3px 12px; }
+.caza-escena::after { content: ''; position: absolute; inset: 0; z-index: 5; pointer-events: none; box-shadow: inset 0 0 60px 12px rgba(0, 0, 0, .8); }
+.caza-bestia { position: absolute; bottom: -10px; left: 50%; z-index: 2; height: 235px; width: auto; max-width: none; translate: -50% 0; filter: drop-shadow(0 0 14px color-mix(in srgb, var(--luz, #fff) 55%, transparent)); }
+.caza-rara { filter: drop-shadow(0 0 10px #38bdf8) drop-shadow(0 0 26px rgba(56, 189, 248, .75)); }
+.caza-legendaria { filter: drop-shadow(0 0 10px #facc15) drop-shadow(0 0 30px rgba(250, 204, 21, .85)); }
+.caza-sombra { bottom: 14px; height: 210px; filter: brightness(0) blur(var(--niebla)); opacity: .95; transform-origin: 50% 100%; scale: var(--cerca); animation: caza-acerca .7s ease-out, caza-respira 3.4s ease-in-out .7s infinite; }
+.caza-niebla { position: absolute; inset: 35% -30% -5%; z-index: 3; pointer-events: none; background: radial-gradient(40% 60% at 25% 70%, rgba(203, 213, 225, .3), transparent), radial-gradient(45% 55% at 70% 80%, rgba(203, 213, 225, .24), transparent), radial-gradient(35% 45% at 50% 55%, rgba(148, 163, 184, .18), transparent); animation: caza-niebla 13s ease-in-out infinite alternate; }
+.caza-aparece { animation: caza-aparece .8s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes caza-acerca { from { scale: calc(var(--cerca) - .15); opacity: 0; } }
+@keyframes caza-respira { 50% { translate: -50% -4px; opacity: .85; } }
+@keyframes caza-niebla { from { translate: -8% 0; } to { translate: 8% 0; } }
+@keyframes caza-aparece { from { scale: .5; opacity: 0; } 45% { opacity: 1; } }
+.caza-ficha { display: grid; place-items: center; aspect-ratio: 1; padding: 4px; overflow: hidden; border-radius: 8px; background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--luz) 30%, #0b0f16), #07090d 75%); box-shadow: 0 0 0 1px #000, 0 0 0 2px #575e6a; transition: filter .15s; }
+.caza-ficha img { max-width: 100%; max-height: 100%; }
+.caza-ficha:hover { filter: brightness(1.25); }
+.caza-ficha-elegida { box-shadow: 0 0 0 1px #000, 0 0 0 3px var(--luz), 0 0 14px var(--luz); }
+.caza-camino { display: flex; justify-content: space-between; padding: 0 8%; background: linear-gradient(#000, #000) center / 78% 4px no-repeat; }
+.caza-paso { display: grid; place-items: center; width: 46px; height: 46px; font-weight: 800; color: #7b8494; border-radius: 50%; background: #10151e; box-shadow: 0 0 0 2px #000, 0 0 0 4px #575e6a; }
+.caza-paso img { width: 30px; height: 30px; }
+.caza-paso-actual { color: #fde047; box-shadow: 0 0 0 2px #000, 0 0 0 4px #facc15, 0 0 14px #facc15; }
+.caza-paso-bien { box-shadow: 0 0 0 2px #000, 0 0 0 4px #22c55e; }
+.caza-paso-mal { box-shadow: 0 0 0 2px #000, 0 0 0 4px #ef4444; }
+.caza-barra { height: 12px; margin-top: 6px; overflow: hidden; border-radius: 6px; background: #07090d; box-shadow: 0 0 0 1px #000, 0 0 0 2px #575e6a; }
+.caza-barra i { display: block; height: 100%; transition: width .6s ease-out; box-shadow: inset 0 3px 2px rgba(255, 255, 255, .35); }
+.caza-relato { animation: caza-acerca-texto .45s ease-out; }
+@keyframes caza-acerca-texto { from { translate: 0 10px; opacity: 0; } }
+.caza-pista { display: flex; align-items: center; gap: 12px; padding: 12px; text-align: left; border-radius: 10px; background: linear-gradient(#1c2430, #0c1118); box-shadow: 0 0 0 1px #000, 0 0 0 2px #575e6a, 0 4px 0 2px #000; transition: translate .12s, box-shadow .12s; }
+.caza-pista img { width: 56px; height: 56px; flex-shrink: 0; filter: drop-shadow(0 3px 2px #000); }
+.caza-pista:hover:not(:disabled) { translate: 0 -3px; box-shadow: 0 0 0 1px #000, 0 0 0 2px #facc15, 0 6px 0 2px #000; }
+.caza-pista:disabled { opacity: .55; }
+.caza-pista-buena { box-shadow: 0 0 0 1px #000, 0 0 0 2px #22c55e, 0 4px 0 2px #000; }
+.caza-pista-mala { box-shadow: 0 0 0 1px #000, 0 0 0 2px #ef4444, 0 4px 0 2px #000; }
+@media (min-width: 640px) { .caza-escena { height: 350px; } .caza-bestia { height: 330px; bottom: -14px; } .caza-sombra { height: 270px; bottom: 18px; } .caza-pista { flex-direction: column; text-align: center; } .caza-pista img { width: 72px; height: 72px; } }
+@media (prefers-reduced-motion: reduce) { .caza-sombra, .caza-niebla, .caza-aparece, .caza-relato { animation: none; } }
+
 /* Pantallas de administración (x-admin) */
 .admin-etiqueta { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 700; color: #cbd5e1; }
 .admin-campo { display: block; width: 100%; padding: 8px 10px; border: 1px solid #000; border-radius: 6px; font-size: 14px; color: #fff; background-color: #07090d; box-shadow: inset 0 2px 5px #000, 0 0 0 1px #575e6a; }

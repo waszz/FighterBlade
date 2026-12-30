@@ -170,7 +170,7 @@ class Explorar extends Component
     // El nivel con el que pelea el enemigo actual: el jefe, el del jugador; en las vueltas de la Torre y las Misiones, el de la vuelta
     public function nivelEnemigo(): int
     {
-        return $this->jefeActivo() ? (int) $this->personaje->nivel : ($this->nivelVueltaActual() ?? (int) ($this->enemigo->nivel ?? 1));
+        return $this->jefeActivo() ? (int) $this->personaje->nivel : ($this->cazaActiva()?->nivel ?? $this->nivelVueltaActual() ?? (int) ($this->enemigo->nivel ?? 1));
     }
 
     // El + con el que salió el rival actual, o null si no lleva (PvP, enemigo de bienvenida)
@@ -186,7 +186,7 @@ class Explorar extends Component
             (bool) ($piso = $this->torreActiva())        => $piso->forjaRival($this->personaje, $nivel),
             (bool) ($mazmorra = $this->mazmorraActiva()) => $mazmorra->forjaRival($mazmorra->paso, $nivel),
             (bool) ($intento = $this->jefeActivo())      => $intento->jefe->forjaRival((int) $this->personaje->nivel),
-            (bool) ($caza = $this->cazaActiva())         => $caza->forja,
+            (bool) $this->cazaActiva()                   => null, // las bestias no llevan partes
             (int) $this->enemigo->es_enemigo === self::ENEMIGO_ESPECIAL => null,
             default => $this->personaje->enemigo_forja,
         };
@@ -893,9 +893,9 @@ public function colorBarraPorStat($valor)
 
         // Bloquear si está en una caza
         if ($cazaEnCurso = Caza::activaDe($this->personaje->id)) {
-            $this->mensajeExploracion = $cazaEnCurso->estado === 'lista'
-                ? '🎯 Tu presa te está esperando. Peleá con ella antes de salir de expedición.'
-                : '🎯 Estás rastreando una presa. Terminá la caza antes de salir de expedición.';
+            $this->mensajeExploracion = $cazaEnCurso->estado === 'rastro'
+                ? '🎯 Estás siguiendo el rastro de una bestia. Terminá la cacería antes de salir de expedición.'
+                : '🎯 Encontraste a la bestia. Peleá con ella antes de salir de expedición.';
             return;
         }
 
@@ -1313,7 +1313,7 @@ public function colorBarraPorStat($valor)
             $cayoParte = in_array($recompensasBase['drop']['tipo'] ?? null, ['equipo', 'entrenamiento', 'accesorio'], true);
             // (en la zona inicial la parte cae siempre: no se gasta la poción)
             $esVarianteZona = ($this->enemigo->es_enemigo ?? null) == Post::VARIANTE_ZONA;
-            if ($cayoParte && ! $esVarianteZona && ! $this->cazaActiva() && $this->personaje->objeto_consumible_id) {
+            if ($cayoParte && ! $esVarianteZona && $this->personaje->objeto_consumible_id) {
                 $objeto = \App\Models\Objeto::find($this->personaje->objeto_consumible_id);
                 if ($objeto) {
                     $stats = is_array($objeto->stats) ? $objeto->stats : json_decode($objeto->stats, true);
@@ -1467,6 +1467,7 @@ if ($tieneSiempreEnPie) {
             'diamante'          => $this->recompensas['diamante'] ?? 0,
             'gemas'             => $this->recompensas['gemas'] ?? [],
             'botin'             => $this->recompensas['botin'] ?? null,
+            'trofeos'           => $this->recompensas['trofeos'] ?? [],
             'gif_personaje'     => $gifMostrar,
             'gif_enemigo'       => $this->gifEnemigo(),
             'nombre_personaje'  => $this->personaje->nombre,
@@ -1548,7 +1549,7 @@ if ($tieneSiempreEnPie) {
         $restante = $this->personaje->fin_exploracion ? now()->diffInSeconds($this->personaje->fin_exploracion, false) : 0;
         $this->tiempoExploracion = $restante > 0 ? (int) ceil($restante) : null;
 
-        // 🎯 Caza: ganada solo con victoria; con derrota o empate la presa se escapa (la carga ya se gastó)
+        // 🎯 Cacería: ganada solo con victoria; con derrota o empate la bestia se escapa
         $this->cazaActiva()?->update(['estado' => $this->resultadoFinal === 'Victoria' ? 'ganada' : 'perdida']);
 
         // 📜 Misión: con victoria queda completada; si no, se puede volver a intentar
@@ -3209,7 +3210,8 @@ foreach (['personaje', 'enemigo'] as $tipoAbsorvedor) {
             // (en la zona de la guerra de clanes tampoco: ahí se gana prestigio para el clan)
             $this->esPvp && \App\Models\GuerraClanes::estaEnLaGuerra($this->personaje) => 0,
             $this->esPvp => self::fraccionExpPvp($nivelPersonaje, (int) ($this->enemigo->nivel ?? $nivelPersonaje)),
-            $this->jefeActivo() !== null => self::porcentajeExpPorNivel($nivelPersonaje),
+            // La bestia de la cacería también es siempre de su nivel
+            $this->jefeActivo() !== null, $this->cazaActiva() !== null => self::porcentajeExpPorNivel($nivelPersonaje),
             // Misiones y Torre: 50% más que una pelea común, pero con la misma baja que la exploración si el rival es de
             // menor nivel (10% menos por cada nivel que le llevás, mínimo 10%): un nivel 50 en una misión de nivel 17 cobra
             // el 10%, no el 100%
@@ -3222,9 +3224,9 @@ foreach (['personaje', 'enemigo'] as $tipoAbsorvedor) {
                 * self::factorExpZona($nivelPersonaje, (int) ($this->nivelVueltaActual() ?? $this->enemigo->nivel ?? $nivelPersonaje)),
             // Mazmorra: algo menos que una pelea común (sin el descuento por zona)
             $this->mazmorraActiva() !== null => self::porcentajeExpPorNivel($nivelPersonaje) * self::MAZMORRA_MULTIPLICADOR_EXP,
-            // Exploración y caza: menos exp si la zona es de menor nivel que el personaje
+            // Exploración: menos exp si la zona es de menor nivel que el personaje
             default => self::porcentajeExpPorNivel($nivelPersonaje) * self::factorExpZona($nivelPersonaje, (int) $nivelCiudad)
-                * ($this->cazaActiva() ? 1 : self::EXPEDICION_MULTIPLICADOR_EXP),
+                * self::EXPEDICION_MULTIPLICADOR_EXP,
         };
 
 // 🔥 Esta es la experiencia real a sumar
@@ -3326,12 +3328,15 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
             }
         }
 
-        // 🎯 Caza: bonus de oro y diamantes según la rareza de la presa
+        // 🎯 Cacería: el oro y las esmeraldas van según la rareza de la bestia, y deja sus trofeos (no tira partes)
         $caza = $this->cazaActiva();
         if ($caza) {
             $infoRareza      = $caza->rarezaInfo();
             $oro             = intval($oro * $infoRareza['oro']);
             $diamantesExtra += $infoRareza['diamantes'];
+            $trofeos         = $caza->trofeosAlGanar();
+            Caza::darTrofeos($this->personaje, $trofeos);
+            $caza->update(['trofeos' => $trofeos]);
         }
 
         // 📜 Misión: premio fijo de oro (sin esmeraldas: solo oro y exp; y sin drops, ver más abajo)
@@ -3381,7 +3386,7 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
 
         // Solo generar drops si el enemigo NO es el post 68
         // (las misiones y el PvP no dan drops: el premio de las misiones es oro y diamantes)
-        if (! $esEnemigoEspecial && ! $mision && ! $this->esPvp && ! $this->torreActiva() && ! $this->mazmorraActiva()) { // la Torre tampoco da drops (sus recompensas se definen aparte)
+        if (! $esEnemigoEspecial && ! $mision && ! $this->esPvp && ! $this->torreActiva() && ! $this->mazmorraActiva() && ! $caza) { // la Torre tampoco da drops (sus recompensas se definen aparte)
 
             // Poción normal: 6 de 7 una de Poder (su rareza la decide App\Support\PocionPoder) y 1 de 7 la de Recuperación
             $pocionNormal = rand(1, 7) <= 6
@@ -3416,8 +3421,7 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
             $parteChance        = ($buffDrop > 0 ? $buffDrop : 10) + \App\Support\Cocina::bonus($this->personaje, 'drop');
 
             // 🎯 Con la poción de búsqueda equipada la parte del enemigo sale siempre (no compite con las pociones)
-            // (en una caza la parte elegida también es segura)
-            $dropParteSeguro = $caza || ($statsOriginal && is_array($statsOriginal) && ($statsOriginal['afecta'] ?? '') === 'drop_partes');
+            $dropParteSeguro = ($statsOriginal && is_array($statsOriginal) && ($statsOriginal['afecta'] ?? '') === 'drop_partes');
             if ($dropParteSeguro) {
                 $recuperacionChance = $diamanteChance = $oroChance = $pocionChance = 0;
             }
@@ -3496,7 +3500,7 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
             $setEnemigo = $this->esPvp ? ($this->enemigo->post ?? null) : $this->enemigo;
 
             if ($drop === null && $setEnemigo && ($dropParteSeguro || ($minutosOriginales >= 5 && rand(1, 100) <= $parteChance))) {
-                $tipo = $caza ? $caza->parte : match (true) {
+                $tipo = match (true) {
                     $minutosOriginales >= 15 => 'accesorio',
                     $minutosOriginales >= 10 => 'entrenamiento',
                     default => 'equipo',
@@ -3638,6 +3642,7 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
             'gemas'     => $gemas, // [tipo => cantidad]
             'drop'      => $drop,
             'botin'     => $botin,
+            'trofeos'   => $trofeos ?? [], // de la cacería: [clave de Caza::TROFEOS => cantidad]
             'forja'     => $forjaRival, // el + del rival, para mostrar de dónde sale el extra
         ];
 
@@ -3818,9 +3823,9 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
             $stats = $intentoJefe->jefe->statsPara((int) $this->personaje->nivel);
         } else {
             $stats = Personaje::decodificarStats($this->enemigo->stats);
-            // 🎯 Presa de caza: reforzada según la rareza
+            // 🎯 Bestia de la cacería: stats propios según el nivel del jugador, su rareza y lo que pasó en el rastro
             if ($caza = $this->cazaActiva()) {
-                $stats = \App\Support\PoderRival::aplicar(self::multiplicarStats($stats, $caza->rarezaInfo()['stats']), $caza->lugarRival(), $nivel, $forja);
+                $stats = $caza->stats();
             }
             // 🧭 Expedición: reforzado con medio set (ver EQUIPO_RIVAL_EXPLORACION). El enemigo de bienvenida va como está
             elseif ((int) $this->enemigo->es_enemigo !== self::ENEMIGO_ESPECIAL) {
@@ -3900,7 +3905,7 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
         return $this->gifsEnemigo()?->gif ?? $this->enemigo?->gif;
     }
 
-    // Caza lista cuya presa es el enemigo actual (null si es un combate normal)
+    // Cacería cuya bestia es el enemigo actual (null si es un combate normal)
     public function cazaActiva(): ?Caza
     {
         if ($this->esPvp || ! $this->enemigo || ! $this->personaje) {
@@ -3915,10 +3920,10 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
     }
 
     // Parte que está en juego contra el enemigo actual, si ya la sacaste antes (se muestra arriba del VS como referencia).
-    // Misma regla que asignarRecompensas: variante → su parte fija; caza → la parte elegida; si no, según los minutos.
+    // Misma regla que asignarRecompensas: variante → su parte fija; si no, según los minutos.
     public function parteYaSacada(): ?array
     {
-        if ($this->esPvp || ! $this->enemigo || $this->misionActiva() || $this->torreActiva() || $this->mazmorraActiva()
+        if ($this->esPvp || ! $this->enemigo || $this->misionActiva() || $this->torreActiva() || $this->mazmorraActiva() || $this->cazaActiva()
             || ($this->enemigo->es_enemigo ?? null) == self::ENEMIGO_ESPECIAL) {
             return null;
         }
@@ -3927,7 +3932,6 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
         $minutos = (int) ($this->personaje->minutos_originales ?? $this->personaje->exploracion_duracion ?? 5);
         $tipo = match (true) {
             $esVariante => $this->enemigo->variante_parte,
-            (bool) ($caza = $this->cazaActiva()) => $caza->parte,
             $minutos >= 15 => 'accesorio',
             $minutos >= 10 => 'entrenamiento',
             default => 'equipo',
@@ -3946,7 +3950,7 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
 
     public function huir()
     {
-        // Huir de una presa: se escapa (la carga ya se gastó)
+        // Huir de una bestia: se escapa (la cacería ya se gastó)
         $this->cazaActiva()?->update(['estado' => 'perdida']);
         if ($this->personaje) {
             $this->personaje->enemigo_actual_id = null; $this->personaje->enemigo_actual_personaje_id = null;

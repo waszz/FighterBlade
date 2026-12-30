@@ -8,7 +8,7 @@
         // Lo que se puede hacer en el juego: ícono => [nombre, en pocas palabras]
         $modos = [
             'expedicion' => ['Expedición', 'Recorré una zona y peleá por partes, oro y gemas.'],
-            'caza'       => ['Caza', 'Rastreá a tu presa y quedate con la parte que elijas.'],
+            'caza'       => ['Caza', 'Seguí el rastro de una bestia y cambiá sus trofeos.'],
             'misiones'   => ['Misiones', 'Una escalera de rivales especiales, de a uno.'],
             'torre'      => ['Torre', 'Un rival por piso, hasta el nivel 100.'],
             'mazmorra'   => ['Mazmorra', 'Varias peleas seguidas y un jefe al final.'],

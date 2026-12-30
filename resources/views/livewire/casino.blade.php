@@ -158,7 +158,7 @@
                 this.mensaje = `¡GANASTE ${res.potasEsmeralda} POCIONES DE ESMERALDAS!`;
                 this.tipoMensaje = 'gano';
             } else if (tripleCaza && res.cargasCaza) {
-                this.mensaje = `¡GANASTE ${res.cargasCaza} CARGAS DE CAZA!`;
+                this.mensaje = `¡GANASTE ${res.cargasCaza} CACERÍAS!`;
                 this.tipoMensaje = 'gano';
             } else if (tripleVida && res.vidasGanadas) {
                 this.mensaje = `¡GANASTE ${res.vidasGanadas} VIDAS EXTRA!`;
@@ -419,7 +419,7 @@
                 'buff'   => ['texto' => 'Buff ' . $buffPorcentajes['xp'] . '% · ' . $buffHoras . 'h', 'color' => 'text-cyan-300'],
                 'rapida' => ['texto' => 'Exped. rápida ' . $rapidaHoras . 'h', 'color' => 'text-orange-300'],
                 'vida'   => ['texto' => '+' . $vidasPremio . ' vidas', 'color' => 'text-pink-300'],
-                'caza'   => ['texto' => '+' . $cazaCargasPremio . ' cargas caza', 'color' => 'text-emerald-300'],
+                'caza'   => ['texto' => '+' . $cazaCargasPremio . ' cacerías', 'color' => 'text-emerald-300'],
                 'pota_esmeralda' => ['texto' => \App\Livewire\Casino::POCIONES_ESMERALDA_PREMIO . ' potas esmeralda', 'color' => 'text-green-300'],
                 'gema'   => ['texto' => \App\Livewire\Casino::GEMAS_PREMIO . ' gemas', 'color' => 'text-sky-300'],
                 'cofre'  => ['texto' => 'Cofre Nv. 5–100', 'color' => 'text-amber-300'],

@@ -37,7 +37,7 @@ class Casino extends Component
         'rapida'   => ['imagen' => 'images/casino/rapida.png', 'peso' => 8,  'pago' => 0],
         // 3 corazones = vidas extra de casino (pueden superar el máximo)
         'vida'     => ['imagen' => 'images/casino/vida.png', 'peso' => 8,  'pago' => 0],
-        // 3 dianas = cargas de caza extra (pueden superar el máximo)
+        // 3 dianas = cacerías extra (pueden superar el máximo)
         'caza'     => ['imagen' => 'images/iconos/caza.png', 'peso' => 8,  'pago' => 0],
         // 3 gemas = GEMAS_PREMIO gemas de la Herrería, de un tipo al azar
         'gema'     => ['imagen' => 'images/iconos/gema-equipo.png', 'peso' => 8, 'pesoTriple' => 6, 'pago' => 0],
@@ -61,7 +61,7 @@ class Casino extends Component
     // Tiradas que se muestran en el historial
     const HISTORIAL_MAX = 50;
 
-    // Cargas de caza que da el triple de dianas
+    // Cacerías que da el triple de dianas
     const CAZA_CARGAS_PREMIO = 2;
 
     // Precio en diamantes de 1 vida normal
@@ -282,7 +282,7 @@ class Casino extends Component
                 (bool) $rapida       => ['clave' => 'rapida', 'texto' => 'Exped. rápida ' . $rapida['horas'] . 'h'],
                 (bool) $pociones     => ['clave' => 'pocion', 'texto' => $pociones['cantidad'] . ' pociones drop'],
                 (bool) $vidasGanadas => ['clave' => 'vida',   'texto' => '+' . $vidasGanadas . ' vidas'],
-                (bool) $cargasCaza   => ['clave' => 'caza',   'texto' => '+' . $cargasCaza . ' cargas caza'],
+                (bool) $cargasCaza   => ['clave' => 'caza',   'texto' => '+' . $cargasCaza . ' cacerías'],
                 (bool) $potasEsmeralda => ['clave' => 'pota_esmeralda', 'texto' => $potasEsmeralda . ' potas esmeralda'],
                 (bool) $gemas        => ['clave' => 'gema',   'texto' => $gemas['cantidad'] . ' ' . $gemas['nombre']],
                 (bool) $objetoGanado => ['clave' => $rodillos[0], 'texto' => $objetoGanado['nombre']],
@@ -712,7 +712,7 @@ class Casino extends Component
             ['nombre' => 'Set', 'clave' => 'set',               'valor' => $esp['set'] * 100],
             ['nombre' => 'Pociones drop', 'clave' => 'pocion',  'valor' => $esp['pocion'] * 100],
             ['nombre' => 'Vidas extra', 'clave' => 'vida',      'valor' => $esp['vida'] * 100],
-            ['nombre' => 'Cargas caza', 'clave' => 'caza',      'valor' => $esp['caza'] * 100],
+            ['nombre' => 'Cacerías', 'clave' => 'caza',      'valor' => $esp['caza'] * 100],
             ['nombre' => 'Potas esmeralda', 'clave' => 'pota_esmeralda', 'valor' => $esp['pota_esmeralda'] * 100],
             ['nombre' => 'Gemas', 'clave' => 'gema',            'valor' => $esp['gema'] * 100],
             ['nombre' => 'Cofre', 'clave' => 'cofre',           'valor' => $esp['cofre'] * 100],

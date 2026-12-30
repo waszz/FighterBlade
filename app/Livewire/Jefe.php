@@ -133,7 +133,7 @@ class Jefe extends Component
             return 'Terminá tu combate actual primero.';
         }
         if (Caza::activaDe($personaje->id)) {
-            return 'Tenés una caza en curso. Terminala primero.';
+            return 'Estás en una cacería. Terminala primero.';
         }
         return null;
     }

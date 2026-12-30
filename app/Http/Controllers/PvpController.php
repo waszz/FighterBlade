@@ -80,7 +80,7 @@ class PvpController extends Controller
             return 'Terminá tu combate actual antes de pelear.';
         }
         if (Caza::activaDe($personaje->id)) {
-            return 'Tenés una caza en curso. Terminala antes de pelear.';
+            return 'Estás en una cacería. Terminala antes de pelear.';
         }
 
         return null;

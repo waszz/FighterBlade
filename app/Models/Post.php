@@ -125,6 +125,8 @@ public function getNombreAttribute()
     const VARIANTE_ZONA = 4;
     // El Comerciante (Khonshu): no pelea, aparece a veces al terminar una exploración y vende partes (ver App\Support\Comerciante)
     const COMERCIANTE = 5;
+    // Las bestias de la Cacería: no son de ningún nivel, pelean con los stats de App\Models\Caza
+    const BESTIA = 6;
     const SCOPE_SIN_RIVALES = 'sinRivalesMision';
 
     // Consulta que incluye también a los rivales de misión (combate, misiones y admin)
@@ -157,7 +159,7 @@ public function getNombreAttribute()
                 return;
             }
             $query->where(fn ($q) => $q->whereNull('posts.es_enemigo')
-                ->orWhereNotIn('posts.es_enemigo', [self::ENEMIGO_ESPECIAL, self::RIVAL_MISION, self::VARIANTE_ZONA, self::COMERCIANTE]));
+                ->orWhereNotIn('posts.es_enemigo', [self::ENEMIGO_ESPECIAL, self::RIVAL_MISION, self::VARIANTE_ZONA, self::COMERCIANTE, self::BESTIA]));
         });
 
         // Al cambiar algún gif: si tiene fondo magenta se hace transparente (antes había que correr

@@ -387,6 +387,7 @@
     @if (! empty($datosCombate['botin']))
         @include('livewire.partials.botin-caido', ['botin' => $datosCombate['botin']])
     @endif
+    <x-trofeos :de="$datosCombate['trofeos'] ?? []" class="justify-center mt-1" />
 </div>
 
 

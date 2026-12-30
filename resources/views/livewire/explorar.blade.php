@@ -17,12 +17,11 @@
         Te encontrás en {{ $ciudadActual->nombre }}
       </h2>
 
-      {{-- Presa de caza --}}
+      {{-- Bestia de la cacería --}}
       @if ($enemigo && ($cazaVista = $this->cazaActiva()))
-        @php $infoCaza = $cazaVista->rarezaInfo(); @endphp
-        <div class="metal-panel px-3 py-1.5 rounded-lg text-sm font-bold text-center {{ $cazaVista->rareza === 'legendaria' ? 'border-amber-400 text-amber-200 animate-pulse' : ($cazaVista->rareza === 'rara' ? 'border-sky-400 text-sky-200' : 'border-gray-400 text-gray-200') }}">
-          🎯 Presa {{ $infoCaza['nombre'] }}: {{ $enemigo->titulo }}
-          <span class="text-emerald-300">· premio: {{ \App\Models\Caza::PARTES[$cazaVista->parte] }}</span>
+        <div class="metal-panel px-3 py-1.5 rounded-lg text-sm font-bold text-center {{ $cazaVista->rareza === 'legendaria' ? 'border-amber-400 text-amber-200' : ($cazaVista->rareza === 'rara' ? 'border-sky-400 text-sky-200' : 'border-gray-400 text-gray-200') }}">
+          🎯 {{ $enemigo->titulo }} · {{ $cazaVista->rarezaInfo()['nombre'] }}
+          <x-trofeos :de="$cazaVista->trofeosAlGanar()" class="justify-center text-white" />
         </div>
       @endif
 
@@ -268,13 +267,14 @@
         {{-- Enemigo --}}
         @if($enemigo)
         {{-- Su + y su poder, antes de pelear (tocándolo se ve el detalle) --}}
-        @if (empty($resultadosRondas) && ($forjaEnPantalla = $this->forjaRival()) !== null)
+        @php $forjaEnPantalla = $this->forjaRival(); @endphp
+        @if (empty($resultadosRondas) && ($forjaEnPantalla !== null || $this->cazaActiva()))
         <div class="absolute top-2 right-2 z-20 cursor-pointer" wire:click="mostrarModalEnemigo">
           <x-poder-rival :forja="$forjaEnPantalla" :stats="$this->statsEnemigoEnPelea($this->poderesDePelea()[1])" />
         </div>
         @endif
         <div class="absolute bottom-1 right-0 sm:right-[8%] z-10 scale-x-[-1] cursor-pointer" wire:click="mostrarModalEnemigo">
-          <x-con-aura :aura="$enemigo instanceof \App\Models\Personaje ? $enemigo->dibujoAura() : null" :gif="$this->gifEnemigo()"><x-gif-personaje :gif="$this->gifEnemigo() ?? 'default_enemigo.gif'"
+          <x-con-aura :aura="$enemigo instanceof \App\Models\Personaje ? $enemigo->dibujoAura() : ($this->cazaActiva()?->rarezaInfo()['aura'])" :gif="$this->gifEnemigo()"><x-gif-personaje :gif="$this->gifEnemigo() ?? 'default_enemigo.gif'"
             :alt="'Enemigo ' . ($enemigo->nombre ?? $enemigo->titulo)" class="block max-w-none {{ $claseEstadoEscena['enemigo'] }}" /></x-con-aura>
         </div>
         @elseif ($personaje->comerciante_oferta)
@@ -694,7 +694,7 @@
       <div class="mx-auto mb-3 h-32 w-40 flex items-end justify-center overflow-hidden rounded-lg border-2 border-black bg-black/50
                   shadow-[inset_0_4px_10px_rgba(0,0,0,0.9)]">
         <img src="{{ asset('storage/' . ($this->gifEnemigo() ?? 'default_enemigo.gif')) }}" alt="Enemigo"
-             style="{{ \App\Models\Post::estiloGif($this->gifEnemigo() ?? null, 0.8) }}" class="block max-w-none scale-x-[-1]">
+             style="{{ \App\Models\Post::estiloGif($this->gifEnemigo() ?? null, (int) ($enemigo->es_enemigo ?? 0) === \App\Models\Post::BESTIA ? 0.5 : 0.8) }}" class="block max-w-none scale-x-[-1]">
       </div>
 
       <!-- Nombre y nivel -->

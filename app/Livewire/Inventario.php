@@ -1333,7 +1333,7 @@ class Inventario extends Component
 
         return view('livewire.inventario', [
             // Sets para la herramienta de admin (agregarse partes)
-            'setsAdmin'          => $this->modalAgregarParteAbierto ? Post::conRivales()->orderBy('nivel')->orderBy('titulo')->get(['id', 'titulo', 'nivel', 'imagen', 'tipo', 'es_enemigo']) : collect(),
+            'setsAdmin'          => $this->modalAgregarParteAbierto ? Post::conRivales()->where('es_enemigo', '!=', Post::BESTIA)->orderBy('nivel')->orderBy('titulo')->get(['id', 'titulo', 'nivel', 'imagen', 'tipo', 'es_enemigo']) : collect(),
             'personaje'          => $this->personaje,
             'objetoEquipado'     => $this->objetoEquipado,
             'objetoSeleccionado' => $this->objetoSeleccionado,
