@@ -143,9 +143,57 @@
             @if ($ranking->isEmpty())
                 <p class="text-center text-sm text-gray-300">Todavía no peleó nadie. ¡Podés ser el primero!</p>
             @else
-                <x-ranking :filas="$ranking" />
+                <x-ranking :filas="$ranking" accion="verEquipo" />
+                <p class="mt-3 text-center text-xs text-gray-300">Tocá a un jugador para ver su equipo y atacarlo.</p>
             @endif
         </div>
+        @if ($viendo)
+            {{-- El equipo de uno del ranking --}}
+            @php $ligaSuya = Arena::liga((int) $viendo['arena']->puntos); $soyYo = $viendo['personaje']->id === $personaje->id; @endphp
+            <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-2" wire:key="equipo-de-{{ $viendo['personaje']->id }}" wire:click.self="cerrarEquipo" @keydown.escape.window="$wire.cerrarEquipo()">
+                <div class="metal-panel relative max-h-[94dvh] w-full max-w-lg overflow-y-auto rounded-xl p-3 sm:p-4" role="dialog" aria-label="Equipo de {{ $viendo['personaje']->nombre }}">
+                    <button type="button" wire:click="cerrarEquipo" aria-label="Cerrar" class="metal-boton absolute right-2 top-2 z-10 h-9 w-9 rounded-md bg-gradient-to-b from-red-500 to-red-800 font-bold text-white">&times;</button>
+                    <div class="mb-3 flex items-center gap-3 pr-11">
+                        <img src="{{ asset('storage/' . $viendo['personaje']->fotoRanking()) }}" alt="" class="h-14 w-14 shrink-0 rounded-lg object-cover {{ $viendo['personaje']->claseMarco() }}">
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate text-lg font-bold"><span class="{{ $viendo['personaje']->claseNombre() }}">{{ $viendo['personaje']->nombre }}</span></p>
+                            <p class="text-xs font-bold {{ $ligaSuya['texto'] }}">{{ $miles($viendo['arena']->puntos) }} · {{ $ligaSuya['nombre'] }}</p>
+                            <p class="text-xs text-gray-300">Poder <b class="{{ ! $soyYo && $viendo['poder'] > $lugares->sum('poder') ? 'text-red-300' : 'text-emerald-300' }}">{{ $miles($viendo['poder']) }}</b>{{ $soyYo ? '' : ' · el tuyo ' . $miles($lugares->sum('poder')) }}</p>
+                        </div>
+                    </div>
+                    <div class="arena-escena arena-escena-rival" style="background-image:url('{{ asset('images/arena-piso.webp') }}')">
+                        @foreach ($viendo['sets'] as $i => $set)
+                            @php
+                                $gif = $set['post']->gif ?: $set['post']->imagen;
+                                [$x, $y] = [[73, 36], [29, 49], [73, 67], [29, 84], [73, 98]][$i]; // al revés que el propio: miran para el otro lado
+                            @endphp
+                            <div class="arena-lugar" style="left:{{ $x }}%;top:{{ $y }}%;z-index:{{ $y }}">
+                                <div class="arena-luchador" title="{{ $set['post']->titulo }}">
+                                    <span class="relative z-[1] block -scale-x-100"><img src="{{ asset('storage/' . $gif) }}" alt="{{ $set['post']->titulo }}" style="{{ \App\Models\Post::estiloGif($gif, 0.65) }}" class="block max-w-none"></span>
+                                    <span class="arena-cartel">
+                                        <x-icono-tipo :tipo="$set['post']->tipo ?: 'fisico'" tam="w-7 h-7" />
+                                        <span class="leading-tight">
+                                            <b class="block">Nv {{ $set['post']->nivel }}{{ $set['forja'] ? ' · +' . $set['forja'] : '' }}</b>
+                                            <span class="block text-yellow-300">{{ $miles($set['poder']) }}</span>
+                                        </span>
+                                    </span>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                    @unless ($soyYo)
+                        @if ($viendo['motivo'])
+                            <p class="metal-caja mt-3 rounded-lg p-2 text-center text-sm font-bold text-gray-300">{{ $viendo['motivo'] }}</p>
+                        @else
+                            <button type="button" wire:click="pelear({{ $viendo['personaje']->id }})" wire:loading.attr="disabled" class="{{ $boton }} mt-3 w-full from-red-500 to-red-800 !text-base">
+                                <span wire:loading.remove wire:target="pelear">Atacar</span><span wire:loading wire:target="pelear">Peleando…</span>
+                            </button>
+                            <p class="mt-2 text-center text-xs font-bold"><span class="text-emerald-300">+{{ $viendo['gana'] }}</span> si ganás · <span class="text-red-300">−{{ $viendo['pierde'] }}</span> si perdés · Peleas de hoy: {{ $quedan }}/{{ Arena::PELEAS_POR_DIA }}</p>
+                        @endif
+                    @endunless
+                </div>
+            </div>
+        @endif
         <div class="metal-panel rounded-xl p-4" wire:key="premios">
             <h3 class="mb-2 text-lg font-bold text-yellow-300">Premios del lunes</h3>
             @foreach (['1.º' => ArenaSemana::PREMIOS[1], '2.º' => ArenaSemana::PREMIOS[2], '3.º' => ArenaSemana::PREMIOS[3], '4.º al 10.º' => ArenaSemana::PREMIOS[10], 'Los demás, con ' . ArenaSemana::PELEAS_RESTO . ' peleas' => ArenaSemana::PREMIO_RESTO] as $lugar => $premio)

@@ -954,6 +954,8 @@ button.podio-luchador:hover .marco-parte { translate: 0 -4px; }
 .arena-aparece { animation: arena-aparece .35s ease-out both; animation-delay: calc(var(--turno, 0) * .7s + .2s); }
 /* Equipo de la Arena: la formación parada en el piso; cada luchador se arrastra */
 .arena-escena { position: relative; height: 560px; overflow: hidden; border: 2px solid #000; border-radius: 10px; background: #6d5a42 top / cover; box-shadow: 0 0 0 1px #575e6a, inset 0 0 50px rgba(0, 0, 0, .55); user-select: none; -webkit-user-select: none; }
+.arena-escena-rival { height: min(500px, 62dvh); min-height: 420px; }
+.arena-escena-rival .arena-luchador { cursor: default; touch-action: auto; }
 .arena-lugar { position: absolute; width: 0; height: 0; }
 .arena-luchador { position: absolute; bottom: 0; left: 0; display: flex; width: max-content; min-width: 120px; translate: -50% 0; flex-direction: column; align-items: center; cursor: grab; touch-action: none; -webkit-touch-callout: none; }
 .arena-luchador > img { position: relative; z-index: 1; }

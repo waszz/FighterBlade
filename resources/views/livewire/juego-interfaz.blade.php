@@ -392,7 +392,7 @@
                 @elseif ($seccion === 'torneo')
                 @livewire('torneo', ['personaje' => $personaje], key('torneo-'.($reloadCounters['torneo'] ?? 0)))
                 @elseif ($seccion === 'arena')
-                @livewire('arena', ['personaje' => $personaje], key('arena-'.($reloadCounters['arena'] ?? 0)))
+                @livewire('arena', ['personaje' => $personaje, 'rival' => $rivalArenaId], key('arena-'.($reloadCounters['arena'] ?? 0)))
                 @elseif ($seccion === 'guerra')
                 @livewire('guerra', ['personaje' => $personaje], key('guerra-'.($reloadCounters['guerra'] ?? 0)))
                 @elseif ($seccion === 'jefe')

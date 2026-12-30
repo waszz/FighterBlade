@@ -315,6 +315,24 @@ class Arena extends Model
         return $gano ? max(1, (int) round(self::K * (1 - $esperado))) : -max(1, (int) round(self::K * $esperado));
     }
 
+    // Por qué no puede atacar a uno del ranking, o null si puede. A cada uno, una vez por día (la revancha va aparte)
+    public function motivoNoAtacar(int $rivalId): ?string
+    {
+        if ($rivalId === (int) $this->personaje_id || Personaje::whereKey($rivalId)->value('user_id') === $this->personaje->user_id) {
+            return 'Es tu propio equipo.';
+        }
+        if ($this->personaje->esNovato()) {
+            return 'La Arena se abre en el nivel ' . (Explorar::NIVEL_MAX_ENEMIGO_ESPECIAL + 1) . '.';
+        }
+        if ($this->peleasQueQuedan() < 1) {
+            return 'Ya usaste tus ' . self::PELEAS_POR_DIA . ' peleas de hoy. Mañana tenés más.';
+        }
+        $hoy = Torneo::ahoraLocal()->startOfDay()->setTimezone(config('app.timezone'));
+
+        return ArenaPelea::where('atacante_id', $this->personaje_id)->where('defensor_id', $rivalId)->where('es_revancha', false)->where('created_at', '>=', $hoy)->exists()
+            ? 'Ya atacaste a este equipo hoy. Mañana podés de nuevo.' : null;
+    }
+
     // La revancha contra uno que le ganó mientras defendía: una por cada derrota, no gasta pelea del día y no da otra revancha
     public static function revancha(Personaje $personaje, int $peleaId): ArenaPelea|string
     {
@@ -350,7 +368,7 @@ class Arena extends Model
         return null;
     }
 
-    // Pelea contra uno de los rivales ofrecidos. Devuelve la ArenaPelea, o un texto con el motivo si no se puede
+    // Pelea contra uno de los rivales ofrecidos o del ranking. Devuelve la ArenaPelea, o un texto con el motivo si no se puede
     public static function pelear(Personaje $personaje, int $rivalId): ArenaPelea|string
     {
         if ($personaje->esNovato()) {
@@ -366,11 +384,17 @@ class Arena extends Model
             if ($mia->peleasQueQuedan() < 1) {
                 return 'Ya usaste tus ' . self::PELEAS_POR_DIA . ' peleas de hoy. Mañana tenés más.';
             }
-            if (($mia->rivales['dia'] ?? null) !== self::hoy() || ! in_array($rivalId, $mia->rivales['ids'] ?? [], true)) {
-                return 'Ese rival ya no está disponible. Elegí otro.';
+            $ofrecido = ($mia->rivales['dia'] ?? null) === self::hoy() && in_array($rivalId, $mia->rivales['ids'] ?? [], true);
+            if (! $ofrecido) {
+                if (! self::ranking()->has($rivalId)) {
+                    return 'Ese rival ya no está disponible. Elegí otro.';
+                }
+                if ($motivo = $mia->motivoNoAtacar($rivalId)) {
+                    return $motivo;
+                }
             }
             $copia = clone $mia;
-            $mia->update(['peleas_hoy' => self::PELEAS_POR_DIA - $mia->peleasQueQuedan() + 1, 'dia' => self::hoy(), 'rivales' => null, 'ultimo_rival_id' => $rivalId]);
+            $mia->update(['peleas_hoy' => self::PELEAS_POR_DIA - $mia->peleasQueQuedan() + 1, 'dia' => self::hoy(), 'rivales' => $ofrecido ? null : $mia->rivales, 'ultimo_rival_id' => $rivalId]);
 
             return $copia;
         }, 3);

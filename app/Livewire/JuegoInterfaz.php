@@ -14,6 +14,8 @@ class JuegoInterfaz extends Component
     public $personajes;
     public $ciudadActual;
     public $seccion = 'inicio';
+    // El jugador que se tocó en el ranking de la Arena: se abre su equipo al entrar a la Arena
+    public $rivalArenaId = null;
     public $ciudadSeleccionada;
     public $tiempoSeleccionado;
     public $stats = [];  // Aquí guardamos los stats decodificados
@@ -169,11 +171,19 @@ public function toggleChat()
         $this->dispatch('success', ['message' => '¡Listo! Así te ven los demás.']);
     }
 
+#[\Livewire\Attributes\On('verRivalArena')]
+public function verRivalArena($personajeId)
+{
+    $this->cambiarSeccion('arena');
+    $this->rivalArenaId = (int) $personajeId;
+}
+
 public function cambiarSeccion(string $nuevaSeccion)
 {
     $yaEstaba = $this->seccion === $nuevaSeccion;
     $this->seccion = $nuevaSeccion;
     $this->peleaCompartidaId = null;
+    $this->rivalArenaId = null;
 
     // Tocar Ciudad estando en la Ciudad recarga la página. Viniendo de otra sección no hace falta (se arma de nuevo),
     // y si recargara, lo que se toque mientras tanto se cruza y la pantalla queda vacía

@@ -31,15 +31,35 @@ class Arena extends Component
     #[Locked]
     public bool $reciente = false;
 
-    public function mount($personaje)
+    // El equipo del ranking que se está mirando
+    #[Locked]
+    public ?int $viendoId = null;
+
+    // $rival: viene del Ranking, con su equipo abierto
+    public function mount($personaje, $rival = null)
     {
         $this->personajeId = $personaje->id;
+        if ($rival) {
+            $this->pestana = 'ranking';
+            $this->verEquipo($rival);
+        }
     }
 
     public function ver($pestana)
     {
         $this->pestana = is_string($pestana) && isset(self::PESTANAS[$pestana]) ? $pestana : 'pelear';
         $this->eligiendo = null;
+    }
+
+    // Solo los que están en el ranking
+    public function verEquipo($id)
+    {
+        $this->viendoId = ArenaModelo::ranking()->has((int) $id) ? (int) $id : null;
+    }
+
+    public function cerrarEquipo()
+    {
+        $this->viendoId = null;
     }
 
     private function personaje(): Personaje
@@ -141,6 +161,7 @@ class Arena extends Component
         $this->resultadoId = $resultado->id;
         $this->dueloAbierto = null;
         $this->eligiendo = null;
+        $this->viendoId = null;
         $this->reciente = true;
     }
 
@@ -179,18 +200,8 @@ class Arena extends Component
         $resultado = $this->resultadoId ? ArenaPelea::with('atacante', 'defensor')->find($this->resultadoId) : null;
         $novato = $personaje->esNovato();
         // Con un resultado en pantalla, o en otra pestaña, los rivales no se ven: no hace falta buscarlos
-        $rivales = $resultado || $novato || $this->pestana !== 'pelear' ? collect() : $arena->rivalesOfrecidos()->map(function ($rival) use ($arena) {
-            $suyos = $rival->lugares();
-            $rival->anotarPoder($suyos);
-
-            return [
-                'arena' => $rival, 'personaje' => $rival->personaje, 'poder' => $suyos->sum('poder'),
-                // De más fuerte a más débil: el orden en que pelean no se muestra
-                'sets' => $suyos->sortByDesc('poder')->values(),
-                'gana' => ArenaModelo::cambio((int) $arena->puntos, (int) $rival->puntos, true),
-                'pierde' => abs(ArenaModelo::cambio((int) $arena->puntos, (int) $rival->puntos, false)),
-            ];
-        });
+        $rivales = $resultado || $novato || $this->pestana !== 'pelear' ? collect() : $arena->rivalesOfrecidos()->map(fn ($rival) => $this->datosRival($arena, $rival));
+        $viendo = $this->viendoId && ! $resultado ? ArenaModelo::with('personaje')->where('personaje_id', $this->viendoId)->first() : null;
         $ranking = ArenaModelo::ranking();
         $jugadores = Personaje::with(['clan', 'post', 'equipo', 'entrenamiento', 'accesorio'])->whereIn('id', $ranking->keys())->get()->keyBy('id');
 
@@ -199,10 +210,25 @@ class Arena extends Component
             'historial' => ArenaPelea::with('atacante', 'defensor')
                 ->where(fn ($q) => $q->where('atacante_id', $personaje->id)->orWhere('defensor_id', $personaje->id))->latest('id')->take(10)->get(),
             'ranking' => $ranking->filter(fn ($fila, $id) => $jugadores->has($id))->map(fn ($fila, $id) => $jugadores[$id]->filaRanking(self::datoRanking((int) $fila->puntos), $id === $personaje->id))->values(),
+            'viendo' => $viendo?->personaje ? $this->datosRival($arena, $viendo) + ['motivo' => $arena->motivoNoAtacar($viendo->personaje_id)] : null,
             'comprados' => $this->pestana === 'tienda' ? $personaje->cosmeticosComprados() : [],
             'campeon' => $this->pestana === 'ranking' ? Personaje::find(ArenaSemana::campeonActual()?->campeon_id) : null,
             'puesto' => ($p = $ranking->keys()->search($personaje->id)) === false ? null : $p + 1,
         ]);
+    }
+
+    private function datosRival(ArenaModelo $arena, ArenaModelo $rival): array
+    {
+        $suyos = $rival->lugares();
+        $rival->anotarPoder($suyos);
+
+        return [
+            'arena' => $rival, 'personaje' => $rival->personaje, 'poder' => $suyos->sum('poder'),
+            // De más fuerte a más débil: el orden en que pelean no se muestra
+            'sets' => $suyos->sortByDesc('poder')->values(),
+            'gana' => ArenaModelo::cambio((int) $arena->puntos, (int) $rival->puntos, true),
+            'pierde' => abs(ArenaModelo::cambio((int) $arena->puntos, (int) $rival->puntos, false)),
+        ];
     }
 
     // "1.120 · Plata", con el color de la liga

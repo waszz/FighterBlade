@@ -37,6 +37,12 @@ public function verPerfilJugador($personajeId)
     }
 }
 
+// Tocar a uno en el ranking de la Arena lleva a la Arena, con su equipo abierto
+public function verEnArena($id)
+{
+    $this->dispatch('verRivalArena', personajeId: (int) $id);
+}
+
 public function mostrarModalPersonaje($id)
 {
 $this->personajeSeleccionadoModal = Personaje::with([

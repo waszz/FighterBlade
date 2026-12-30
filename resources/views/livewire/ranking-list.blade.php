@@ -30,7 +30,7 @@
         }
         $miPuesto = $filas->search(fn ($fila) => $fila['yo']);
     @endphp
-    <x-ranking :filas="$filas" :accion="$tipo === 'Clanes' ? 'abrirModalIngreso' : 'mostrarModalPersonaje'" />
+    <x-ranking :filas="$filas" :accion="['Clanes' => 'abrirModalIngreso', 'Arena' => 'verEnArena'][$tipo] ?? 'mostrarModalPersonaje'" />
     @if ($miPuesto !== false)
     <p class="metal-caja mt-3 rounded-lg py-1.5 text-center text-sm font-bold">{{ $tipo === 'Clanes' ? 'Tu clan está' : 'Estás' }} en el puesto <span class="text-yellow-300">{{ $miPuesto + 1 }}</span></p>
     @endif
