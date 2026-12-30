@@ -392,7 +392,7 @@
 
       {{-- Pociones + espacios vacíos (slots del inventario).
            Solo el ícono, como en los MMO: el nombre y los datos, al tocarlo o al pasar el mouse --}}
-      <p class="mb-1 hidden text-center text-xs text-gray-400 [@media(hover:hover)]:block">Click derecho o arrastrar hasta el personaje: equipar. Al revés, desequipar.</p>
+      <p class="mb-1 hidden text-center text-xs text-gray-400 [@media(hover:hover)]:block">Click derecho o arrastrar hasta el personaje: equipar (o comer). Al revés, desequipar.</p>
       {{-- data-huella: si la bolsa no cambió, llega vacía y app.js deja la que ya está --}}
       <div class="bolsa" wire:key="bolsa" data-huella="{{ $huellaBolsa }}">
         @if ($bolsa)
@@ -403,13 +403,14 @@
         @foreach ($bolsa as ['objeto' => $objeto, 'cantidad' => $cantidad])
           @php
           $esPocion = $objeto->tipo === 'pocion';
-          $detalleSlot = $esPocion ? $objeto->descripcion : $objeto->etiqueta() . collect($objeto->stats)->filter(fn($v) => is_numeric($v) && $v > 0)
-              ->map(fn($v, $s) => ($abreviaturasSlot[strtolower($s)] ?? strtoupper(substr($s, 0, 3))) . ' +' . $v)->whenNotEmpty(fn($c) => collect([' — ' . $c->implode(', ')]))->implode('');
+          $comida = \App\Support\Cocina::deObjeto($objeto);
+          $detalleSlot = $esPocion ? $objeto->descripcion : ($comida ? \App\Support\Cocina::texto($comida) : $objeto->etiqueta() . collect($objeto->stats)->filter(fn($v) => is_numeric($v) && $v > 0)
+              ->map(fn($v, $s) => ($abreviaturasSlot[strtolower($s)] ?? strtoupper(substr($s, 0, 3))) . ' +' . $v)->whenNotEmpty(fn($c) => collect([' — ' . $c->implode(', ')]))->implode(''));
           $vaEn = $esPocion ? (in_array($objeto->stats['afecta'] ?? null, \App\Models\Objeto::POCIONES_RECURSO, true) ? 'recurso' : 'pocion') : ($objeto->tipo === 'joya' ? $lugarAnillo : $objeto->tipo);
           @endphp
           <div class="relative w-full select-none cursor-pointer hover:brightness-125"
                wire:key="slot-{{ $objeto->id }}" draggable="true" data-guardado="{{ $objeto->id }}" data-va-en="{{ $vaEn }}"
-               title="{{ $objeto->nombre }}{{ $cantidad > 1 ? " ×{$cantidad}" : '' }} — {{ $detalleSlot }}{{ $objeto->tipo === 'cofre' ? '' : "\nClick derecho: equipar" }}">
+               title="{{ $objeto->nombre }}{{ $cantidad > 1 ? " ×{$cantidad}" : '' }} — {{ $detalleSlot }}{{ $objeto->tipo === 'cofre' ? '' : "\nClick derecho: " . ($comida ? 'comer' : 'equipar') }}">
 
             <input type="checkbox" value="{{ $objeto->id }}" wire:model="objetosSeleccionadosParaTirar" aria-label="Marcar para tirar"
                    @if($objeto->precio_venta) disabled title="No se puede tirar algo en venta" @endif
@@ -429,7 +430,7 @@
               <span class="bolsa-dato text-teal-300">{{ $objeto->stats['usos_restantes'] ?? 'N/A' }}/{{ $objeto->stats['usos_totales'] ?? 'N/A' }}</span>
               @else
               <x-marco-parte marco :tipo="$objeto->tipo" :forja="$objeto->forja" :rareza="$objeto->rareza" :nivel="$objeto->nivel" class="w-full aspect-square">
-                <img src="{{ asset('storage/posts/' . $objeto->imagen) }}" alt="{{ $objeto->nombre }}" loading="lazy" decoding="async" class="w-full h-full object-cover rounded-full sm:rounded" />
+                <img src="{{ asset($objeto->rutaImagen()) }}" alt="{{ $objeto->nombre }}" loading="lazy" decoding="async" class="w-full h-full object-cover rounded-full sm:rounded" />
               </x-marco-parte>
               @endif
               @if ($cantidad > 1)<span class="bolsa-cuantos">×{{ $cantidad }}</span>@endif
@@ -585,13 +586,23 @@
       @if ($objetoSeleccionado->tipo === 'cofre')
       @php $costoCofre = \App\Support\RecompensasTorre::costoCofre($objetoSeleccionado); @endphp
       <button type="button" wire:click="abrirCofre({{ $objetoSeleccionado->id }})" wire:loading.attr="disabled" class="boton-metal boton-oro tarjeta-principal">Abrir cofre ({{ $costoCofre > 0 ? number_format($costoCofre, 0, ',', '.') . ' de oro' : 'gratis' }})</button>
+      @elseif ($objetoSeleccionado->tipo === 'comida')
+      @php $activa = \App\Support\Cocina::activa($personaje); @endphp
+      @if ($activa && $activa['clave'] !== $objetoSeleccionado->stats['comida'])
+      <x-confirmar titulo="¿Cambiar de comida?" texto="Perdés lo que le queda a: {{ $activa['nombre'] }}." accion="comer" :parametros="[$objetoSeleccionado->id]" boton="Sí, comer"><button type="button" class="boton-metal boton-verde tarjeta-principal">Comer</button></x-confirmar>
+      @else
+      <button type="button" wire:click="comer({{ $objetoSeleccionado->id }})" wire:loading.attr="disabled" class="boton-metal boton-verde tarjeta-principal">Comer</button>
+      @endif
       @else
       <button type="button" wire:click="equiparObjeto({{ $objetoSeleccionado->id }})" class="boton-metal boton-verde tarjeta-principal">Equipar</button>
       @endif
       @if ($objetoSeleccionado->tipo !== 'cofre')
       @include('livewire.partials.vender-objeto', ['objeto' => $objetoSeleccionado])
       @endif
-      <button type="button" wire:click="tirarObjetoDesdeModal({{ $objetoSeleccionado->id }})" class="boton-metal boton-rojo">Tirar</button>
+      <button type="button" wire:click="tirarObjetoDesdeModal({{ $objetoSeleccionado->id }})" class="boton-metal boton-rojo">Tirar{{ $objetoSeleccionado->tipo === 'comida' && $igualesAbierto > 1 ? ' una' : '' }}</button>
+      @if ($objetoSeleccionado->tipo === 'comida' && $igualesAbierto > 1)
+      <x-confirmar titulo="¿Tirar las {{ $igualesAbierto }}?" texto="Te dan el oro de cada una. No se puede deshacer." accion="tirarIguales" :parametros="[$objetoSeleccionado->id]" boton="Sí, tirar todas"><button type="button" class="boton-metal boton-rojo w-full">Tirar las {{ $igualesAbierto }}</button></x-confirmar>
+      @endif
       @if ($objetoSeleccionado->tipo !== 'cofre')
       <button type="button" wire:click="guardarEnClan({{ $objetoSeleccionado->id }})" class="boton-metal">Guardar en clan</button>
       @endif
@@ -683,7 +694,7 @@
         <div class="mb-3 text-center">
           <div class="mx-auto w-28 h-28 mt-2 mb-5">
             <x-marco-parte marco :tipo="$objetoSeleccionado->tipo" :forja="$objetoSeleccionado->forja" :rareza="$objetoSeleccionado->rareza" :nivel="$objetoSeleccionado->nivel" class="w-full h-full">
-                <img src="{{ asset('storage/posts/' . $objetoSeleccionado->imagen) }}" alt="{{ $objetoSeleccionado->nombre }}"
+                <img src="{{ asset($objetoSeleccionado->rutaImagen()) }}" alt="{{ $objetoSeleccionado->nombre }}"
               class="w-full h-full object-cover rounded" />
             </x-marco-parte>
           </div>

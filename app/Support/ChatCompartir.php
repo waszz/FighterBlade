@@ -11,7 +11,7 @@ use App\Models\Personaje;
 // Se guarda una "foto" de lo compartido en mensajes.adjunto, así se sigue viendo aunque después se venda o se borre.
 class ChatCompartir
 {
-    const NOMBRE_PARTE = ['equipo' => 'Equipo', 'entrenamiento' => 'Entrenamiento', 'accesorio' => 'Accesorio', 'joya' => 'Joya', 'cofre' => 'Cofre'];
+    const NOMBRE_PARTE = ['equipo' => 'Equipo', 'entrenamiento' => 'Entrenamiento', 'accesorio' => 'Accesorio', 'joya' => 'Joya', 'comida' => 'Comida', 'cofre' => 'Cofre'];
 
     const ORIGEN_PELEA = ['explorar' => 'Expedición', 'pvp' => 'PvP', 'mision' => 'Misión', 'torre' => 'Torre', 'caza' => 'Caza'];
 
@@ -32,14 +32,14 @@ class ChatCompartir
             'etiqueta'    => $esPocion ? null : $objeto->etiqueta(),
             // Los poderes que le salieron en la fusión (ids)
             'poderes'     => array_values($objeto->poderes_fusion ?? []),
-            // Ruta dentro de public/ (las pociones están en images/, el resto en storage/posts/)
-            'imagen'      => $objeto->imagen ? ($esPocion ? 'images/' : 'storage/posts/') . $objeto->imagen : null,
+            // Ruta dentro de public/
+            'imagen'      => $objeto->imagen ? $objeto->rutaImagen() : null,
             'set'         => $set?->titulo,
             'set_id'      => $set?->id,
             'danio'       => $set?->tipo,
             'requisitos'  => array_filter(array_map('intval', $requisitos), fn ($v) => $v > 0),
             'stats'       => $esPocion ? [] : array_filter(array_map('intval', $stats), fn ($v) => $v > 0),
-            'descripcion' => $esPocion ? ($objeto->descripcion ?: null) : null,
+            'descripcion' => $esPocion ? ($objeto->descripcion ?: null) : ($objeto->tipo === 'comida' ? $objeto->explicacion() : null),
         ]);
     }
 

@@ -2,12 +2,13 @@
 
 namespace App\Support;
 
+use App\Models\Objeto;
 use App\Models\Personaje;
 use Illuminate\Support\Facades\DB;
 
 // La cocina de Actividades: los peces se guardan en la bolsa (personajes.peces), al cortarlos dejan cortes (personajes.cortes) y con ellos se hacen comidas, que dan bonus por un rato,
 // y pociones, mezclándolos con hierbas. Las comidas piden rango de Pescador y las pociones, de Alquimista.
-// Las comidas hechas quedan en la despensa (personajes.despensa) y hace efecto una por vez (personajes.comida = clave y fin)
+// Las comidas hechas son objetos del inventario (tipo comida, stats.comida = clave) y hace efecto una por vez (personajes.comida = clave y fin)
 class Cocina
 {
     // Cortes que deja cada pez, y cuánto más por cada rango de Pescador después del primero
@@ -136,6 +137,44 @@ class Cocina
         })->all();
     }
 
+    // Los datos para crear una comida en el inventario (Objeto::create, con personaje_id)
+    public static function objeto(string $clave): array
+    {
+        return ['nombre' => self::COMIDAS[$clave]['nombre'], 'tipo' => 'comida', 'nivel' => 1, 'rareza' => self::COMIDAS[$clave]['rareza'], 'imagen' => "comidas/{$clave}.webp", 'stats' => ['comida' => $clave]];
+    }
+
+    // Los datos de COMIDAS de un objeto, o null si no es una comida
+    public static function deObjeto(Objeto $objeto): ?array
+    {
+        return $objeto->tipo === 'comida' ? self::COMIDAS[$objeto->stats['comida'] ?? ''] ?? null : null;
+    }
+
+    // Las que tiene guardadas (sin lo que está en venta): [clave => cantidad], en el orden de COMIDAS
+    public static function guardadas(Personaje $personaje): array
+    {
+        $tiene = self::sinVender($personaje->id)->get()->countBy(fn ($objeto) => $objeto->stats['comida'] ?? '')->all();
+
+        return array_replace(array_intersect_key(array_fill_keys(array_keys(self::COMIDAS), 0), $tiene), array_intersect_key($tiene, self::COMIDAS));
+    }
+
+    private static function sinVender(int $personajeId): \Illuminate\Database\Eloquent\Builder
+    {
+        return Objeto::where('personaje_id', $personajeId)->where('tipo', 'comida')->where(fn ($q) => $q->whereNull('precio_venta')->orWhere('precio_venta', 0));
+    }
+
+    // Cuánto dura y qué da, para su descripción
+    public static function texto(array $comida): string
+    {
+        $bonus = collect($comida['bonus'])->map(fn ($porcentaje, $que) => ($que === 'recuperacion' ? '' : '+') . "{$porcentaje}% " . ($que === 'recuperacion' ? '' : 'de ') . self::BONUS[$que]['nombre']);
+
+        return 'Durante ' . self::duracion($comida['minutos']) . ' te da ' . $bonus->join(', ', ' y ') . '.';
+    }
+
+    public static function duracion(int $minutos): string
+    {
+        return $minutos < 60 ? "{$minutos} min" : intdiv($minutos, 60) . ' h' . ($minutos % 60 ? ' ' . $minutos % 60 . ' min' : '');
+    }
+
     // La comida que está haciendo efecto: ['clave', 'fin' (hora en segundos)] y los datos de COMIDAS, o null
     public static function activa(?Personaje $personaje): ?array
     {
@@ -163,16 +202,19 @@ class Cocina
         return $receta['cortes'] + $receta['hierbas'];
     }
 
-    // Hace una comida y la guarda en la despensa. Devuelve ['error'] o ['nombre', 'exp' => ver Actividades::sumarExp]
+    // Hace una comida: va al inventario. Devuelve ['error'] o ['nombre', 'exp' => ver Actividades::sumarExp]
     public static function cocinar(int $personajeId, string $clave): array
     {
         return self::preparar($personajeId, self::COMIDAS[$clave] ?? null, 'pescador', function ($personaje) use ($clave) {
-            $despensa = $personaje->despensa ?? [];
-            if (($despensa[$clave] ?? 0) >= self::MAXIMO_GUARDADAS) {
+            $tiene = self::guardadas($personaje)[$clave] ?? 0;
+            if ($tiene >= self::MAXIMO_GUARDADAS) {
                 return 'Ya tenés ' . self::MAXIMO_GUARDADAS . ' guardadas de esa comida.';
             }
-            $despensa[$clave] = ($despensa[$clave] ?? 0) + 1;
-            $personaje->despensa = $despensa;
+            // Las iguales van juntas en un lugar de la bolsa
+            if (! $tiene && ! $personaje->tieneLugar()) {
+                return Personaje::MENSAJE_INVENTARIO_LLENO;
+            }
+            Objeto::create(self::objeto($clave) + ['personaje_id' => $personaje->id]);
 
             return null;
         });
@@ -216,19 +258,19 @@ class Cocina
         }, 3);
     }
 
-    // Come una de la despensa. Si es la misma que está haciendo efecto, suma su tiempo; si es otra, la reemplaza.
+    // Come una de las guardadas ($objetoId: esa en particular). Si es la misma que está haciendo efecto, suma su tiempo; si es otra, la reemplaza.
     // Devuelve ['error'] o ['nombre']
-    public static function comer(int $personajeId, string $clave): array
+    public static function comer(int $personajeId, string $clave, ?int $objetoId = null): array
     {
-        return DB::transaction(function () use ($personajeId, $clave) {
+        return DB::transaction(function () use ($personajeId, $clave, $objetoId) {
             $personaje = Personaje::where('user_id', auth()->id())->lockForUpdate()->find($personajeId);
             $datos = self::COMIDAS[$clave] ?? null;
-            $despensa = $personaje?->despensa ?? [];
-            if (! $datos || ($despensa[$clave] ?? 0) < 1) {
+            $objeto = $personaje && $datos ? self::sinVender($personaje->id)->where('stats->comida', $clave)
+                ->when($objetoId, fn ($q) => $q->whereKey($objetoId))->orderBy('id')->lockForUpdate()->first() : null;
+            if (! $objeto) {
                 return ['error' => 'No tenés esa comida.'];
             }
-            $despensa[$clave]--;
-            $personaje->despensa = array_filter($despensa) ?: null;
+            $objeto->delete();
             $activa = self::activa($personaje);
             $desde = $activa && $activa['clave'] === $clave ? $activa['fin'] : now()->timestamp;
             $personaje->comida = ['clave' => $clave, 'fin' => $desde + $datos['minutos'] * 60];

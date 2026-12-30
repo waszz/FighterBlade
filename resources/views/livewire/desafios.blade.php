@@ -5,7 +5,7 @@
         $caja3d = 'metal-caja rounded-lg';
         $boton = 'metal-boton px-3 py-1.5 rounded-lg text-sm font-bold text-white bg-gradient-to-b disabled:opacity-50';
         $nombreTipo = ['duelo' => '⚔️ Duelo', 'intercambio' => '🔁 Intercambio'];
-        $imgObjeto = fn ($o) => $o->pocion ? asset('images/' . $o->imagen) : asset('storage/posts/' . $o->imagen);
+        $imgObjeto = fn ($o) => asset($o->rutaImagen());
         // Color de cada parte (los mismos del Inventario): [borde, texto, nombre corto]
         $colorParte = fn ($o) => match ($o->pocion ? 'pocion' : $o->tipo) {
             'equipo'        => ['border-indigo-500', 'text-indigo-300', 'Equipo'],

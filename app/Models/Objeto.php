@@ -120,6 +120,12 @@ class Objeto extends Model
             . ($this->rareza ? ' · ' . \App\Support\Botin::RAREZAS[$this->rareza]['nombre'] : '');
     }
 
+    // Su dibujo, dentro de public/: las pociones y las comidas están en images/, lo demás en storage/posts/
+    public function rutaImagen(): string
+    {
+        return ($this->pocion || in_array($this->tipo, ['pocion', 'comida'], true) ? 'images/' : 'storage/posts/') . $this->imagen;
+    }
+
     // A cuánto está en venta: "500 de oro", "50 esmeraldas"
     public function textoPrecio(): string
     {
@@ -127,7 +133,7 @@ class Objeto extends Model
     }
 
     // Lo que se junta en un solo lugar de la bolsa si es igual (mismos usos incluidos). Lo que está en venta va aparte
-    const APILABLES = ['pocion', 'cofre'];
+    const APILABLES = ['pocion', 'cofre', 'comida'];
     private const IGUALES = ['tipo', 'nombre', 'nivel', 'rareza', 'imagen', 'descripcion', 'origen_post_id'];
 
     // Los iguales tienen la misma pila. Lo que no se junta, la suya propia
@@ -163,6 +169,7 @@ class Objeto extends Model
             (bool) $this->descripcion => str_ireplace(['diamantes', 'diamante'], ['esmeraldas', 'esmeralda'], $this->descripcion),
             in_array($this->tipo, ['equipo', 'entrenamiento', 'accesorio'], true) => 'Parte del set' . ($this->post?->nombre ? " de {$this->post->nombre}" : '')
                 . '. Con las 3 partes del mismo set peleás como ese personaje y sumás más poder.',
+            $this->tipo === 'comida' => ($comida = \App\Support\Cocina::deObjeto($this)) ? \App\Support\Cocina::texto($comida) . ' Hace efecto una por vez; si comés otra igual, se suma el tiempo. En el Torneo no cuenta.' : '',
             $this->tipo === 'joya' => 'Anillo que suma Poder de Batalla. Se gana en la Torre y en las Misiones.',
             $this->tipo === 'mascota' => 'Tu compañero de aventuras: te acompaña en la ciudad y suma Poder de Batalla.' . (($habilidad = \App\Support\Exploracion::habilidad($this))
                 ? " {$habilidad['nombre']}: puesta, da {$habilidad['porcentaje']}% más de chance de {$habilidad['texto']} en las expediciones." : ''),

@@ -133,7 +133,7 @@
                                     <span class="block min-w-0">
                                         <span class="block break-words text-[13px] sm:text-sm font-bold leading-tight text-white">{{ $adj['nombre'] ?? 'Objeto' }}@if ($forjaAdj > 0) <span class="text-base font-extrabold leading-none [text-shadow:0_1px_0_#000] {{ $colorForja[\App\Support\Herreria::brillo($forjaAdj)] }}">+{{ $forjaAdj }}</span>@endif</span>
                                         <span class="block truncate text-[11px] text-gray-300">
-                                            {{ collect([$tipoAdj === 'pocion' ? 'Poción' : ($adj['etiqueta'] ?? \App\Support\ChatCompartir::NOMBRE_PARTE[$tipoAdj] ?? null), $tipoAdj !== 'pocion' && ! empty($adj['nivel']) ? 'Nivel ' . $adj['nivel'] : null])->filter()->implode(' · ') }}
+                                            {{ collect([$tipoAdj === 'pocion' ? 'Poción' : ($adj['etiqueta'] ?? \App\Support\ChatCompartir::NOMBRE_PARTE[$tipoAdj] ?? null), ! in_array($tipoAdj, ['pocion', 'comida'], true) && ! empty($adj['nivel']) ? 'Nivel ' . $adj['nivel'] : null])->filter()->implode(' · ') }}
                                         </span>
                                         @if ($poderAdj > 0)
                                             <span class="panel-dato mt-1 inline-block">Poder +{{ number_format($poderAdj, 0, ',', '.') }}</span>
@@ -288,7 +288,7 @@
                     <h2 class="text-lg font-bold text-white [text-shadow:0_2px_0_#000]">{{ $ov['nombre'] ?? 'Objeto' }}@if ($forjaOv > 0) <span class="{{ $colorForja[\App\Support\Herreria::brillo($forjaOv)] }}">+{{ $forjaOv }}</span>@endif</h2>
                     <p class="text-xs font-bold uppercase tracking-wide {{ $textoParte }}">{{ $nombreParteOv }}</p>
                     <p class="mt-0.5 text-xs text-gray-300">
-                        {{ collect([! empty($ov['set']) ? 'Set ' . $ov['set'] : null, $tipoOv !== 'pocion' && ! empty($ov['nivel']) ? 'Nivel ' . $ov['nivel'] : null])->filter()->implode(' · ') }}
+                        {{ collect([! empty($ov['set']) ? 'Set ' . $ov['set'] : null, ! in_array($tipoOv, ['pocion', 'comida'], true) && ! empty($ov['nivel']) ? 'Nivel ' . $ov['nivel'] : null])->filter()->implode(' · ') }}
                     </p>
 
                     @if ($poderOv > 0)

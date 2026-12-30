@@ -10,10 +10,11 @@
 @props(['tipo' => null, 'forja' => 0, 'rareza' => null, 'nivel' => null, 'vitrina' => false, 'marco' => false, 'vacio' => false])
 @php
     $forja   = (int) $forja;
+    $nivel   = $tipo === 'comida' ? null : $nivel; // las comidas no tienen nivel
     $forjable = in_array($tipo, \App\Support\Herreria::FORJABLES, true);
     $esBotin = \App\Support\Botin::es($tipo);
     $brillo  = trim(($rareza ? "rareza-{$rareza} " : '') . \App\Support\Herreria::brillo($forja, $rareza));
-    $entero  = $esBotin || in_array($tipo, ['joya', 'pocion', 'recurso', 'cofre'], true);
+    $entero  = $esBotin || in_array($tipo, ['joya', 'pocion', 'recurso', 'comida', 'cofre'], true);
     $calidad = count(array_filter(\App\Support\Herreria::BRILLOS, fn ($desde) => $forja >= $desde));
 @endphp
 @if ($forjable || $marco)

@@ -85,7 +85,7 @@ class Actividades extends Component
 
     public function cocinar(string $clave)
     {
-        $this->avisar(Cocina::cocinar($this->personajeId, $clave), 'Preparaste: %s. Está en tu despensa.');
+        $this->avisar(Cocina::cocinar($this->personajeId, $clave), 'Preparaste: %s. Está en tu inventario.');
     }
 
     public function mezclar(string $clave)

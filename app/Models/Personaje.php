@@ -59,8 +59,7 @@ protected $casts = [
     'foto_chat_post_id' => 'integer', // 0 = imagen subida; otro valor = la del set que lleva puesto
     'stats' => 'array',
     'expedicion' => 'array', // lo que va a encontrar o encontró en la expedición (ver App\Support\Exploracion)
-    'despensa' => 'array', // las comidas guardadas, y la que está haciendo efecto (ver App\Support\Cocina)
-    'comida' => 'array',
+    'comida' => 'array', // la que está haciendo efecto (ver App\Support\Cocina)
     'peces' => 'array', // los peces de la bolsa, sin cortar: {clave: cantidad}
     'comerciante_oferta' => 'array', // lo que le está ofreciendo el comerciante (ver App\Support\Comerciante)
     'skin_oculta' => 'boolean',
@@ -131,7 +130,7 @@ protected $casts = [
     // Objetos que ocupan lugar: todo lo que tiene menos lo equipado
     public function objetosEnInventario(): int
     {
-        // Las pociones y los cofres iguales ocupan un solo lugar entre todos
+        // Las pociones, las comidas y los cofres iguales ocupan un solo lugar entre todos
         $guardados = Objeto::where('personaje_id', $this->id)->whereNotIn('id', $this->idsEquipados());
 
         return (clone $guardados)->whereNotIn('tipo', Objeto::APILABLES)->count()

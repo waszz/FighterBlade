@@ -11,6 +11,7 @@
     $rareza = \App\Support\Botin::RAREZAS[$objeto->rareza ?? ''] ?? null;
     $tipoDanio = $equipable ? $objeto->post?->tipo : null;
     $poderes = $equipable ? \App\Support\Herreria::poderesDelSet([$objeto]) : collect();
+    $comida = \App\Support\Cocina::deObjeto($objeto);
     $tipoMarco = $esPocion ? 'pocion' : $objeto->tipo;
 @endphp
 <div {{ $attributes->merge(['class' => 'fixed inset-0 z-50 flex justify-center overflow-y-auto bg-black/60 p-3']) }} @if ($cerrar) wire:click.self="{{ $cerrar }}" @else x-on:click.self="detalle = null" @endif>
@@ -20,7 +21,7 @@
 
         <div class="tarjeta-cabeza">
             <x-marco-parte marco vitrina :tipo="$tipoMarco" :forja="$objeto->forja" :rareza="$objeto->rareza" :nivel="$esPocion ? null : $objeto->nivel" class="h-20 w-20 shrink-0">
-                <img src="{{ asset(($esPocion ? 'images/' : 'storage/posts/') . $objeto->imagen) }}" alt="">
+                <img src="{{ asset($objeto->rutaImagen()) }}" alt="">
             </x-marco-parte>
             <div class="min-w-0 pr-7">
                 <p class="text-base font-extrabold leading-tight text-white [text-shadow:0_1px_0_#000]">{{ $objeto->nombre }}</p>
@@ -50,6 +51,9 @@
             @if ($esPocion && isset($stats['usos_totales']))
             <div><dt>Usos</dt><dd class="text-pink-300">{{ $stats['usos_restantes'] ?? $stats['usos_totales'] }} de {{ $stats['usos_totales'] }}</dd></div>
             @endif
+            @if ($comida)
+            <div><dt>Dura</dt><dd>{{ \App\Support\Cocina::duracion($comida['minutos']) }}</dd></div>
+            @endif
             @if ($equipamiento)
             <div><dt>Equipamiento</dt><dd class="{{ $equipamiento['texto'] }}">{{ $equipamiento['nombre'] }} <span class="text-gray-400">{{ $puestas }}/6 puestas</span></dd></div>
             @endif
@@ -61,10 +65,12 @@
             @endif
         </dl>
 
+        @if ($comida)<x-bonus-comida :bonus="$comida['bonus']" class="mt-3 justify-center" />@endif
+
         <p class="tarjeta-texto">{{ $objeto->explicacion() }}</p>
 
         @if ($objeto->precio_venta)
-        <p class="mt-2 text-center text-xs font-semibold text-red-400">Está en venta por {{ $objeto->textoPrecio() }}{{ $compartir ? ': no se puede equipar' : '' }}.</p>
+        <p class="mt-2 text-center text-xs font-semibold text-red-400">Está en venta por {{ $objeto->textoPrecio() }}{{ $compartir ? ': no se puede ' . ($comida ? 'comer' : 'equipar') : '' }}.</p>
         @endif
         @if ($aviso)<p class="mt-2 text-center text-xs font-semibold text-red-400">{{ $aviso }}</p>@endif
 

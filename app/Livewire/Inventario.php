@@ -626,7 +626,7 @@ class Inventario extends Component
             $this->objetoSeleccionado = null;
         }
 
-        session()->flash('mensaje', '✅ ' . ucfirst($objeto->tipo) . ' guardado en el clan.' . ($prestigio ? " +{$prestigio} de prestigio para el clan." : ''));
+        session()->flash('mensaje', "✅ Guardaste {$objeto->nombre} en el clan." . ($prestigio ? " +{$prestigio} de prestigio para el clan." : ''));
         $this->reloadInventario++;
     }
 
@@ -684,12 +684,12 @@ class Inventario extends Component
         return is_array($decoded) ? $decoded : [];
     }
 
-    // Lo de la bolsa (sin lo puesto), con las pociones y los cofres iguales juntos: [['objeto', 'cantidad'], ...]
-    // Ordenado por set (nivel y nombre) y, en cada set, Equipo → Entrenamiento → Accesorio; después las joyas, el botín y las pociones
+    // Lo de la bolsa (sin lo puesto), con las pociones, las comidas y los cofres iguales juntos: [['objeto', 'cantidad'], ...]
+    // Ordenado por set (nivel y nombre) y, en cada set, Equipo → Entrenamiento → Accesorio; después las joyas, el botín, las pociones y las comidas
     private function pilas(\Illuminate\Support\Collection $objetos): \Illuminate\Support\Collection
     {
         $ordenParte = ['equipo' => 0, 'entrenamiento' => 1, 'accesorio' => 2, 'joya' => 3];
-        $grupo = fn ($objeto) => $objeto->tipo === 'pocion' ? 3 : (\App\Support\Botin::es($objeto->tipo) ? 2 : (int) ($objeto->tipo === 'joya'));
+        $grupo = fn ($objeto) => $objeto->tipo === 'comida' ? 4 : ($objeto->tipo === 'pocion' ? 3 : (\App\Support\Botin::es($objeto->tipo) ? 2 : (int) ($objeto->tipo === 'joya')));
 
         return $objetos
             ->sortBy(fn ($objeto) => [
@@ -954,6 +954,18 @@ class Inventario extends Component
         $this->reloadInventario++;
     }
 
+    // Las comidas iguales, todas juntas
+    public function tirarIguales($objetoId)
+    {
+        $objeto = $this->miObjeto($objetoId);
+        if ($objeto?->tipo !== 'comida' || $objeto->precio_venta) {
+            return;
+        }
+        $this->objetoParaTirarId = null;
+        $this->objetosSeleccionadosParaTirar = [$objeto->id];
+        $this->confirmarTirarObjeto();
+    }
+
     // Admin: marcar para tirar todo lo del inventario (lo equipado y lo que está en venta no), o desmarcar todo
     public function seleccionarTodoParaTirar()
     {
@@ -1054,6 +1066,12 @@ class Inventario extends Component
             $this->mostrarOpciones($objetoId); // no se equipa: se abre desde su tarjeta
             return;
         }
+        if ($objeto->tipo === 'comida') {
+            // Se come, salvo que se pierda lo que queda de otra: ahí se abre su tarjeta, que lo avisa
+            $activa = \App\Support\Cocina::activa($this->personaje->fresh());
+            $activa && $activa['clave'] !== ($objeto->stats['comida'] ?? null) || $objeto->precio_venta ? $this->mostrarOpciones($objetoId) : $this->comer($objetoId);
+            return;
+        }
 
         if ($objeto->pocion || $objeto->tipo === 'pocion') {
             $this->mensajeErrorEquiparPocion = null;
@@ -1071,6 +1089,20 @@ class Inventario extends Component
             return;
         }
         $this->dispatch('statsActualizados');
+    }
+
+    public function comer($objetoId)
+    {
+        $objeto = $this->miObjeto($objetoId);
+        $r = \App\Support\Cocina::comer($this->personaje->id, (string) ($objeto?->stats['comida'] ?? ''), (int) $objetoId);
+        if (isset($r['error'])) {
+            $this->dispatch('error', ['message' => $r['error']]);
+        } else {
+            $this->dispatch('success', ['message' => "Comiste: {$r['nombre']}. ¡Ya está haciendo efecto!"]);
+            $this->dispatch('statsActualizados');
+        }
+        $this->cerrarModal();
+        $this->actualizarObjetos();
     }
 
     // Lo mismo al revés: click derecho en una ranura o arrastrar lo puesto hasta la bolsa

@@ -12,7 +12,7 @@
 <div {{ $attributes->merge(['class' => 'metal-caja flex min-w-0 flex-col items-center rounded-lg p-2.5 text-center']) }}>
     <button type="button" wire:click="{{ $ver }}" title="Ver {{ $objeto->nombre }}" class="pase-ver flex w-full min-w-0 flex-col items-center">
         <x-marco-parte marco :tipo="$esPocion ? 'pocion' : $objeto->tipo" :forja="$objeto->forja" :rareza="$objeto->rareza" :nivel="$esPocion ? null : $objeto->nivel" class="mb-2 mt-1 h-16 w-16">
-            <img src="{{ asset(($esPocion ? 'images/' : 'storage/posts/') . $objeto->imagen) }}" alt="" loading="lazy">
+            <img src="{{ asset($objeto->rutaImagen()) }}" alt="" loading="lazy">
         </x-marco-parte>
         <span class="w-full truncate text-sm font-bold text-white">{{ $objeto->nombre }}</span>
         <span class="text-[11px] font-bold {{ $texto }}">{{ $esPocion ? 'Poción' : $objeto->etiqueta() }}</span>

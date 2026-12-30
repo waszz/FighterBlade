@@ -4,8 +4,8 @@
     use App\Support\Actividades;
     use App\Support\Cocina;
     $miles = fn ($n) => number_format($n, 0, ',', '.');
-    $dura = fn ($m) => $m < 60 ? "{$m} min" : intdiv($m, 60) . ' h' . ($m % 60 ? ' ' . $m % 60 . ' min' : '');
-    $despensa = array_intersect_key(Cocina::COMIDAS, $personaje->despensa ?? []);
+    $guardadas = Cocina::guardadas($personaje);
+    $despensa = array_intersect_key(Cocina::COMIDAS, $guardadas);
     $pociones = $recetas === 'pociones';
     $oficio = $pociones ? 'alquimista' : 'pescador';
     $rango = $profesiones[$oficio]['rango'];
@@ -41,13 +41,13 @@
     <section class="metal-panel mx-auto mb-4 max-w-3xl rounded-xl p-3">
         <h3 class="flex items-center justify-center gap-2 font-bold text-yellow-300"><x-icono-seccion nombre="cocina" /> Tu despensa</h3>
         @if ($despensa)
-        <p class="mb-3 text-center text-xs text-gray-300">Hace efecto una por vez. Si comés otra igual, se suma el tiempo.</p>
+        <p class="mb-3 text-center text-xs text-gray-300">También están en tu inventario: ahí las podés vender, compartir o guardar en el clan. Hace efecto una por vez. Si comés otra igual, se suma el tiempo.</p>
         <div class="flex flex-wrap justify-center gap-3">
             @foreach ($despensa as $clave => $datos)
             <div wire:key="despensa-{{ $clave }}" class="flex w-24 flex-col items-center gap-1 text-center">
                 <div class="relative">
                     <x-marco-parte marco tipo="recurso" :rareza="$datos['rareza']" class="h-20 w-20"><img src="{{ asset(Cocina::imagen($clave)) }}" alt=""></x-marco-parte>
-                    <b class="absolute bottom-1 right-1.5 z-10 text-lg leading-none text-white [text-shadow:0_0_3px_#000,0_2px_0_#000,1px_0_0_#000,-1px_0_0_#000]">{{ $personaje->despensa[$clave] }}</b>
+                    <b class="absolute bottom-1 right-1.5 z-10 text-lg leading-none text-white [text-shadow:0_0_3px_#000,0_2px_0_#000,1px_0_0_#000,-1px_0_0_#000]">{{ $guardadas[$clave] }}</b>
                 </div>
                 <span class="text-xs font-semibold leading-tight">{{ $datos['nombre'] }}</span>
                 @if ($comida && $comida['clave'] !== $clave)
@@ -59,7 +59,7 @@
             @endforeach
         </div>
         @else
-        <p class="mt-1 text-center text-sm text-gray-300">No tenés comidas guardadas. Cociná una y queda acá hasta que la quieras comer.</p>
+        <p class="mt-1 text-center text-sm text-gray-300">No tenés comidas guardadas. Cociná una y queda acá y en tu inventario hasta que la quieras comer.</p>
         @endif
     </section>
 
@@ -68,7 +68,7 @@
         <button type="button" wire:click="elegirRecetas('{{ $clave }}')" aria-pressed="{{ $recetas === $clave ? 'true' : 'false' }}" class="boton-metal {{ $recetas === $clave ? 'boton-oro' : '' }}">{{ $nombre }}</button>
         @endforeach
     </div>
-    <p class="mb-3 text-center text-sm text-gray-300">Tu rango de {{ Actividades::PROFESIONES[$oficio]['nombre'] }}: <b class="text-white">{{ Actividades::nombreRango($rango) }}</b>. Cada rango abre recetas nuevas, y preparar también suma experiencia.</p>
+    <p class="mb-3 text-center text-sm text-gray-300">Tu rango de {{ Actividades::PROFESIONES[$oficio]['nombre'] }}: <b class="text-white">{{ Actividades::nombreRango($rango) }}</b>. Cada rango abre recetas nuevas, y preparar también suma experiencia. {{ $pociones ? 'Para las pociones cuenta solo el rango de Alquimista, y para las comidas, el de Pescador.' : 'Para las comidas cuenta solo el rango de Pescador, y para las pociones, el de Alquimista.' }}</p>
 
     <div class="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr))]">
         @foreach ($pociones ? Cocina::pociones() : Cocina::COMIDAS as $clave => $receta)
@@ -84,7 +84,7 @@
                     @if ($pociones)
                     <p class="mt-1 text-xs text-gray-300">{{ $receta['descripcion'] }}. {{ in_array($receta['afecta'], \App\Models\Objeto::POCIONES_DE_UN_USO, true) ? 'Un uso.' : \App\Models\Objeto::USOS_POCION . ' usos.' }}{{ $receta['afecta'] === 'drop_partes' ? ' Se usa desde el nivel ' . \App\Livewire\Inventario::NIVEL_POCION_DROP . '.' : '' }}</p>
                     @else
-                    <p class="mt-0.5 text-xs text-gray-400">Dura {{ $dura($receta['minutos']) }}</p>
+                    <p class="mt-0.5 text-xs text-gray-400">Dura {{ Cocina::duracion($receta['minutos']) }}</p>
                     @endif
                 </div>
             </div>
@@ -93,7 +93,7 @@
             @endunless
             <div class="mt-auto pt-3">
                 @if ($falta)
-                <p class="border-t border-white/10 pt-2 text-center text-xs font-bold text-gray-400">🔒 Desde el rango {{ Actividades::nombreRango($receta['rango']) }} (nivel {{ array_keys(Actividades::RANGOS)[$receta['rango']] }})</p>
+                <p class="border-t border-white/10 pt-2 text-center text-xs font-bold text-gray-400">🔒 Necesitás ser {{ Actividades::PROFESIONES[$oficio]['nombre'] }} {{ Actividades::nombreRango($receta['rango']) }} (nivel {{ array_keys(Actividades::RANGOS)[$receta['rango']] }}). Sos {{ Actividades::PROFESIONES[$oficio]['nombre'] }} nivel {{ $profesiones[$oficio]['nivel'] }}.</p>
                 @endif
                 <button type="button" wire:click="{{ $pociones ? 'mezclar' : 'cocinar' }}('{{ $clave }}')" wire:loading.attr="disabled" @disabled($falta || ! $alcanza)
                     class="metal-boton mt-1 flex w-full items-center justify-center gap-3 rounded bg-gradient-to-b from-green-500 to-green-800 px-3 py-1.5 text-sm font-bold disabled:opacity-50">

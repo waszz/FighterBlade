@@ -97,14 +97,14 @@
                     @endphp
                     <div wire:key="clan-slot-{{ $item->id }}"
                          @if ($esFundador) wire:click="abrirModalRetirarObjeto({{ $item->id }})" @endif
-                         title="{{ $objeto->nombre }} — Nivel {{ $objeto->nivel }} — {{ $objeto->etiqueta() }}{{ $tooltip ? ' — ' . $tooltip : '' }}"
+                         title="{{ $objeto->nombre }} {{ $objeto->tipo === 'comida' ? '' : "— Nivel {$objeto->nivel} " }}— {{ $objeto->etiqueta() }}{{ $tooltip ? ' — ' . $tooltip : '' }}"
                          class="{{ $casilla }} {{ $borde }} bg-gradient-to-b from-[#34405a] to-[#10151d] {{ $esFundador ? 'cursor-pointer hover:brightness-125 hover:ring-2 hover:ring-indigo-400' : '' }} transition">
                         @if ($esPocion)
                             <img src="{{ asset('images/' . $objeto->imagen) }}" alt="{{ $objeto->nombre }}"
                                  class="w-4/5 h-4/5 sm:w-12 sm:h-12 object-contain" />
                         @else
                             <x-marco-parte :tipo="$objeto->tipo" :forja="$objeto->forja" :rareza="$objeto->rareza" :nivel="$objeto->nivel" class="w-full h-full sm:w-14 sm:h-14">
-            <img src="{{ asset('storage/posts/' . $objeto->imagen) }}" alt="{{ $objeto->nombre }}"
+            <img src="{{ asset($objeto->rutaImagen()) }}" alt="{{ $objeto->nombre }}"
                                  class="w-full h-full object-cover rounded-full sm:rounded" />
             </x-marco-parte>
                         @endif
@@ -112,7 +112,7 @@
                         @if ($esPocion && isset($statsItem['usos_restantes'], $statsItem['usos_totales']))
                             <p class="absolute -bottom-1 right-0 sm:static px-1 rounded sm:px-0 bg-black/80 sm:bg-transparent text-pink-400 text-[8px] leading-none">{{ $statsItem['usos_restantes'] }}/{{ $statsItem['usos_totales'] }}</p>
                         @else
-                            <p class="hidden sm:block {{ $texto }} text-[8px] leading-none uppercase">{{ $objeto->tipo }} · Nv {{ $objeto->nivel }}{{ $objeto->forja > 0 ? ' · +' . $objeto->forja : '' }}</p>
+                            <p class="hidden sm:block {{ $texto }} text-[8px] leading-none uppercase">{{ $objeto->tipo }}{{ $objeto->tipo === 'comida' ? '' : ' · Nv ' . $objeto->nivel }}{{ $objeto->forja > 0 ? ' · +' . $objeto->forja : '' }}</p>
                         @endif
                     </div>
                 @endforeach
@@ -197,7 +197,7 @@
                     class="metal-boton absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-md text-white font-bold bg-gradient-to-b from-red-500 to-red-800">&times;</button>
 
             <h3 class="text-xl font-bold mb-1 text-center text-yellow-400 truncate px-6 [text-shadow:0_2px_0_#000]">{{ $objModal->nombre }}</h3>
-            <p class="text-center text-xs uppercase text-gray-300 mb-3">{{ $objModal->tipo }} · Nivel {{ $objModal->nivel }}</p>
+            <p class="text-center text-xs uppercase text-gray-300 mb-3">{{ $objModal->tipo }}{{ $objModal->tipo === 'comida' ? '' : ' · Nivel ' . $objModal->nivel }}</p>
 
             @if (in_array($objModal->tipo, \App\Support\Herreria::FORJABLES, true))
             <x-marco-parte :tipo="$objModal->tipo" :forja="$objModal->forja" :rareza="$objModal->rareza" :nivel="$objModal->nivel" vitrina class="w-28 h-28 mx-auto mt-2 mb-5">
@@ -205,8 +205,8 @@
             </x-marco-parte>
             @else
             <div class="w-28 h-28 mx-auto mb-3 rounded-xl overflow-hidden border-2 border-black bg-black/50 shadow-[inset_0_4px_10px_rgba(0,0,0,0.9)] flex items-center justify-center">
-                <img src="{{ $objModal->tipo === 'pocion' ? asset('images/' . $objModal->imagen) : asset('storage/posts/' . $objModal->imagen) }}"
-                     alt="{{ $objModal->nombre }}" class="{{ $objModal->tipo === 'pocion' ? 'w-4/5 h-4/5 object-contain' : 'w-full h-full object-cover' }}" />
+                <img src="{{ asset($objModal->rutaImagen()) }}"
+                     alt="{{ $objModal->nombre }}" class="{{ in_array($objModal->tipo, ['pocion', 'comida'], true) ? 'w-4/5 h-4/5 object-contain' : 'w-full h-full object-cover' }}" />
             </div>
             @endif
 

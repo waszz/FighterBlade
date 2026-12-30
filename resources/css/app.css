@@ -373,7 +373,7 @@
 .marco-reliquia      { --gema: #a855f7; }
 .marco-mascota       { --gema: #f43f5e; }
 .marco-pocion        { --gema: #14b8a6; }
-.marco-recurso       { --gema: #eab308; }
+.marco-recurso, .marco-comida { --gema: #eab308; }
 .marco-neutro        { --gema: #334155; }
 .rareza-comun      { --gema: #94a3b8; }
 .rareza-raro       { --gema: #38bdf8; }
@@ -426,7 +426,7 @@
 /* Cada cosa a su altura solo mientras se inclina (--alto) */
 .marco-parte:hover, .marco-vitrina { --alto: 1; }
 .marco-entero .marco-foto img { transform: translateZ(calc(10px * var(--alto, 0))); }
-.marco-mascota { --sale: 1.08; } .marco-pocion, .marco-recurso, .marco-cofre { --sale: 1.22; }
+.marco-mascota { --sale: 1.08; } .marco-pocion, .marco-recurso, .marco-comida, .marco-cofre { --sale: 1.22; }
 .marco-vacio .marco-cuerpo { filter: brightness(.55); }
 .marco-vacio .marco-foto { display: flex; align-items: center; justify-content: center; font: 700 34cqw/1 Arial, sans-serif; color: #6b7280; }
 /* Panel del mismo metal que los marcos: bordes biselados con la luz arriba, y una placa con el título sobre el borde */
