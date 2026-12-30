@@ -265,7 +265,7 @@ class Inventario extends Component
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
         $equipamiento = \App\Support\Equipamiento::buscar($clave);
-        if (! $equipamiento) {
+        if (! $equipamiento || \App\Support\Equipamiento::esExclusivo($clave)) {
             return;
         }
 
@@ -279,6 +279,41 @@ class Inventario extends Component
         $this->modalAgregarParteAbierto = false;
         $this->actualizarObjetos();
         $this->dispatch('success', ['message' => "Equipamiento {$equipamiento['nombre']} agregado al inventario."]);
+    }
+
+    // Admin: su equipo exclusivo, legendario y de su nivel, con sus alas. Las piezas que ya tiene suben a su nivel y conservan los +
+    public function agregarExclusivoAdmin($clave)
+    {
+        abort_unless(auth()->user()?->isAdmin(), 403);
+        $personaje = Personaje::where('user_id', auth()->id())->find($this->personaje->id);
+        if (! $personaje || ! \App\Support\Equipamiento::esExclusivo($clave)) {
+            return;
+        }
+
+        $equipamiento = \App\Support\Equipamiento::buscar($clave);
+        foreach (array_keys($equipamiento['objetos']) as $tipo) {
+            $pieza = \App\Support\Equipamiento::pieza($clave, $tipo, (int) $personaje->nivel, 'legendario');
+            $pieza['nivel'] = min($pieza['nivel'], (int) $personaje->nivel);
+            $tiene = Objeto::where('personaje_id', $personaje->id)->where('equipamiento', $clave)->where('tipo', $tipo)->orderByDesc('forja')->first();
+            if (! $tiene) {
+                \App\Support\Botin::dar($personaje, $pieza);
+            } elseif ($tiene->nivel < $pieza['nivel']) {
+                // Directo: el modelo no deja cambiar el poder con el que salió una pieza
+                Objeto::whereKey($tiene->id)->update(['nivel' => $pieza['nivel'], 'rareza' => $pieza['rareza'], 'stats' => json_encode($pieza['stats'])]);
+            }
+        }
+        $alas = $equipamiento['alas'];
+        if (! in_array($alas, $personaje->cosmeticosComprados(), true)) {
+            \Illuminate\Support\Facades\DB::table('personaje_cosmeticos')->insert(['personaje_id' => $personaje->id, 'clave' => $alas, 'created_at' => now(), 'updated_at' => now()]);
+            $personaje->alas = $alas;
+            $personaje->save();
+        }
+
+        $this->personaje = $personaje->fresh();
+        $this->modalAgregarParteAbierto = false;
+        $this->actualizarObjetos();
+        $this->dispatch('statsActualizados');
+        $this->dispatch('success', ['message' => "{$equipamiento['nombre']}: tenés las 6 piezas de tu nivel y sus alas."]);
     }
 
     // Admin: una mascota (App\Support\Mascota), para probarla
@@ -582,6 +617,10 @@ class Inventario extends Component
 
         if (! $objeto) {
             session()->flash('error', '❌ Objeto no encontrado.');
+            return;
+        }
+        if (\App\Support\Equipamiento::esExclusivo($objeto->equipamiento)) {
+            $this->dispatch('error', ['message' => 'Este equipo es solo tuyo: no se puede guardar en el clan.']);
             return;
         }
 
@@ -1263,6 +1302,7 @@ class Inventario extends Component
         $error = match (true) {
             ! $objeto => 'Objeto no encontrado.',
             $objeto->tipo === 'cofre' => 'Los cofres no se pueden vender.',
+            \App\Support\Equipamiento::esExclusivo($objeto->equipamiento) => 'Este equipo es solo tuyo: no se puede vender.',
             in_array($objeto->id, $this->personaje->fresh()->idsEquipados()) => 'Lo tenés puesto: desequipalo antes de venderlo.',
             ! $precio || $precio < 1 || $precio > Objeto::PRECIO_MAXIMO => 'Poné un precio entero, de 1 a ' . number_format(Objeto::PRECIO_MAXIMO, 0, ',', '.') . '.',
             ! isset(Objeto::MONEDAS[$this->monedaVenta]) => 'Elegí si lo vendés por oro o por esmeraldas.',

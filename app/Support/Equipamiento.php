@@ -130,6 +130,11 @@ class Equipamiento
             'arma' => 'Bastón del Alba', 'casco' => 'Halo del Alba', 'armadura' => 'Coraza del Alba',
             'guantes' => 'Mangas del Alba', 'botas' => 'Botas del Alba', 'reliquia' => 'Pluma de Marfil',
         ]],
+        // exclusivo: solo del admin, que lo saca de su inventario (Inventario::agregarExclusivoAdmin). No cae, no se vende ni aparece en las listas
+        'marcado' => ['nombre' => 'The Marked', 'texto' => 'text-violet-400', 'tela' => '#241f30', 'aparte' => true, 'exclusivo' => true, 'alas' => 'alas_marcado', 'objetos' => [
+            'arma' => 'Lanza de The Marked', 'casco' => 'Yelmo de The Marked', 'armadura' => 'Coraza de The Marked',
+            'guantes' => 'Guanteletes de The Marked', 'botas' => 'Botas de The Marked', 'reliquia' => 'Vórtice de The Marked',
+        ]],
     ];
 
     // Los inspirados en una zona, por el nivel de esa zona: sus piezas son las de Botin::OBJETOS y su clave es z y ese nivel
@@ -206,8 +211,8 @@ class Equipamiento
     {
         static $disponibles = null;
 
-        return $disponibles ??= array_filter(self::TODOS, fn ($e, $clave) => empty($e['aparte'])
-            || count(array_filter(array_keys($e['objetos']), fn ($tipo) => is_file(storage_path("app/public/posts/botin/{$clave}-{$tipo}.webp")))) === 6, ARRAY_FILTER_USE_BOTH) + self::zonas();
+        return $disponibles ??= array_filter(self::TODOS, fn ($e, $clave) => empty($e['exclusivo']) && (empty($e['aparte'])
+            || count(array_filter(array_keys($e['objetos']), fn ($tipo) => is_file(storage_path("app/public/posts/botin/{$clave}-{$tipo}.webp")))) === 6), ARRAY_FILTER_USE_BOTH) + self::zonas();
     }
 
     // Los de las zonas que ya tienen las 6 piezas, con la misma forma que TODOS
@@ -224,6 +229,12 @@ class Equipamiento
         }
 
         return $zonas;
+    }
+
+    // Las piezas que son solo del admin no pueden pasar a otro jugador
+    public static function esExclusivo(?string $clave): bool
+    {
+        return ! empty(self::TODOS[$clave ?? '']['exclusivo']);
     }
 
     // Uno por su clave, sea de TODOS o de una zona

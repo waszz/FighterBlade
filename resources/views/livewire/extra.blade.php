@@ -83,7 +83,7 @@
         $tiposCos = \App\Support\Cosmeticos::TIPOS;
         $heroes = \App\Support\Cosmeticos::heroes();
         if (! $heroes) unset($tiposCos['heroe']); // sin los dibujos, la pestaña no va
-        $alas = \App\Support\Cosmeticos::alas();
+        $alas = array_filter(\App\Support\Cosmeticos::alas(), fn ($a, $claveAlas) => empty($a['exclusivo']) || in_array($claveAlas, $cosmeticosComprados, true), ARRAY_FILTER_USE_BOTH);
         if (! $alas) unset($tiposCos['alas']);
         $tipoCos = $tiposCos[$tipoCosmetico] ?? $tiposCos['chat'];
         $equipadoCos = $personaje->{$tipoCos['columna']};
@@ -186,7 +186,7 @@
                             Quitar
                         </button>
                     @else
-                        <span class="text-xs font-bold text-emerald-300">{{ isset($cos['pide']) ? 'Ganado' : 'Comprado' }}</span>
+                        <span class="text-xs font-bold text-emerald-300">{{ ! empty($cos['exclusivo']) ? 'Solo tuyo' : (isset($cos['pide']) ? 'Ganado' : 'Comprado') }}</span>
                         <button wire:click="equiparCosmetico('{{ $claveCos }}')"
                             class="metal-boton w-full px-3 py-1 rounded text-white text-sm font-bold bg-gradient-to-b from-fuchsia-500 to-fuchsia-800">
                             Poner

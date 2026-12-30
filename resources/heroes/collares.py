@@ -58,6 +58,7 @@ COLLARES={
  'huesos':{'come':1,'flota':(255,70,110),'luz':1.3},
  'serafin':{'negro':1,'come':1,'flota':(255,225,150),'luz':1.1},
  'dorado':{'recorte':(54,28,202,176),'circulo':1,'come':3,'alto':27,'flota':(255,190,40),'lugar':(191,94),'luz':1.1},
+ 'marcado':{'come':3,'flota':(150,70,255),'luz':1.4},
  'z80':{'icono':'reliquia-80','gira':-35,'alto':23,'come':1,'cadena':PLATA,'luz':1.2},
  'z90':{'icono':'reliquia-90','gira':-15,'alto':23,'come':1,'cadena':ORO,'luz':1.3},
  'guardiana':{'recorte':(10,14,246,240),'alto':42,'come':1,'ancho':46,'luz':1.25},

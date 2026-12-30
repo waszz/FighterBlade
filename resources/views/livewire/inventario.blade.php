@@ -468,7 +468,7 @@
     @if ($modalAgregarParteAbierto)
     @php $setElegido = $parteSetId ? $setsAdmin->firstWhere('id', (int) $parteSetId) : null; @endphp
     <div class="fixed inset-0 bg-black/80 flex items-center justify-center z-50 px-2" wire:click="cerrarModalAgregarParte">
-      <div class="panel-metal w-full max-w-sm p-5 text-white" wire:click.stop>
+      <div class="panel-metal max-h-[90vh] w-full max-w-sm overflow-y-auto p-5 text-white" x-on:click.stop>
         <button wire:click="cerrarModalAgregarParte"
                 class="metal-boton absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-md text-white font-bold bg-gradient-to-b from-red-500 to-red-800">&times;</button>
 
@@ -527,6 +527,9 @@
           Agregar al inventario
         </button>
 
+        @foreach (array_filter(\App\Support\Equipamiento::TODOS, fn ($e) => ! empty($e['exclusivo'])) as $clave => $equipamiento)
+        <button wire:click="agregarExclusivoAdmin('{{ $clave }}')" wire:loading.attr="disabled" class="boton-metal mt-3 w-full">Mi equipo <span class="{{ $equipamiento['texto'] }}">{{ $equipamiento['nombre'] }}</span> con alas</button>
+        @endforeach
         <p class="mt-4 mb-2 border-t border-white/10 pt-3 text-center text-xs text-gray-400">O las 6 piezas de un equipamiento, del nivel que podés usar:</p>
         <div class="grid grid-cols-2 gap-2">
         @foreach (\App\Support\Equipamiento::disponibles() as $clave => $equipamiento)
@@ -596,14 +599,14 @@
       @else
       <button type="button" wire:click="equiparObjeto({{ $objetoSeleccionado->id }})" class="boton-metal boton-verde tarjeta-principal">Equipar</button>
       @endif
-      @if ($objetoSeleccionado->tipo !== 'cofre')
+      @if ($objetoSeleccionado->tipo !== 'cofre' && ! \App\Support\Equipamiento::esExclusivo($objetoSeleccionado->equipamiento))
       @include('livewire.partials.vender-objeto', ['objeto' => $objetoSeleccionado])
       @endif
       <button type="button" wire:click="tirarObjetoDesdeModal({{ $objetoSeleccionado->id }})" class="boton-metal boton-rojo">Tirar{{ $objetoSeleccionado->tipo === 'comida' && $igualesAbierto > 1 ? ' una' : '' }}</button>
       @if ($objetoSeleccionado->tipo === 'comida' && $igualesAbierto > 1)
       <x-confirmar titulo="¿Tirar las {{ $igualesAbierto }}?" texto="Te dan el oro de cada una. No se puede deshacer." accion="tirarIguales" :parametros="[$objetoSeleccionado->id]" boton="Sí, tirar todas"><button type="button" class="boton-metal boton-rojo w-full">Tirar las {{ $igualesAbierto }}</button></x-confirmar>
       @endif
-      @if ($objetoSeleccionado->tipo !== 'cofre')
+      @if ($objetoSeleccionado->tipo !== 'cofre' && ! \App\Support\Equipamiento::esExclusivo($objetoSeleccionado->equipamiento))
       <button type="button" wire:click="guardarEnClan({{ $objetoSeleccionado->id }})" class="boton-metal">Guardar en clan</button>
       @endif
       @endif
