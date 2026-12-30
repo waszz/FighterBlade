@@ -379,6 +379,10 @@
 .rareza-raro       { --gema: #38bdf8; }
 .rareza-epico      { --gema: #a855f7; }
 .rareza-legendario { --gema: #f59e0b; }
+/* Las partes de set: el círculo del nivel dice siempre qué parte es, tengan la rareza que tengan (la rareza se ve en el marco) */
+.marco-equipo .marco-nivel        { --gema: #6366f1; }
+.marco-entrenamiento .marco-nivel { --gema: #facc15; }
+.marco-accesorio .marco-nivel     { --gema: #ec4899; }
 .brillo-25  { --m1: #d9f1ff; --m2: #7fb2d1; --m3: #44708f; --m4: #1c3547; --aura: #38bdf8; --reflejo: rgba(224, 242, 254, .75); --ritmo: 3.8s; }
 .brillo-50  { --m1: #ecd9ff; --m2: #a274d8; --m3: #683aa3; --m4: #30164f; --aura: #a855f7; --reflejo: rgba(233, 213, 255, .85); --ritmo: 3s; }
 .brillo-75  { --m1: #ffd9a8; --m2: #dd7a35; --m3: #94400f; --m4: #451a03; --aura: #ff6a00; --reflejo: rgba(255, 237, 160, .9); --ritmo: 2.4s; }
