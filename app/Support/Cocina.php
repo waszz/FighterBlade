@@ -29,7 +29,7 @@ class Cocina
         'hallazgos'    => ['nombre' => 'chance de hallazgos', 'imagen' => 'images/iconos/descubrimientos.png?v=3'],
         'recuperacion' => ['nombre' => 'menos espera después de pelear', 'imagen' => 'images/casino/rapida.png'],
         'trabajo'      => ['nombre' => 'premios del trabajo que empieces', 'imagen' => 'images/iconos/actividades.png?v=3'],
-        'bestias'      => ['nombre' => 'Poder de Batalla contra las bestias', 'imagen' => 'images/caza/huellas.webp'],
+        'bestias'      => ['nombre' => 'Poder de Batalla contra las bestias', 'imagen' => 'images/caza/huellas.webp?v=3'],
         'garras'       => ['nombre' => 'garras al vencer bestias', 'imagen' => 'images/caza/garra.webp?v=2'],
     ];
 
