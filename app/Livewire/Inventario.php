@@ -281,7 +281,7 @@ class Inventario extends Component
         $this->dispatch('success', ['message' => "Equipamiento {$equipamiento['nombre']} agregado al inventario."]);
     }
 
-    // Admin: su equipo exclusivo, legendario y de su nivel, con su capa, su mascota y su anillo. Lo que ya tiene sube a su nivel y conserva los +
+    // Admin: su equipo exclusivo, legendario y de su nivel, con su capa, su mascota y sus 2 anillos iguales. Lo que ya tiene sube a su nivel y conserva los +
     public function agregarExclusivoAdmin($clave)
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
@@ -296,14 +296,14 @@ class Inventario extends Component
             $piezas[] = \App\Support\Mascota::objeto($equipamiento['mascota'], (int) $personaje->nivel, 'legendario');
         }
         if ($anillo = \App\Support\Equipamiento::anillo($clave, (int) $personaje->nivel)) {
-            $piezas[] = $anillo;
+            array_push($piezas, $anillo, $anillo); // uno para cada lugar
         }
+        $vistos = [];
         foreach ($piezas as $pieza) {
             $pieza['nivel'] = min($pieza['nivel'], (int) $personaje->nivel);
-            $tiene = Objeto::where('personaje_id', $personaje->id)->where('tipo', $pieza['tipo'])->where('imagen', $pieza['imagen'])->orderByDesc('forja')->first();
-            if (! $tiene) {
-                \App\Support\Botin::dar($personaje, $pieza);
-            } elseif ($tiene->nivel < $pieza['nivel']) {
+            $tiene = Objeto::where('personaje_id', $personaje->id)->where('tipo', $pieza['tipo'])->where('imagen', $pieza['imagen'])->whereNotIn('id', $vistos)->orderByDesc('forja')->first();
+            $vistos[] = $tiene?->id ?? \App\Support\Botin::dar($personaje, $pieza)->id;
+            if ($tiene && $tiene->nivel < $pieza['nivel']) {
                 // Directo: el modelo no deja cambiar el poder con el que salió una pieza
                 Objeto::whereKey($tiene->id)->update(['nivel' => $pieza['nivel'], 'rareza' => $pieza['rareza'], 'stats' => json_encode($pieza['stats'])]);
             }
@@ -319,7 +319,7 @@ class Inventario extends Component
         $this->modalAgregarParteAbierto = false;
         $this->actualizarObjetos();
         $this->dispatch('statsActualizados');
-        $this->dispatch('success', ['message' => "{$equipamiento['nombre']}: tenés las 6 piezas de tu nivel, " . collect(['su capa', $conMascota ? 'su mascota' : null, $anillo ? 'su anillo' : null])->filter()->join(', ', ' y ') . '.']);
+        $this->dispatch('success', ['message' => "{$equipamiento['nombre']}: tenés las 6 piezas de tu nivel, " . collect(['su capa', $conMascota ? 'su mascota' : null, $anillo ? 'sus 2 anillos' : null])->filter()->join(', ', ' y ') . '.']);
     }
 
     // Admin: una mascota (App\Support\Mascota), para probarla
