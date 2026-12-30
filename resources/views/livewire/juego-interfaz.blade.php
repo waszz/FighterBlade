@@ -255,9 +255,9 @@
                 @foreach ($poderesPj as $poder)
                     <x-icono-poder :poder="$poder" tam="w-10 h-10" class="cursor-pointer" />
                 @endforeach
-                @if ($personaje->joya)
-                    <x-icono-joya :joya="$personaje->joya" tam="w-10 h-10" class="cursor-pointer" />
-                @endif
+                @foreach (array_filter([$personaje->joya, $personaje->joya2]) as $anillo)
+                    <x-icono-joya :joya="$anillo" tam="w-10 h-10" class="cursor-pointer" />
+                @endforeach
                 @if ($personaje->objeto_consumible)
                     <x-icono-pocion :pocion="$personaje->objeto_consumible" tam="w-10 h-10" class="cursor-pointer" />
                 @endif

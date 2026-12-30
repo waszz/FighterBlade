@@ -815,7 +815,8 @@ class Inventario extends Component
             'equipo' => 'equipo_id',
             'entrenamiento' => 'entrenamiento_id',
             'accesorio' => 'accesorio_id',
-            'joya' => 'joya_id',
+            // Si ya lo tenía puesto, no se mueve
+            'joya' => in_array($objeto->id, [(int) $this->personaje->joya_id, (int) $this->personaje->joya2_id], true) ? null : $this->personaje->lugarParaAnillo() . '_id',
             default => \App\Support\Botin::es($objeto->tipo) ? "{$objeto->tipo}_id" : null,
         };
 
@@ -1027,7 +1028,10 @@ class Inventario extends Component
                 $this->objetoADesequipar = $this->personaje->accesorio;
                 break;
             case 'joya':
-                $this->objetoADesequipar = $this->personaje->joya;
+            case 'joya2':
+                if (! $this->objetoADesequipar = $this->personaje->$tipo) {
+                    return;
+                }
                 break;
             default:
                 if (! \App\Support\Botin::es($tipo) || ! $this->personaje->$tipo) {
@@ -1157,7 +1161,8 @@ class Inventario extends Component
                 $this->desequiparAccesorioReal();
                 break;
             case 'joya':
-                $this->personaje->joya_id = null;
+            case 'joya2':
+                $this->personaje->{$this->tipoDesequipar . '_id'} = null;
                 $this->personaje->save();
                 $this->personaje = $this->personaje->fresh(['equipo', 'entrenamiento', 'accesorio', 'joya']);
                 $this->actualizarObjetos();

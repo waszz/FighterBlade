@@ -28,6 +28,9 @@
             @if ($esFusion)
                 Los sets no traen poderes: fusionalos con oro y esmeraldas para que les salga uno al azar.
                 Desde el nivel {{ \App\Support\Herreria::FUSION_NIVEL_DOS_PODERES }} pueden salir 2. Si falla, perdés solo lo que invertiste.
+            @elseif ($pestana === 'personaje')
+                Pasale a tu personaje todo lo que le mejoraste a un set: los +, lo que suma por su rareza y sus poderes. Le quedan <b class="text-green-400">para siempre</b>, y podés ponerte otro set encima.
+                A cambio, el set <b class="text-red-400">se rompe y lo perdés</b>. Nunca falla. Cuesta oro y gemas de los 3 tipos, y cada fusión vale más que la anterior.
             @elseif ($pestana === 'destruir')
                 Destruí lo que no uses y recibí oro según su nivel, su rareza y su forja. También tiene chance de darte gemas del tipo que gasta para forjarse: más chance cuanto más raro y más forjado.
                 Lo destruido <b class="text-red-400">se pierde para siempre</b>. Lo que llevás puesto y lo que está en venta no aparece.
@@ -65,10 +68,12 @@
 
     @if ($pestana === 'destruir')
         @include('livewire.partials.forja-destruir')
+    @elseif (($esFusion || $pestana === 'personaje') && ! $set)
+        <p class="p-6 rounded-xl text-center text-gray-300 {{ $panel3d }}">Necesitás un set completo: las 3 partes del mismo personaje, equipadas o en tu inventario (sin estar en venta).</p>
+    @elseif ($pestana === 'personaje')
+        @include('livewire.partials.forja-personaje')
     @elseif (! $esFusion && ! $parte)
         <p class="p-6 rounded-xl text-center text-gray-300 {{ $panel3d }}">No tenés nada para forjar (lo que está en venta no aparece).</p>
-    @elseif ($esFusion && ! $set)
-        <p class="p-6 rounded-xl text-center text-gray-300 {{ $panel3d }}">Necesitás un set completo: las 3 partes del mismo personaje, equipadas o en tu inventario (sin estar en venta).</p>
     @else
         {{-- Partes para forjar --}}
         @if (! $esFusion)
@@ -91,21 +96,7 @@
 
         {{-- Sets completos para fusionar --}}
         @if ($esFusion)
-        <div class="flex flex-wrap justify-center gap-3 max-h-72 overflow-y-auto p-3">
-            @foreach ($sets as $postId => $opcion)
-                <button type="button" wire:key="set-{{ $postId }}" wire:click="elegirSet({{ $postId }})"
-                        class="w-28 p-2 rounded-lg text-center hover:brightness-125 {{ $caja3d }} {{ $setId === $postId ? 'ring-2 ring-yellow-400' : '' }}">
-                    @if ($opcion['post']->imagen)
-                        <x-marco-parte tipo="neutro" marco :nivel="$opcion['post']->nivel" class="w-16 h-16 mt-1 mb-2.5 mx-auto">
-                            <img src="{{ asset('storage/' . $opcion['post']->imagen) }}" alt="" loading="lazy">
-                        </x-marco-parte>
-                    @endif
-                    <p class="mt-1 text-[11px] font-bold truncate" title="{{ $opcion['post']->titulo }}">{{ $opcion['post']->titulo }}</p>
-                    <p class="text-[10px] {{ $opcion['poderes']->isEmpty() ? 'text-gray-400' : 'text-purple-300' }} truncate">{{ $opcion['poderes']->isEmpty() ? 'Sin poderes' : $opcion['poderes']->pluck('nombre')->join(', ') }}</p>
-                    @if ($opcion['equipado'])<p class="text-[10px] text-green-400">Equipado</p>@endif
-                </button>
-            @endforeach
-        </div>
+        @include('livewire.partials.forja-sets')
         @endif
 
         {{-- Lo elegido --}}

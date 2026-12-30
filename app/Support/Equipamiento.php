@@ -197,7 +197,7 @@ class Equipamiento
 
     // Las ranuras a los costados del personaje, en el inventario y en la ficha de un jugador (.equipo-grilla en app.css)
     const RANURAS = [
-        'equipo-izquierda' => ['equipo' => 'Equipo', 'entrenamiento' => 'Entreno', 'accesorio' => 'Accesorio', 'joya' => 'Joya', 'reliquia' => 'Reliquia'],
+        'equipo-izquierda' => ['equipo' => 'Equipo', 'entrenamiento' => 'Entreno', 'accesorio' => 'Accesorio', 'joya' => 'Anillo', 'joya2' => 'Anillo 2'],
         'equipo-derecha' => ['arma' => 'Arma', 'casco' => 'Casco', 'armadura' => 'Armadura', 'guantes' => 'Guantes', 'botas' => 'Botas'],
     ];
 

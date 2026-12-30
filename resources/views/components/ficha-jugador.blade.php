@@ -82,6 +82,7 @@
             <div class="equipo-abajo">
                 <x-casilla-equipada ver titulo="Poción" tipo="pocion" :objeto="$pociones['pocion'] ?? null" carpeta="images/" />
                 <x-casilla-equipada ver titulo="Mascota" tipo="mascota" :objeto="$puestas['mascota'] ?? null" />
+                <x-casilla-equipada ver titulo="Reliquia" tipo="reliquia" :objeto="$puestas['reliquia'] ?? null" />
                 <x-casilla-equipada ver titulo="Recurso" tipo="recurso" :objeto="$pociones['recurso'] ?? null" carpeta="images/" />
             </div>
         </div>

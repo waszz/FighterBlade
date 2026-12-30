@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\DB;
 //  - Fusión: trabaja sobre un set completo (las 3 partes del mismo personaje) y le pone un poder al azar (los sets no traen). Desde el nivel 50 puede salir con 2. Si falla solo se pierde
 //    lo invertido; si sale, reemplaza los poderes que tenía
 //    Con una piedra protectora (se encuentran explorando, App\Support\Exploracion) no se rompe: se gasta la piedra
+//  - Fusión con el personaje: le pasa a su personaje, para siempre, lo que se le mejoró a un set (los +, lo que suma por la rareza y sus poderes) y el set
+//    se pierde. Siempre sale; cuesta oro y gemas de los 3 tipos, y cada vez más
 //  - Destruir: cambia objetos del inventario por oro y, a veces, gemas (cuánto da cada uno: App\Support\Desguace)
 // La forja gasta además gemas del tipo de la parte (ver App\Support\Gemas): las mismas con cualquier inversión.
 // En las dos, cuanto más se invierte, más probabilidad. Los porcentajes van en centésimas (10000 = 100%)
@@ -48,6 +50,11 @@ class Herreria
         'alta'   => ['nombre' => 'Alta', 'oro' => 100, 'esmeraldas' => 50, 'exito' => 4000, 'doble' => 2000],
         'maxima' => ['nombre' => 'Máxima', 'oro' => 200, 'esmeraldas' => 100, 'exito' => 6500, 'doble' => 3500],
     ];
+
+    // Fusión con el personaje: la número N cuesta N veces esto (las gemas, de cada tipo)
+    const PERSONAJE_ORO = 5000;
+    const PERSONAJE_GEMAS = 10;
+    const PODERES_PROPIOS = 2; // cuántos poderes puede tener el personaje, además de los del set que lleve puesto
 
     // Clase de los reflejos de una parte ('' si todavía no llegó a +25). El botín arranca con los de su rareza: valen los mejores de los dos
     public static function brillo(int $forja, ?string $rareza = null): string
@@ -129,7 +136,7 @@ class Herreria
 
     private static function equipadas(Personaje $personaje): array
     {
-        return array_filter(array_map(fn ($tipo) => $personaje->{"{$tipo}_id"}, self::FORJABLES));
+        return array_filter(array_map(fn ($lugar) => $personaje->{"{$lugar}_id"}, Personaje::LUGARES_EQUIPO));
     }
 
     // Las partes y los anillos que se pueden trabajar (sin lo que está en venta): primero las equipadas y las más forjadas
@@ -211,10 +218,16 @@ class Herreria
     }
 
     // Los poderes de un set son los que tienen en común sus 3 partes: mezclando partes de dos sets fusionados no se suman
-    public static function poderesDelSet($partes): Collection
+    // $otros: ids de los que se suman (los propios del personaje)
+    public static function poderesDelSet($partes, array $otros = []): Collection
     {
         $ids = array_values(array_intersect(...collect($partes)->map(fn ($o) => $o->poderes_fusion ?? [])->values()->all()));
 
+        return self::poderesPorId([...$ids, ...$otros]);
+    }
+
+    public static function poderesPorId(array $ids): Collection
+    {
         return $ids ? Poder::whereIn('id', $ids)->get() : new \Illuminate\Database\Eloquent\Collection();
     }
 
@@ -326,12 +339,88 @@ class Herreria
     // Se pierde: si estaba equipada, el lugar queda vacío
     private static function romper(Personaje $personaje, Objeto $parte): void
     {
-        $columna = $parte->tipo . '_id';
-        if ((int) $personaje->$columna === $parte->id) {
-            $personaje->$columna = null;
-            $personaje->save();
+        foreach (Personaje::LUGARES_EQUIPO as $lugar) {
+            if ((int) $personaje->{"{$lugar}_id"} === $parte->id) {
+                $personaje->{"{$lugar}_id"} = null;
+                $personaje->save();
+            }
         }
         $parte->delete();
+    }
+
+    // Lo que cuesta la próxima fusión con el personaje. gemas: de cada tipo
+    public static function costoPersonaje(int $fusiones): array
+    {
+        return ['oro' => self::PERSONAJE_ORO * ($fusiones + 1), 'gemas' => self::PERSONAJE_GEMAS * ($fusiones + 1)];
+    }
+
+    // Lo que un set (de sets()) le pasaría al personaje. poder: los + de sus partes y lo que suman por su rareza, sin lo que traen por su nivel.
+    // nuevos: los poderes que todavía no tiene. todos: esos y los que ya tiene (si son más de PODERES_PROPIOS, elige con cuáles se queda)
+    public static function loQuePasa(Personaje $personaje, array $set): array
+    {
+        $propios = self::poderesPorId($personaje->poderes_propios ?? []);
+        $nuevos  = $set['poderes']->whereNotIn('id', $propios->pluck('id'))->values();
+
+        return [
+            'poder'  => (int) $set['partes']->sum(fn ($o) => max(0, PoderBatalla::total($o->stats) - (int) $o->nivel)),
+            'nuevos' => $nuevos,
+            'todos'  => $nuevos->concat($propios)->values(),
+        ];
+    }
+
+    // $partes, $fusiones y $quedan (ids de los poderes con los que se queda): lo que se vio al confirmar; si algo cambió, no hace nada.
+    // Si sale, además devuelve 'poder' (lo que sumó) y 'poderes' (los nuevos con los que se quedó)
+    public static function fusionarPersonaje(int $personajeId, int $postId, array $partes, int $fusiones, array $quedan): array
+    {
+        return self::trabajar($personajeId, function ($personaje) use ($postId, $partes, $fusiones, $quedan) {
+            $set = self::sets($personaje, true)->get($postId);
+            if (! $set) {
+                return self::error('Ya no tenés las 3 partes de ese set.');
+            }
+            if ($set['partes']->pluck('id')->sort()->values()->all() !== collect($partes)->map(fn ($id) => (int) $id)->sort()->values()->all()
+                || (int) $personaje->fusion_nivel !== $fusiones) {
+                return self::error('Algo cambió: revisalo y volvé a intentar.');
+            }
+            if ($set['partes']->max('nivel') > $personaje->nivel) {
+                return self::error('Todavía no tenés el nivel de ese set.');
+            }
+            $pasa = self::loQuePasa($personaje, $set);
+            if (! $pasa['poder'] && $pasa['nuevos']->isEmpty()) {
+                return self::error('Ese set no tiene ninguna mejora para pasarle a tu personaje.');
+            }
+            $quedan  = array_values(array_unique(array_map('intval', $quedan)));
+            $poderes = $pasa['todos']->whereIn('id', $quedan);
+            if ($poderes->count() !== count($quedan) || count($quedan) !== min(self::PODERES_PROPIOS, $pasa['todos']->count())) {
+                return self::error('Elegí con qué ' . self::PODERES_PROPIOS . ' poderes se queda tu personaje.');
+            }
+
+            $costo = self::costoPersonaje($fusiones);
+            foreach (Gemas::TIPOS as $tipo => $gema) {
+                if (Gemas::tiene($personaje, $tipo) < $costo['gemas']) {
+                    return self::error("No tenés suficientes gemas: hacen falta {$costo['gemas']} de cada tipo.");
+                }
+            }
+            if ($falta = self::cobrar($personaje, ['oro' => $costo['oro'], 'esmeraldas' => 0])) {
+                return self::error($falta);
+            }
+            foreach (Gemas::TIPOS as $gema) {
+                $personaje->{$gema['columna']} -= $costo['gemas'];
+            }
+            $personaje->fusion_nivel = $fusiones + 1;
+            $personaje->poder_fusion += $pasa['poder'];
+            $personaje->poderes_propios = $quedan ?: null;
+            $personaje->save();
+            foreach ($set['partes'] as $parte) {
+                self::romper($personaje, $parte);
+            }
+
+            $nuevos = $pasa['nuevos']->whereIn('id', $quedan)->values();
+            $gano = $nuevos->pluck('nombre')->when($pasa['poder'], fn ($g) => $g->prepend("+{$pasa['poder']} de Poder de Batalla"));
+
+            return ['resultado' => 'exito', 'poder' => $pasa['poder'],
+                'mensaje' => "¡Fusión nivel {$personaje->fusion_nivel}! {$set['post']->titulo} se rompió y tu personaje se quedó " . ($gano->isEmpty() ? 'con los poderes que ya tenía' : 'con ' . $gano->join(', ', ' y ')) . '.',
+                'poderes' => $nuevos->map->only(['nombre', 'imagen', 'descripcion'])->values()->all()];
+        });
     }
 
     // Si sale, además devuelve 'poderes': los que tocaron (nombre, imagen y descripcion)

@@ -716,17 +716,17 @@
       </div>
 
       <!-- Poderes -->
-      @php $joyaEnemigo = $enemigo instanceof \App\Models\Personaje ? $enemigo->joya : null; @endphp
-      @if($this->poderesDelEnemigo()->isNotEmpty() || $joyaEnemigo)
+      @php $anillosEnemigo = $enemigo instanceof \App\Models\Personaje ? array_filter([$enemigo->joya, $enemigo->joya2]) : []; @endphp
+      @if($this->poderesDelEnemigo()->isNotEmpty() || $anillosEnemigo)
         <div class="metal-caja rounded-lg p-2 text-left">
           {{-- Solo los iconos: el nombre y la descripción aparecen al pasar el mouse o al tocar --}}
           <div class="flex flex-wrap justify-center gap-2">
             @foreach ($this->poderesDelEnemigo() as $poder)
               <x-icono-poder :poder="$poder" tam="w-11 h-11" class="cursor-pointer {{ in_array($poder->nombre, $anuladosModalEnemigo, true) ? 'grayscale opacity-40' : '' }}" />
             @endforeach
-            @if ($joyaEnemigo)
-              <x-icono-joya :joya="$joyaEnemigo" tam="w-11 h-11" class="cursor-pointer" />
-            @endif
+            @foreach ($anillosEnemigo as $anillo)
+              <x-icono-joya :joya="$anillo" tam="w-11 h-11" class="cursor-pointer" />
+            @endforeach
           </div>
         </div>
       @endif

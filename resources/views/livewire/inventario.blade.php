@@ -68,9 +68,9 @@
         </div>
       </div>
 
-      {{-- Las ranuras alrededor del personaje: 5 de cada lado y 3 abajo (.equipo-grilla en app.css) --}}
+      {{-- Las ranuras alrededor del personaje: 5 de cada lado y 4 abajo (.equipo-grilla en app.css) --}}
       @php
-        $deDonde = ['joya' => 'se gana en la Torre', 'guantes' => 'solo de equipamientos', 'botas' => 'solo de equipamientos']
+        $deDonde = array_fill_keys(['joya', 'joya2'], 'se gana en la Torre y en las Misiones') + ['guantes' => 'solo de equipamientos', 'botas' => 'solo de equipamientos']
           + array_fill_keys(['arma', 'casco', 'armadura', 'reliquia'], 'expediciones, cofres, Mazmorra y jefe');
       @endphp
       <div class="equipamiento">
@@ -138,6 +138,7 @@
           <div class="equipo-abajo">
             <x-casilla-equipada titulo="Poción" tipo="pocion" :objeto="$pocionPuesta" carpeta="images/" />
             <x-casilla-equipada titulo="Mascota" tipo="mascota" :objeto="$personaje->mascota" abrir="mascota" vacio="te acompaña y suma poder" />
+            <x-casilla-equipada titulo="Reliquia" tipo="reliquia" :objeto="$personaje->reliquia" abrir="reliquia" :vacio="$deDonde['reliquia']" />
             <x-casilla-equipada titulo="Recurso" tipo="recurso" :objeto="$pocionRecurso" carpeta="images/" vacio="poción de oro o de esmeraldas" />
           </div>
         </div>
@@ -396,6 +397,7 @@
       <div class="bolsa" wire:key="bolsa" data-huella="{{ $huellaBolsa }}">
         @if ($bolsa)
         @php
+        $lugarAnillo = $personaje->lugarParaAnillo();
         $abreviaturasSlot = ['fuerza' => 'FUE', 'ataque' => 'ATA', 'velocidad' => 'VEL', 'resistencia' => 'RES', 'defensa' => 'DEF', 'energia' => 'ENE'];
         @endphp
         @foreach ($bolsa as ['objeto' => $objeto, 'cantidad' => $cantidad])
@@ -403,7 +405,7 @@
           $esPocion = $objeto->tipo === 'pocion';
           $detalleSlot = $esPocion ? $objeto->descripcion : $objeto->etiqueta() . collect($objeto->stats)->filter(fn($v) => is_numeric($v) && $v > 0)
               ->map(fn($v, $s) => ($abreviaturasSlot[strtolower($s)] ?? strtoupper(substr($s, 0, 3))) . ' +' . $v)->whenNotEmpty(fn($c) => collect([' — ' . $c->implode(', ')]))->implode('');
-          $vaEn = $esPocion ? (in_array($objeto->stats['afecta'] ?? null, \App\Models\Objeto::POCIONES_RECURSO, true) ? 'recurso' : 'pocion') : $objeto->tipo;
+          $vaEn = $esPocion ? (in_array($objeto->stats['afecta'] ?? null, \App\Models\Objeto::POCIONES_RECURSO, true) ? 'recurso' : 'pocion') : ($objeto->tipo === 'joya' ? $lugarAnillo : $objeto->tipo);
           @endphp
           <div class="relative w-full select-none cursor-pointer hover:brightness-125"
                wire:key="slot-{{ $objeto->id }}" draggable="true" data-guardado="{{ $objeto->id }}" data-va-en="{{ $vaEn }}"

@@ -105,7 +105,7 @@ public function quitarEstado($nombreEstado)
         $nivel  = PoderBatalla::porNivel((int) $pj->nivel);
         $partes = collect([$pj->equipo, $pj->entrenamiento, $pj->accesorio])->filter();
         $equipo = $partes->sum($deObjeto);
-        $joya   = $deObjeto($pj->joya);
+        $joya   = $deObjeto($pj->joya) + $deObjeto($pj->joya2);
         $botin  = $pj->poderBotin();
         $mascota = $deObjeto($pj->mascota);
         $bonusSet = $pj->bonusSet()['poder'] ?? 0;
@@ -131,9 +131,10 @@ public function quitarEstado($nombreEstado)
             'Nivel'            => $nivel,
             'Entrenado'        => (int) $pj->poder_entrenado,
             'Exploración'      => (int) $pj->poder_explorador,
+            'Sets fusionados'  => (int) $pj->poder_fusion,
             'Partes del set'   => $equipo,
             'Set completo'     => $bonusSet,
-            'Joya'             => $joya,
+            'Anillos'          => $joya,
             'Arma y armadura'  => $botin - $mascota,
             'Mascota'          => $mascota,
             'Bonus de equipamiento' => $bonusEquipamiento,

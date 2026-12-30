@@ -37,7 +37,7 @@
             [
                 "Arrancás con {$poderInicial} y cada nivel te suma {$poderPorNivel} solo: no hay que repartir nada.",
                 "Con el botón \"Entrenar +1\" de tu panel sumás poder pagando oro. Cada punto sale más caro que el anterior ({$costoEntrenar1}, {$costoEntrenar2}...) y podés entrenar hasta 1 punto por nivel.",
-                'Tus partes, tu joya, tu poción y algunos poderes también suman. En tu panel ves cuánto aporta cada cosa.',
+                'Tus partes, tus anillos, tu poción y algunos poderes también suman. En tu panel ves cuánto aporta cada cosa.',
                 'Algunos estados (Aturdido, Congelado...) te bajan el poder mientras duran: aparece en rojo.',
                 'Tocando a tu rival antes de pelear ves su Poder de Batalla, para compararlo con el tuyo.',
                 'El poder de los rivales del juego depende de su nivel y de un + al azar, como el de tus partes en la Herrería: cada + les suma 3 de poder. Pueden salir hasta con su nivel (uno de nivel 40, hasta +40) y los más altos son más raros. Si les ganás, cada + te da ' . str_replace('.', ',', (string) \App\Support\PoderRival::PREMIO_POR_FORJA) . '% más de oro y experiencia. Recién desde el nivel ' . \App\Support\PoderRival::PODERES_DESDE . ' pelean con poderes.',
@@ -97,7 +97,8 @@
                 'En las dos, invertir más oro y esmeraldas te da más probabilidad. En los + bajos ya es casi segura: ahí solo aparece la inversión que sirve.',
                 'El + es de cada objeto y no se puede pasar a otro: si conseguís algo mejor, hay que forjarlo desde cero.',
                 'Destruir: cambia lo que no uses por oro, según su nivel, su rareza y su forja, con chance de que te dé gemas. Da más que tirarlo desde el inventario.',
-                'Los poderes funcionan con las 3 partes del set fusionado puestas.',
+                'Los poderes de un set funcionan con sus 3 partes puestas.',
+                'Fusionar con tu personaje: le pasa a tu personaje, para siempre, los + del set, lo que suma por su rareza y sus poderes (se queda con hasta ' . \App\Support\Herreria::PODERES_PROPIOS . '). El set se rompe, y después podés ponerte otro. Cuesta oro y gemas de los 3 tipos: ' . number_format(\App\Support\Herreria::PERSONAJE_ORO, 0, ',', '.') . ' de oro y ' . \App\Support\Herreria::PERSONAJE_GEMAS . ' de cada gema la primera vez, el doble la segunda, el triple la tercera, y así.',
             ],
         ]],
         ['Tipos de daño y poderes', '⚡', [
@@ -131,7 +132,7 @@
         ]],
         ['Joyas y cofres', '💍', [
             'En los niveles 10, 20, 30… hasta 100, la Torre y las Misiones te dan un cofre o una joya (una sola vez).',
-            ['La joya (anillo) se equipa en su lugar del inventario y te suma Poder de Batalla. En la Herrería lo podés forjar hasta +100.', 'El cofre se abre pagando oro (' . \App\Support\RecompensasTorre::ORO_ABRIR_COFRE_POR_NIVEL . ' por nivel del cofre, mínimo ' . \App\Support\RecompensasTorre::ORO_ABRIR_COFRE_MIN . ') y trae un set completo, un objeto de botín o 3 pociones (casi siempre de oro).'],
+            ['La joya (anillo) se equipa en el inventario y te suma Poder de Batalla: podés llevar 2 puestos. En la Herrería los podés forjar hasta +100.', 'El cofre se abre pagando oro (' . \App\Support\RecompensasTorre::ORO_ABRIR_COFRE_POR_NIVEL . ' por nivel del cofre, mínimo ' . \App\Support\RecompensasTorre::ORO_ABRIR_COFRE_MIN . ') y trae un set completo, un objeto de botín o 3 pociones (casi siempre de oro).'],
         ]],
         ['Botín', '⚔️', [
             'Además del set, tenés 6 ranuras: arma, casco, armadura, guantes, botas y reliquia. Lo que pongas ahí te suma Poder de Batalla.',

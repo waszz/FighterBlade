@@ -75,6 +75,9 @@ protected $casts = [
     'viajando_hasta' => 'datetime',
     'minutos_originales' => 'integer',
     'poder_entrenado' => 'integer', // Poder de Batalla comprado con oro (ver App\Support\PoderBatalla)
+    'fusion_nivel' => 'integer', // sets que fusionó con su personaje, y lo que le dejaron (ver App\Support\Herreria::fusionarPersonaje)
+    'poder_fusion' => 'integer',
+    'poderes_propios' => 'array',
     'casino_vidas' => 'integer',
     'casino_vidas_desde' => 'datetime',
     'caza_cargas' => 'integer',
@@ -108,8 +111,8 @@ protected $casts = [
         return min(self::SLOTS_MAX, self::SLOTS_BASE + (int) $this->slots_extra);
     }
 
-    // Los lugares donde se equipa algo que suma poder: las partes del set, la joya y el botín. La columna es {lugar}_id
-    const LUGARES_EQUIPO = ['equipo', 'entrenamiento', 'accesorio', 'joya', 'arma', 'casco', 'armadura', 'guantes', 'botas', 'reliquia', 'mascota'];
+    // Los lugares donde se equipa algo que suma poder: las partes del set, los 2 anillos y el botín. La columna es {lugar}_id
+    const LUGARES_EQUIPO = ['equipo', 'entrenamiento', 'accesorio', 'joya', 'joya2', 'arma', 'casco', 'armadura', 'guantes', 'botas', 'reliquia', 'mascota'];
 
     // Ids de todo lo que lleva puesto, con las pociones: no ocupa lugar ni se puede vender, cambiar o tirar en grupo
     public function idsEquipados(): array
@@ -244,9 +247,11 @@ protected $casts = [
     }
 
     // Set con el que pelea (sus gifs y apariencia): el del set completo equipado, o su set base.
-    // Sus poderes son los que le salieron en la fusión (ver App\Support\Herreria)
+    // Sus poderes son los que le salieron en la fusión al set completo, más los que le quedaron al personaje por fusionarse
+    // con sets (ver App\Support\Herreria). En el Torneo valen solo los del set del torneo
     public function postDeCombate(): ?Post
     {
+        $propios = $this->statsFijos ? [] : ($this->poderes_propios ?? []);
         $equipo = $this->equipo;
         $entrenamiento = $this->entrenamiento;
         $accesorio = $this->accesorio;
@@ -255,21 +260,21 @@ protected $casts = [
             && $equipo->origen_post_id === $accesorio->origen_post_id) {
             $completo = $equipo->post;
             if ($completo) {
-                return (clone $completo)->setRelation('poderes', \App\Support\Herreria::poderesDelSet([$equipo, $entrenamiento, $accesorio]));
+                return (clone $completo)->setRelation('poderes', \App\Support\Herreria::poderesDelSet([$equipo, $entrenamiento, $accesorio], $propios));
             }
         }
-        // Sin set completo no hay poderes (una copia, para no cambiarle los poderes a la relación)
-        return $this->post ? (clone $this->post)->setRelation('poderes', new \Illuminate\Database\Eloquent\Collection()) : null;
+        // Sin set completo quedan los propios (una copia, para no cambiarle los poderes a la relación)
+        return $this->post ? (clone $this->post)->setRelation('poderes', \App\Support\Herreria::poderesPorId($propios)) : null;
     }
 
     // Torneo: el personaje pelea con los stats del set del torneo y no con los de su poder (ver Torneo::personajeDeTorneo).
     // Solo en memoria, no se guarda
     public ?array $statsFijos = null;
 
-    // Poder de Batalla propio, sin nada equipado: el de su nivel, el entrenado y el que ganó completando zonas (ver App\Support\PoderBatalla y Exploracion)
+    // Poder de Batalla propio, sin nada equipado: el de su nivel, el entrenado, el que ganó completando zonas y el de los sets que fusionó (ver App\Support\PoderBatalla, Exploracion y Herreria)
     public function poderBase(): int
     {
-        return \App\Support\PoderBatalla::porNivel((int) $this->nivel) + (int) $this->poder_entrenado + (int) $this->poder_explorador;
+        return \App\Support\PoderBatalla::porNivel((int) $this->nivel) + (int) $this->poder_entrenado + (int) $this->poder_explorador + (int) $this->poder_fusion;
     }
 
     // Las 3 partes que lleva puestas, si son del mismo set; si no, null
@@ -297,7 +302,7 @@ protected $casts = [
         return array_sum(array_column(\App\Support\Equipamiento::puestos($this), 'poder'));
     }
 
-    // Lo que suman sus partes (con la forja), el bonus del set completo, su joya, su botín y el bonus del equipamiento
+    // Lo que suman sus partes (con la forja), el bonus del set completo, sus anillos, su botín y el bonus del equipamiento
     public function poderEquipado(): int
     {
         return collect(self::LUGARES_EQUIPO)
@@ -307,11 +312,11 @@ protected $casts = [
     // Su poder (el propio más lo equipado) repartido en los 6 atributos que usa la pelea, según el tipo de daño del set con el que pelea
     public function statsDelPoder(): array
     {
-        // Torneo: los stats fijos y, repartido, lo que suma la joya (sin su forja, que tampoco cuenta la de las partes)
+        // Torneo: los stats fijos y, repartido, lo que suman los anillos (sin su forja, que tampoco cuenta la de las partes)
         $tipo = $this->postDeCombate()?->tipo;
         if ($this->statsFijos) {
             $stats = $this->statsFijos;
-            foreach (\App\Support\PoderBatalla::repartir($this->poderEquipado() - (int) $this->joya?->forja, $tipo) as $stat => $valor) {
+            foreach (\App\Support\PoderBatalla::repartir($this->poderEquipado() - (int) $this->joya?->forja - (int) $this->joya2?->forja, $tipo) as $stat => $valor) {
                 $stats[$stat] = ($stats[$stat] ?? 0) + $valor;
             }
             return $stats;
@@ -554,6 +559,21 @@ public function buffs()
     public function joya()
     {
         return $this->belongsTo(Objeto::class, 'joya_id');
+    }
+
+    public function joya2()
+    {
+        return $this->belongsTo(Objeto::class, 'joya2_id');
+    }
+
+    // Dónde va un anillo al equiparlo: en el lugar libre; con los dos ocupados, en el del que suma menos
+    public function lugarParaAnillo(): string
+    {
+        return match (true) {
+            ! $this->joya  => 'joya',
+            ! $this->joya2 => 'joya2',
+            default        => \App\Support\PoderBatalla::total($this->joya2->stats) < \App\Support\PoderBatalla::total($this->joya->stats) ? 'joya2' : 'joya',
+        };
     }
 
   public function objetos()

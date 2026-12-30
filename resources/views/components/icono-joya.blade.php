@@ -2,7 +2,7 @@
      Tooltip con position:fixed teletransportado al <body> (no lo corta ningún contenedor ni lo desplaza un padre con transform), igual que x-icono-poder. --}}
 @props(['joya', 'tam' => 'w-9 h-9'])
 @php
-    $abrevJoya = ['fuerza' => 'FUE', 'resistencia' => 'RES', 'ataque' => 'ATA', 'defensa' => 'DEF', 'velocidad' => 'VEL', 'energia' => 'ENE'];
+    $abrevJoya = ['poder' => 'Poder', 'fuerza' => 'FUE', 'resistencia' => 'RES', 'ataque' => 'ATA', 'defensa' => 'DEF', 'velocidad' => 'VEL', 'energia' => 'ENE'];
     $statsJoya = array_filter(\App\Models\Personaje::decodificarStats($joya->stats ?? []), fn ($v) => is_numeric($v) && $v > 0);
 @endphp
 <span tabindex="0" {{ $attributes->merge(['class' => 'relative inline-flex items-center align-middle outline-none group']) }}
