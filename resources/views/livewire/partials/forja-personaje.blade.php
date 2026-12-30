@@ -9,7 +9,7 @@
     $elige = $pasa['todos']->count() > Herreria::PODERES_PROPIOS;
     $faltanGemas = collect(array_keys(Gemas::TIPOS))->contains(fn ($tipo) => Gemas::tiene($personaje, $tipo) < $costo['gemas']);
     $problema = match (true) {
-        ! $pasa['poder'] && $pasa['nuevos']->isEmpty() => 'Este set no tiene ninguna mejora para pasarle: forjalo o fusionale un poder primero.',
+        ! $pasa['sirve'] => 'Este set no tiene ninguna mejora para pasarle: forjalo o fusionale un poder primero.',
         $nivelSet > $personaje->nivel => "Necesitás ser nivel {$nivelSet}, como el set.",
         count($seQueda) !== min(Herreria::PODERES_PROPIOS, $pasa['todos']->count()) => 'Elegí con qué ' . Herreria::PODERES_PROPIOS . ' poderes se queda tu personaje.',
         $personaje->oro < $costo['oro'] => 'No te alcanza el oro.',
@@ -77,7 +77,7 @@
         </div>
     @endif
 
-    <p class="mt-3 text-center text-xs text-gray-300">Lo que el set suma por su nivel y por estar completo no pasa. Los poderes propios valen siempre, y se suman a los del set que lleves puesto (en el Torneo no cuentan).</p>
+    <p class="mt-3 text-center text-xs text-gray-300">Pasan <b class="text-orange-400">+{{ $numero($pasa['mejora']) }}</b> por los + y la rareza, y <b class="text-orange-400">+{{ $numero($pasa['poder'] - $pasa['mejora']) }}</b> por el nivel del set (el {{ Herreria::PERSONAJE_NIVEL }}% de lo que trae). El bonus por set completo no pasa. Los poderes propios valen siempre, y se suman a los del set que lleves puesto (en el Torneo no cuentan).</p>
 
     {{-- Lo que cuesta: en rojo lo que falta --}}
     <div class="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm font-bold">

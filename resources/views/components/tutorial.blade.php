@@ -98,7 +98,7 @@
                 'El + es de cada objeto y no se puede pasar a otro: si conseguís algo mejor, hay que forjarlo desde cero.',
                 'Destruir: cambia lo que no uses por oro, según su nivel, su rareza y su forja, con chance de que te dé gemas. Da más que tirarlo desde el inventario.',
                 'Los poderes de un set funcionan con sus 3 partes puestas.',
-                'Fusionar con tu personaje: le pasa a tu personaje, para siempre, los + del set, lo que suma por su rareza y sus poderes (se queda con hasta ' . \App\Support\Herreria::PODERES_PROPIOS . '). El set se rompe, y después podés ponerte otro. Cuesta oro y gemas de los 3 tipos: ' . number_format(\App\Support\Herreria::PERSONAJE_ORO, 0, ',', '.') . ' de oro y ' . \App\Support\Herreria::PERSONAJE_GEMAS . ' de cada gema la primera vez, el doble la segunda, el triple la tercera, y así.',
+                'Fusionar con tu personaje: le pasa a tu personaje, para siempre, los + del set, lo que suma por su rareza, el ' . \App\Support\Herreria::PERSONAJE_NIVEL . '% de lo que trae por su nivel y sus poderes (se queda con hasta ' . \App\Support\Herreria::PODERES_PROPIOS . '). El set se rompe, y después podés ponerte otro. Cuesta oro y gemas de los 3 tipos: ' . number_format(\App\Support\Herreria::PERSONAJE_ORO, 0, ',', '.') . ' de oro y ' . \App\Support\Herreria::PERSONAJE_GEMAS . ' de cada gema la primera vez, el doble la segunda, el triple la tercera, y así.',
             ],
         ]],
         ['Tipos de daño y poderes', '⚡', [

@@ -29,7 +29,7 @@
                 Los sets no traen poderes: fusionalos con oro y esmeraldas para que les salga uno al azar.
                 Desde el nivel {{ \App\Support\Herreria::FUSION_NIVEL_DOS_PODERES }} pueden salir 2. Si falla, perdés solo lo que invertiste.
             @elseif ($pestana === 'personaje')
-                Pasale a tu personaje todo lo que le mejoraste a un set: los +, lo que suma por su rareza y sus poderes. Le quedan <b class="text-green-400">para siempre</b>, y podés ponerte otro set encima.
+                Pasale a tu personaje todo lo que le mejoraste a un set: los +, lo que suma por su rareza y sus poderes, más el {{ \App\Support\Herreria::PERSONAJE_NIVEL }}% de lo que trae por su nivel. Le quedan <b class="text-green-400">para siempre</b>, y podés ponerte otro set encima.
                 A cambio, el set <b class="text-red-400">se rompe y lo perdés</b>. Nunca falla. Cuesta oro y gemas de los 3 tipos, y cada fusión vale más que la anterior.
             @elseif ($pestana === 'destruir')
                 Destruí lo que no uses y recibí oro según su nivel, su rareza y su forja. También tiene chance de darte gemas del tipo que gasta para forjarse: más chance cuanto más raro y más forjado.

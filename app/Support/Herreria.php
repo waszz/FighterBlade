@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 //  - Fusión: trabaja sobre un set completo (las 3 partes del mismo personaje) y le pone un poder al azar (los sets no traen). Desde el nivel 50 puede salir con 2. Si falla solo se pierde
 //    lo invertido; si sale, reemplaza los poderes que tenía
 //    Con una piedra protectora (se encuentran explorando, App\Support\Exploracion) no se rompe: se gasta la piedra
-//  - Fusión con el personaje: le pasa a su personaje, para siempre, lo que se le mejoró a un set (los +, lo que suma por la rareza y sus poderes) y el set
+//  - Fusión con el personaje: le pasa a su personaje, para siempre, lo que se le mejoró a un set (los +, lo que suma por la rareza y sus poderes) y una parte de lo que trae por su nivel, y el set
 //    se pierde. Siempre sale; cuesta oro y gemas de los 3 tipos, y cada vez más
 //  - Destruir: cambia objetos del inventario por oro y, a veces, gemas (cuánto da cada uno: App\Support\Desguace)
 // La forja gasta además gemas del tipo de la parte (ver App\Support\Gemas): las mismas con cualquier inversión.
@@ -54,6 +54,7 @@ class Herreria
     // Fusión con el personaje: la número N cuesta N veces esto (las gemas, de cada tipo)
     const PERSONAJE_ORO = 5000;
     const PERSONAJE_GEMAS = 10;
+    const PERSONAJE_NIVEL = 20; // % de lo que el set trae por su nivel que también pasa
     const PODERES_PROPIOS = 2; // cuántos poderes puede tener el personaje, además de los del set que lleve puesto
 
     // Clase de los reflejos de una parte ('' si todavía no llegó a +25). El botín arranca con los de su rareza: valen los mejores de los dos
@@ -354,15 +355,20 @@ class Herreria
         return ['oro' => self::PERSONAJE_ORO * ($fusiones + 1), 'gemas' => self::PERSONAJE_GEMAS * ($fusiones + 1)];
     }
 
-    // Lo que un set (de sets()) le pasaría al personaje. poder: los + de sus partes y lo que suman por su rareza, sin lo que traen por su nivel.
+    // Lo que un set (de sets()) le pasaría al personaje. mejora: los + de sus partes y lo que suman por su rareza. poder: eso más PERSONAJE_NIVEL % de
+    // lo que traen por su nivel. sirve: si tiene algo mejorado (sin eso no se fusiona, para que no se junten sets sin tocar).
     // nuevos: los poderes que todavía no tiene. todos: esos y los que ya tiene (si son más de PODERES_PROPIOS, elige con cuáles se queda)
     public static function loQuePasa(Personaje $personaje, array $set): array
     {
         $propios = self::poderesPorId($personaje->poderes_propios ?? []);
         $nuevos  = $set['poderes']->whereNotIn('id', $propios->pluck('id'))->values();
 
+        $mejora  = (int) $set['partes']->sum(fn ($o) => max(0, PoderBatalla::total($o->stats) - (int) $o->nivel));
+
         return [
-            'poder'  => (int) $set['partes']->sum(fn ($o) => max(0, PoderBatalla::total($o->stats) - (int) $o->nivel)),
+            'mejora' => $mejora,
+            'poder'  => $mejora + (int) round($set['partes']->sum('nivel') * self::PERSONAJE_NIVEL / 100),
+            'sirve'  => $mejora > 0 || $nuevos->isNotEmpty(),
             'nuevos' => $nuevos,
             'todos'  => $nuevos->concat($propios)->values(),
         ];
@@ -385,7 +391,7 @@ class Herreria
                 return self::error('Todavía no tenés el nivel de ese set.');
             }
             $pasa = self::loQuePasa($personaje, $set);
-            if (! $pasa['poder'] && $pasa['nuevos']->isEmpty()) {
+            if (! $pasa['sirve']) {
                 return self::error('Ese set no tiene ninguna mejora para pasarle a tu personaje.');
             }
             $quedan  = array_values(array_unique(array_map('intval', $quedan)));
