@@ -398,6 +398,7 @@ class Casino extends Component
                 'tipo'                     => $tipo,
                 'imagen'                   => $imagen,
                 'nivel'                    => $post->nivel ?? 1,
+                'rareza'                   => \App\Support\Botin::rarezaDeParte(), // cada parte sortea la suya
                 'stats'                    => $stats,
                 'origen_post_id'           => $post->id,
                 'requisitos_equipo'        => $tipo === 'equipo' ? $requisitos : [],
@@ -413,7 +414,8 @@ class Casino extends Component
             'gif'    => $post->gif ? asset('storage/' . $post->gif) : null,
             'estiloGif' => Post::estiloGif($post->gif),
             'poder'  => array_sum(array_map(fn ($o) => \App\Support\PoderBatalla::total($o->stats), $dadas)),
-            'partes' => collect($dadas)->mapWithKeys(fn ($o) => [$o->tipo => ['nombre' => $o->nombre, 'imagen' => asset('storage/posts/' . $o->imagen)]])->all(),
+            'partes' => collect($dadas)->mapWithKeys(fn ($o) => [$o->tipo => ['nombre' => $o->nombre, 'imagen' => asset('storage/posts/' . $o->imagen),
+                'rareza' => $o->rareza ? \App\Support\Botin::RAREZAS[$o->rareza]['nombre'] : '', 'color' => $o->rareza ? \App\Support\Botin::RAREZAS[$o->rareza]['texto'] : '']])->all(),
             // Si todavía no llega al nivel del set, el cartel avisa desde cuándo lo puede usar
             'faltaNivel' => $personaje->nivel < $post->nivel,
             'imagen' => $post->imagen ? asset('storage/' . $post->imagen) : null,

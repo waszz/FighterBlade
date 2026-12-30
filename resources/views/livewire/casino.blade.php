@@ -473,6 +473,7 @@
                             <img :src="setGanado?.partes.{{ $tipoParte }}?.imagen" alt="">
                         </x-marco-parte>
                         {{ $nombreParte }}
+                        <span class="block" x-show="setGanado?.partes.{{ $tipoParte }}?.rareza" :class="setGanado?.partes.{{ $tipoParte }}?.color" x-text="setGanado?.partes.{{ $tipoParte }}?.rareza"></span>
                     </div>
                 @endforeach
             </div>

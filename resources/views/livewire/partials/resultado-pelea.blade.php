@@ -780,44 +780,44 @@
           {{-- La poción de estado con la que peleó (App\Support\PocionEstado) --}}
           @if (! empty($efectoPocion) && ($tipoPocion = \App\Support\PocionEstado::TIPOS[$efectoPocion['clave']] ?? null))
               <div class="{{ ['veneno' => 'border-green-400 bg-green-900/30 text-green-200', 'fuego' => 'border-red-500 bg-red-900/30 text-red-300', 'hielo' => 'border-blue-400 bg-blue-900/30 text-blue-200', 'mareo' => 'border-pink-400 bg-pink-900/30 text-pink-200', 'paralisis' => 'border-yellow-400 bg-yellow-900/30 text-yellow-200'][$efectoPocion['clave']] }} border px-3 py-2 rounded mb-3 text-center text-sm font-semibold">
-                  {{ $tipoPocion['icono'] }} Usaste una poción: {{ $nombreEnemigo }} peleó con {{ $tipoPocion['baja'] }}% menos de {{ $tipoPocion['texto'] }}.
+                  {{ $tipoPocion['icono'] }} Usaste una poción: {{ $nombreEnemigo }} peleó con {{ $tipoPocion['baja'] }}% menos de Poder de Batalla.
                   @if ($efectoPocion['quedo']) Además quedó {{ $tipoPocion['estado'] }} por {{ \App\Support\PocionEstado::MINUTOS }} minutos. @endif
               </div>
           @endif
 
           @if($fueCongeladoEnEstaRonda)
               <div class="text-center text-blue-200 bg-blue-900 bg-opacity-30 border border-blue-400 px-3 py-2 rounded mb-3 text-sm font-semibold">
-                  ❄️ Has sido congelado: tu ENE y VEL se reducen un 15% por 30 minutos.
+                  ❄️ Has sido congelado: tu Poder de Batalla baja un {{ \App\Support\PocionEstado::BAJA_AL_QUEDAR }}% por 30 minutos.
               </div>
           @endif
 
           @if($fueAturdidoEnEstaRonda)
               <div class="text-center text-red-200 bg-red-900 bg-opacity-30 border border-red-400 px-3 py-2 rounded mb-3 text-sm font-semibold">
-                  💫 Has sido aturdido: tu FUE y VEL se reducen un 15% por 30 minutos.
+                  💫 Has sido aturdido: tu Poder de Batalla baja un {{ \App\Support\PocionEstado::BAJA_AL_QUEDAR }}% por 30 minutos.
               </div>
           @endif
 
           @if($fueEnvenenadoEnEstaRonda)
             <div class="text-center text-green-200 bg-green-900 bg-opacity-30 border border-green-400 px-3 py-2 rounded mb-3 text-sm font-semibold">
-                ☠️ Has sido envenenado: tu FUE y DEF se reducen un 15% por 30 minutos.
+                ☠️ Has sido envenenado: tu Poder de Batalla baja un {{ \App\Support\PocionEstado::BAJA_AL_QUEDAR }}% por 30 minutos.
             </div>
           @endif
 
             @if($fueDesangradoEnEstaRonda)
             <div class="text-center text-purple-200 bg-purple-900 bg-opacity-30 border border-purple-400 px-3 py-2 rounded mb-3 text-sm font-semibold">
-                🩸 Has sido Desangrado: tu FUE y ENE se reducen un 15% por 30 minutos.
+                🩸 Has sido Desangrado: tu Poder de Batalla baja un {{ \App\Support\PocionEstado::BAJA_AL_QUEDAR }}% por 30 minutos.
             </div>
           @endif
 
            @if($fueParalizadoEnEstaRonda)
             <div class="text-center text-yellow-200 bg-yellow-900 bg-opacity-30 border border-yellow-400 px-3 py-2 rounded mb-3 text-sm font-semibold">
-                ⚡ Has sido Paralizado: tu VEL y ATA se reducen un 15% por 30 minutos.
+                ⚡ Has sido Paralizado: tu Poder de Batalla baja un {{ \App\Support\PocionEstado::BAJA_AL_QUEDAR }}% por 30 minutos.
             </div>
           @endif
 
            @if($fueQuemadoEnEstaRonda)
             <div class="text-center text-red-300 bg-red-900 bg-opacity-30 border border-red-500 px-3 py-2 rounded mb-3 text-sm font-semibold">
-                🔥 Has sido Quemado: tu RES y DEF se reducen un 15% por 30 minutos.
+                🔥 Has sido Quemado: tu Poder de Batalla baja un {{ \App\Support\PocionEstado::BAJA_AL_QUEDAR }}% por 30 minutos.
             </div>
           @endif
 
@@ -1122,10 +1122,11 @@
       'entrenamiento' => ['border-yellow-400', 'text-yellow-300'],
       'accesorio' => ['border-pink-500', 'text-pink-400'],
     ][$recompensas['drop']['tipo'] ?? ''] ?? ['border-yellow-300', null];
+    $rarezaDrop = $recompensas['drop']['rareza'] ?? null; // solo las partes que no son comunes
   @endphp
 
   <div class="flex justify-center">
-    <x-marco-parte :tipo="$recompensas['drop']['tipo']" :nivel="$recompensas['drop']['nivel'] ?? null" vitrina class="w-28 h-28 my-2">
+    <x-marco-parte :tipo="$recompensas['drop']['tipo']" :nivel="$recompensas['drop']['nivel'] ?? null" :rareza="$rarezaDrop" vitrina class="w-28 h-28 my-2">
         <img src="{{ $recompensas['drop']['tipo'] === 'pocion' 
         ? asset('images/' . $recompensas['drop']['imagen']) 
         : Storage::url('posts/' . $recompensas['drop']['imagen']) }}"
@@ -1140,7 +1141,7 @@
     {{ $recompensas['drop']['nombre'] }}
   </div>
   @if($textoDrop)
-  <div class="{{ $textoDrop }} text-[11px] font-bold uppercase tracking-wider">{{ $recompensas['drop']['tipo'] }}</div>
+  <div class="{{ $textoDrop }} text-[11px] font-bold uppercase tracking-wider">{{ $recompensas['drop']['tipo'] }}@if ($rarezaDrop) <span class="{{ \App\Support\Botin::RAREZAS[$rarezaDrop]['texto'] }}">· {{ \App\Support\Botin::RAREZAS[$rarezaDrop]['nombre'] }}</span>@endif</div>
   @endif
 @endif
 

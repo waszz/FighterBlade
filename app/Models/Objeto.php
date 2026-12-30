@@ -72,7 +72,7 @@ class Objeto extends Model
     }
 
     // Las partes y las joyas suman Poder de Batalla: ['poder' => X] en vez de atributos sueltos
-    //  - Parte: 1 por nivel del set, más 1 por cada + de la forja
+    //  - Parte: 1 por nivel del set (más el % de su rareza), más 1 por cada + de la forja
     //  - Joya y botín (App\Support\Botin): los puntos con los que salió, más 1 por cada + de la forja
     // Las pociones quedan con sus datos (usos, multiplicador...)
     public function getStatsAttribute($valor): array
@@ -80,9 +80,20 @@ class Objeto extends Model
         $stats = Personaje::decodificarStats($valor);
 
         return match ($this->attributes['tipo'] ?? null) {
-            'equipo', 'entrenamiento', 'accesorio' => ['poder' => (int) ($this->attributes['nivel'] ?? 1) + (int) ($this->attributes['forja'] ?? 0)],
+            'equipo', 'entrenamiento', 'accesorio' => ['poder' => \App\Support\Botin::poderDeParte((int) ($this->attributes['nivel'] ?? 1), $this->attributes['rareza'] ?? null) + (int) ($this->attributes['forja'] ?? 0)],
             'joya', 'arma', 'casco', 'armadura', 'guantes', 'botas', 'reliquia', 'mascota' => ['poder' => \App\Support\PoderBatalla::total($stats) + (int) ($this->attributes['forja'] ?? 0)],
             default => $stats,
+        };
+    }
+
+    // Los anillos llevan la rareza en el nombre (App\Support\RecompensasTorre::RAREZAS_JOYA): con esto su marco se pinta como el de los demás
+    public function getRarezaAttribute(?string $valor): ?string
+    {
+        return $valor ?? match (true) {
+            ($this->attributes['tipo'] ?? null) !== 'joya'                   => null,
+            str_contains($this->attributes['nombre'] ?? '', ' Legendaria (Nv') => 'legendario',
+            str_contains($this->attributes['nombre'] ?? '', ' Rara (Nv')       => 'raro',
+            default                                                          => null,
         };
     }
 

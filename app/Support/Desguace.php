@@ -29,15 +29,10 @@ class Desguace
         'legendario' => ['oro' => 4.0, 'chance' => 35],
     ];
 
-    // Las partes de los sets son comunes; los anillos llevan la rareza en el nombre (ver RecompensasTorre::RAREZAS_JOYA)
+    // Las partes de los sets son comunes; la de los anillos sale de su nombre (ver Objeto::getRarezaAttribute)
     public static function rareza(Objeto $objeto): string
     {
-        return match (true) {
-            isset(self::RAREZAS[$objeto->rareza])                                        => $objeto->rareza,
-            $objeto->tipo === 'joya' && str_contains($objeto->nombre, ' Legendaria (Nv') => 'legendario',
-            $objeto->tipo === 'joya' && str_contains($objeto->nombre, ' Rara (Nv')       => 'raro',
-            default                                                                      => 'comun',
-        };
+        return isset(self::RAREZAS[$objeto->rareza]) ? $objeto->rareza : 'comun';
     }
 
     // Lo que da: ['oro' => seguro, 'chance' => % de gemas, 'gemas' => cuántas si salen, 'tipo' => cuáles, 'rareza' => ...]

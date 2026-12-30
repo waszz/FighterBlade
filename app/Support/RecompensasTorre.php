@@ -193,6 +193,7 @@ class RecompensasTorre
                 'nombre'                   => $set->{$tipo . '_nombre'} ?: (ucfirst($tipo) . ' de ' . $set->titulo),
                 'tipo'                     => $tipo,
                 'nivel'                    => $set->nivel,
+                'rareza'                   => Botin::rarezaDeParte(), // cada parte sortea la suya
                 'stats'                    => $decodificar($set->{'ajustes_manuales_' . $tipo}),
                 'imagen'                   => $set->{$tipo . '_imagen'} ?: preg_replace('#^posts/#', '', (string) $set->imagen),
                 'origen_post_id'           => $set->id,

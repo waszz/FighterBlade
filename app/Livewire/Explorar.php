@@ -1791,7 +1791,7 @@ private function aplicarReduccionDanioPorTipo($danio, $poderes, $tipoDanio)
             }
         }
         $statsEnemigo   = $this->statsEnemigoEnPelea($poderesEnemigoPelea);
-        // ☠️ Poción de veneno, fuego, hielo...: el rival pelea con dos atributos más bajos
+        // ☠️ Poción de veneno, fuego, hielo...: el rival pelea con menos Poder de Batalla
         $this->efectoPocion = null;
         if (! $this->modoTorneo && ! $this->esDuelo && ($pocionEstado = \App\Support\PocionEstado::equipada($this->personaje))) {
             $statsEnemigo = \App\Support\PocionEstado::bajar($statsEnemigo, $pocionEstado);
@@ -2996,8 +2996,8 @@ foreach (['personaje', 'enemigo'] as $tipo) {
                         ['estado' => 'Congelado'],
                         [
                             'expira_en'       => now()->addMinutes(30),
-                            'porcentaje'      => 15,
-                            'stats_afectados' => ['energia', 'velocidad'],
+                            'porcentaje'      => \App\Support\PocionEstado::BAJA_AL_QUEDAR, // de su Poder de Batalla
+                            'stats_afectados' => \App\Support\PocionEstado::atributos(),
                         ]
                     );
 
@@ -3034,8 +3034,8 @@ if (($mod['tipo'] ?? '') === 'estado' && ($mod['estado'] ?? '') === 'Aturdido') 
             ['estado' => 'Aturdido'],
             [
                 'expira_en'       => now()->addMinutes(30),
-                'porcentaje'      => 15,
-                'stats_afectados' => ['fuerza', 'velocidad'],
+                'porcentaje'      => \App\Support\PocionEstado::BAJA_AL_QUEDAR, // de su Poder de Batalla
+                'stats_afectados' => \App\Support\PocionEstado::atributos(),
             ]
         );
 
@@ -3072,8 +3072,8 @@ if (($mod['tipo'] ?? '') === 'estado' && ($mod['estado'] ?? '') === 'Envenenado'
             ['estado' => 'Envenenado'],
             [
                 'expira_en'       => now()->addMinutes(30),
-                'porcentaje'      => 15, // Podés ajustar %
-                'stats_afectados' => ['fuerza', 'defensa'],
+                'porcentaje'      => \App\Support\PocionEstado::BAJA_AL_QUEDAR, // de su Poder de Batalla
+                'stats_afectados' => \App\Support\PocionEstado::atributos(),
             ]
         );
 
@@ -3221,8 +3221,8 @@ if (($mod['tipo'] ?? '') === 'estado' && ($mod['estado'] ?? '') === 'Desangrado'
             ['estado' => 'Desangrado'],
             [
                 'expira_en'       => now()->addMinutes(30),
-                'porcentaje'      => 15, // 10% menos de FUE y ENE
-                'stats_afectados' => ['fuerza', 'energia'],
+                'porcentaje'      => \App\Support\PocionEstado::BAJA_AL_QUEDAR, // de su Poder de Batalla
+                'stats_afectados' => \App\Support\PocionEstado::atributos(),
             ]
         );
 
@@ -3238,7 +3238,7 @@ if (($mod['tipo'] ?? '') === 'estado' && ($mod['estado'] ?? '') === 'Desangrado'
                 ? ($this->personaje->post->gif_especial ?? 'especial.gif')
                 : ($this->gifsEnemigo()->gif_especial ?? 'especial.gif'),
             'tipo_ataque'      => 'estado',
-            'texto_tipo_danio' => '🩸 El oponente queda desangrado: pierde 10% de FUE y ENE por 30 minutos.',
+            'texto_tipo_danio' => '🩸 El oponente queda desangrado: pierde ' . \App\Support\PocionEstado::BAJA_AL_QUEDAR . '% de Poder de Batalla por 30 minutos.',
         ];
     }
 }
@@ -3259,8 +3259,8 @@ if (($mod['tipo'] ?? '') === 'estado' && ($mod['estado'] ?? '') === 'Paralizado'
             ['estado' => 'Paralizado'],
             [
                 'expira_en'       => now()->addMinutes(30),
-                'porcentaje'      => 15, // 15% menos de velocidad y ataque
-                'stats_afectados' => ['velocidad', 'ataque'],
+                'porcentaje'      => \App\Support\PocionEstado::BAJA_AL_QUEDAR, // de su Poder de Batalla
+                'stats_afectados' => \App\Support\PocionEstado::atributos(),
             ]
         );
 
@@ -3276,7 +3276,7 @@ if (($mod['tipo'] ?? '') === 'estado' && ($mod['estado'] ?? '') === 'Paralizado'
                 ? ($this->personaje->post->gif_especial ?? 'especial.gif')
                 : ($this->gifsEnemigo()->gif_especial ?? 'especial.gif'),
             'tipo_ataque'      => 'estado',
-            'texto_tipo_danio' => '⚡ El oponente queda paralizado: pierde 15% de Velocidad y Ataque por 30 minutos.',
+            'texto_tipo_danio' => '⚡ El oponente queda paralizado: pierde ' . \App\Support\PocionEstado::BAJA_AL_QUEDAR . '% de Poder de Batalla por 30 minutos.',
         ];
     }
 }
@@ -3330,8 +3330,8 @@ if (($mod['tipo'] ?? '') === 'estado' && ($mod['estado'] ?? '') === 'Quemado') {
             ['estado' => 'Quemado'],
             [
                 'expira_en'       => now()->addMinutes(30),
-                'porcentaje'      => 15, // 15% menos resistencia y defensa
-                'stats_afectados' => ['resistencia', 'defensa'],
+                'porcentaje'      => \App\Support\PocionEstado::BAJA_AL_QUEDAR, // de su Poder de Batalla
+                'stats_afectados' => \App\Support\PocionEstado::atributos(),
             ]
         );
 
@@ -3868,6 +3868,7 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
                     'requisitos' => $req,
                     'origen_post_id' => $setEnemigo->id,
                 ];
+                $drop = \App\Support\Botin::conRarezaDeParte($drop);
             }
         } // fin chequeo id !== 68
 
@@ -3906,6 +3907,7 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
                     'requisitos'     => [],
                     'origen_post_id' => $setOriginal->id,
                 ];
+                $drop = \App\Support\Botin::conRarezaDeParte($drop);
             }
         }
 
@@ -3934,6 +3936,7 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
                 'nombre'                   => $drop['nombre'],
                 'tipo'                     => $drop['tipo'],
                 'nivel'                    => $drop['nivel'] ?? 1,
+                'rareza'                   => $drop['rareza'] ?? null,
                 'stats'                    => $drop['stats'], // ✅ Array directo
                 'imagen'                   => $drop['imagen'],
                 // Cofres y joyas de la Torre no pertenecen a ningún set (traen origen_post_id = null a propósito)

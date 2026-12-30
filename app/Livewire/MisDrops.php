@@ -80,7 +80,8 @@ class MisDrops extends Component
             $item = &$grupos[$claveCiudad]['items'][$clave];
             $item ??= [
                 'nombre'  => $drop['nombre'],
-                'tipo'    => self::NOMBRE_TIPO[$tipo] ?? (ucfirst($tipo) . (! empty($drop['rareza']) ? ' · ' . \App\Support\Botin::RAREZAS[$drop['rareza']]['nombre'] : '')),
+                'ranura'  => $tipo,
+                'tipo'    => (self::NOMBRE_TIPO[$tipo] ?? ucfirst($tipo)) . (! empty($drop['rareza']) ? ' · ' . \App\Support\Botin::RAREZAS[$drop['rareza']]['nombre'] : ''),
                 'imagen'  => ! empty($drop['imagen']) ? ($tipo === 'pocion' ? 'images/' : 'storage/posts/') . $drop['imagen'] : null,
                 'enemigo' => $datos['nombre_enemigo'] ?? 'Enemigo',
                 'enemigoImagen' => $imagenEnemigo[$enemigoId] ? 'storage/' . $imagenEnemigo[$enemigoId] : null,

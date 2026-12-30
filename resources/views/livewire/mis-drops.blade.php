@@ -64,7 +64,7 @@
                     <div x-ref="lista" @scroll="medir()" class="max-h-[340px] overflow-y-auto lista-drops pl-2 pr-4 py-1">
                         @foreach ($g['items'] as $clave => $i)
                             {{-- Borde del retrato con el color de la ranura: Equipo índigo, Entrenamiento verde, Accesorio rosa --}}
-                            @php $borde = ['Equipo' => 'border-indigo-500', 'Entrenamiento' => 'border-yellow-400', 'Accesorio' => 'border-pink-500'][$i['tipo']] ?? 'border-black'; @endphp
+                            @php $borde = ['equipo' => 'border-indigo-500', 'entrenamiento' => 'border-yellow-400', 'accesorio' => 'border-pink-500'][$i['ranura']] ?? 'border-black'; @endphp
                             <div wire:key="drop-{{ $claveCiudad }}-{{ md5($clave) }}" class="flex items-center gap-3 py-1.5"
                                  title="{{ $i['tipo'] }} · Enemigo: {{ $i['enemigo'] }} · {{ $i['veces'] }} {{ $i['veces'] === 1 ? 'vez' : 'veces' }} · Última: {{ \Illuminate\Support\Carbon::parse($i['ultima'])->format('d/m/Y H:i') }}">
                                 @php $retrato = $i['enemigoImagen'] ?? $i['imagen']; @endphp

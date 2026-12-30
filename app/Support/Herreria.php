@@ -145,7 +145,7 @@ class Herreria
             ->where(fn ($q) => $q->whereNull('precio_venta')->orWhere('precio_venta', 0))
             ->when($bloquear, fn ($q) => $q->lockForUpdate())
             ->get()
-            ->sortByDesc(fn ($o) => [in_array($o->id, $equipadas), (int) $o->forja, (int) $o->nivel, -$o->id])
+            ->sortByDesc(fn ($o) => [in_array($o->id, $equipadas), (int) $o->forja, (int) $o->nivel, PoderBatalla::total($o->stats), -$o->id])
             ->values();
     }
 

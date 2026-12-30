@@ -399,7 +399,7 @@
     <div class="font-semibold mb-1">Obtuviste</div>
 
     <div class="flex justify-center">
-        <x-marco-parte :tipo="$datosCombate['drop']['tipo']" :nivel="$datosCombate['drop']['nivel'] ?? null" class="w-20 h-20 my-1">
+        <x-marco-parte :tipo="$datosCombate['drop']['tipo']" :nivel="$datosCombate['drop']['nivel'] ?? null" :rareza="$datosCombate['drop']['rareza'] ?? null" class="w-20 h-20 my-1">
             <img src="{{ $datosCombate['drop']['tipo'] === 'pocion'
             ? asset('images/' . $datosCombate['drop']['imagen'])
             : Storage::url('posts/' . $datosCombate['drop']['imagen']) }}"
@@ -413,6 +413,9 @@
         <div class="text-white font-semibold text-sm">
             {{ $datosCombate['drop']['nombre'] }}
         </div>
+        @if ($rarezaDrop = \App\Support\Botin::RAREZAS[$datosCombate['drop']['rareza'] ?? ''] ?? null)
+            <div class="{{ $rarezaDrop['texto'] }} font-bold">{{ $rarezaDrop['nombre'] }}</div>
+        @endif
     @endif
 
     {{-- Mostrar info extra si es poción --}}

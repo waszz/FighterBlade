@@ -6,7 +6,7 @@ use App\Models\Objeto;
 use App\Models\Personaje;
 
 // Pociones de estado: se hacen en la Cocina y van en el lugar de la poción de siempre. Al atacar, el rival (del juego o un jugador) pelea
-// toda la pelea con dos atributos más bajos. Si le ganás a otro jugador, además puede quedar con ese estado, como con los poderes
+// toda la pelea con menos Poder de Batalla. Si le ganás a otro jugador, además puede quedar con ese estado, como con los poderes
 // (qué impide cada uno: Personaje::ESTADOS_QUE_BLOQUEAN). Gastan un uso al ganar, igual que la de Poder. No valen en el Torneo ni en los duelos
 class PocionEstado
 {
@@ -14,18 +14,19 @@ class PocionEstado
     const CHANCE_QUEDAR = 30; // % de que a un jugador le quede el estado
     const MINUTOS = 30;
 
-    // baja: % que pierden esos atributos en la pelea. Medido con peleas parejas: todas suben la chance de ganar de 50% a cerca de 60%
+    // baja: % de Poder de Batalla que pierde en la pelea. Medido con peleas parejas: la chance de ganar sube de 50% a entre 57% y 64%
     const TIPOS = [
-        'veneno'   => ['estado' => 'Envenenado', 'icono' => '☠️', 'stats' => ['fuerza', 'defensa'], 'baja' => 45, 'texto' => 'Fuerza y Defensa'],
-        'fuego'    => ['estado' => 'Quemado', 'icono' => '🔥', 'stats' => ['resistencia', 'defensa'], 'baja' => 40, 'texto' => 'Resistencia y Defensa'],
-        'hielo'    => ['estado' => 'Congelado', 'icono' => '❄️', 'stats' => ['energia', 'velocidad'], 'baja' => 50, 'texto' => 'Energía y Velocidad'],
-        'mareo'    => ['estado' => 'Aturdido', 'icono' => '💫', 'stats' => ['fuerza', 'velocidad'], 'baja' => 45, 'texto' => 'Fuerza y Velocidad'],
-        'paralisis' => ['estado' => 'Paralizado', 'icono' => '⚡', 'stats' => ['velocidad', 'ataque'], 'baja' => 30, 'texto' => 'Velocidad y Ataque'],
+        'veneno'    => ['estado' => 'Envenenado', 'icono' => '☠️', 'baja' => 10],
+        'fuego'     => ['estado' => 'Quemado', 'icono' => '🔥', 'baja' => 12],
+        'hielo'     => ['estado' => 'Congelado', 'icono' => '❄️', 'baja' => 12],
+        'mareo'     => ['estado' => 'Aturdido', 'icono' => '💫', 'baja' => 15],
+        'paralisis' => ['estado' => 'Paralizado', 'icono' => '⚡', 'baja' => 15],
     ];
+    const BAJA_AL_QUEDAR = 5; // % de Poder de Batalla que pierde el jugador al que le queda el estado
 
     public static function descripcion(string $clave): string
     {
-        return 'Tu rival pelea con ' . self::TIPOS[$clave]['baja'] . '% menos de ' . self::TIPOS[$clave]['texto'];
+        return 'Tu rival pelea con ' . self::TIPOS[$clave]['baja'] . '% menos de Poder de Batalla';
     }
 
     // La clave de la que tiene equipada, o null
@@ -38,9 +39,15 @@ class PocionEstado
         return isset(self::TIPOS[$clave]) ? $clave : null;
     }
 
+    // En los que se reparte el Poder de Batalla para pelear: bajarlos todos es bajar el Poder (también los estados que dejan los poderes, en Explorar)
+    public static function atributos(): array
+    {
+        return array_keys(PoderBatalla::REPARTO['fisico']);
+    }
+
     public static function bajar(array $stats, string $clave): array
     {
-        foreach (self::TIPOS[$clave]['stats'] as $stat) {
+        foreach (self::atributos() as $stat) {
             if (is_numeric($stats[$stat] ?? null)) {
                 $stats[$stat] = (int) round($stats[$stat] * (100 - self::TIPOS[$clave]['baja']) / 100);
             }
@@ -58,7 +65,7 @@ class PocionEstado
             return false;
         }
         $rival->estadosTemporales()->updateOrCreate(['estado' => $tipo['estado']],
-            ['expira_en' => now()->addMinutes(self::MINUTOS), 'porcentaje' => 15, 'stats_afectados' => $tipo['stats']]);
+            ['expira_en' => now()->addMinutes(self::MINUTOS), 'porcentaje' => self::BAJA_AL_QUEDAR, 'stats_afectados' => self::atributos()]);
 
         return true;
     }

@@ -98,6 +98,28 @@ class Botin
         return (int) round($nivel * self::RAREZAS[$rareza]['poder']);
     }
 
+    // Las partes de los sets también tienen rareza. Las comunes van sin rareza (null), como las que se compran.
+    // Se redondea para arriba: una rara siempre da más que una común, también en los niveles bajos
+    public static function rarezaDeParte(string $fuente = 'cofre'): ?string
+    {
+        $rareza = self::rarezaAlAzar($fuente);
+
+        return $rareza === 'comun' ? null : $rareza;
+    }
+
+    public static function poderDeParte(int $nivel, ?string $rareza): int
+    {
+        return (int) ceil(round($nivel * (self::RAREZAS[$rareza ?? 'comun']['poder'] ?? 1), 4));
+    }
+
+    // Al drop de una parte le sortea la rareza (ver Explorar)
+    public static function conRarezaDeParte(array $drop): array
+    {
+        $rareza = self::rarezaDeParte('expedicion');
+
+        return ['rareza' => $rareza, 'stats' => ['poder' => self::poderDeParte(max(1, (int) $drop['nivel']), $rareza)]] + $drop;
+    }
+
     // El nivel de los objetos que tocan con ese nivel: 5, 10, ..., 100 (hacia abajo; El Comienzo, los de 5)
     public static function nivelDeZona(int $nivel): int
     {
