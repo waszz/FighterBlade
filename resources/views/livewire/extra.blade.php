@@ -213,10 +213,26 @@
             <h2 class="text-xl font-bold text-amber-300 [text-shadow:0_2px_0_#000]">Mascotas</h2>
             <p class="mt-1 text-sm text-gray-300">Te acompañan en la ciudad y suman Poder de Batalla. Además, puesta, cada una te ayuda en las expediciones con lo que dice en verde. También salen peleando. En las expediciones: {{ \App\Support\Mascota::nombres('expedicion') }}. En el jefe de la semana: {{ \App\Support\Mascota::nombres('jefe') }}.</p>
         </div>
+        @php $suNivel = \App\Support\Botin::nivelDeZona((int) $personaje->nivel); @endphp
+        <div class="metal-caja mx-auto max-w-md rounded-lg p-3 text-center">
+            <label for="nivel-mascota" class="block font-bold text-amber-300">¿De qué nivel la querés?</label>
+            <div class="mt-2 flex items-center justify-center gap-2">
+                <button type="button" wire:click="$set('nivelMascota', {{ $nivelMascota - 5 }})" @disabled($nivelMascota <= 5) aria-label="Menos nivel" class="metal-boton h-10 w-10 rounded bg-gradient-to-b from-slate-500 to-slate-800 text-lg font-bold text-white disabled:opacity-30">‹</button>
+                <select id="nivel-mascota" wire:model.live="nivelMascota" class="admin-campo !w-44 text-center">
+                    @foreach (range(5, 100, 5) as $nivel)
+                    <option value="{{ $nivel }}">Nivel {{ $nivel }}{{ $nivel === $suNivel ? ' (el tuyo)' : '' }}</option>
+                    @endforeach
+                </select>
+                <button type="button" wire:click="$set('nivelMascota', {{ $nivelMascota + 5 }})" @disabled($nivelMascota >= 100) aria-label="Más nivel" class="metal-boton h-10 w-10 rounded bg-gradient-to-b from-slate-500 to-slate-800 text-lg font-bold text-white disabled:opacity-30">›</button>
+            </div>
+            <p class="mt-2 text-xs text-gray-300">Cuestan lo mismo en todos los niveles, y cuanto más alto, más Poder.
+                @if ($nivelMascota > $suNivel)<b class="text-orange-300">Vas a poder ponértela recién en el nivel {{ $nivelMascota }}: hasta entonces queda guardada.</b>@endif
+            </p>
+        </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-center">
             @foreach (\App\Support\Mascota::enVenta() as $claveMascota => $oferta)
-            @php $enVenta = new \App\Models\Objeto(\App\Support\Mascota::objeto($claveMascota, (int) $personaje->nivel, $oferta['rareza'])); @endphp
-            <div wire:key="mascota-{{ $claveMascota }}" class="metal-caja p-3 rounded-lg">
+            @php $enVenta = new \App\Models\Objeto(\App\Support\Mascota::objeto($claveMascota, (int) $nivelMascota, $oferta['rareza'])); @endphp
+            <div wire:key="mascota-{{ $claveMascota }}-{{ $nivelMascota }}" class="metal-caja p-3 rounded-lg">
                 <div class="mascota-escena">
                     @if ($personaje->ciudadActual?->gif)
                     <img src="{{ asset('storage/posts/' . $personaje->ciudadActual->gif) }}" alt="" class="absolute inset-0 h-full w-full object-cover object-bottom">
@@ -224,14 +240,14 @@
                     <x-mascota :objeto="$enVenta" />
                 </div>
                 <h4 class="font-bold {{ \App\Support\Mascota::TODAS[$claveMascota]['texto'] }}">{{ $enVenta->nombre }}</h4>
-                <p class="text-xs {{ \App\Support\Botin::RAREZAS[$oferta['rareza']]['texto'] }}">{{ $enVenta->etiqueta() }} · Poder +{{ \App\Support\PoderBatalla::total($enVenta->stats) }}</p>
+                <p class="text-xs {{ \App\Support\Botin::RAREZAS[$oferta['rareza']]['texto'] }}">{{ $enVenta->etiqueta() }} · Nivel {{ $enVenta->nivel }} · Poder +{{ \App\Support\PoderBatalla::total($enVenta->stats) }}</p>
                 {{-- Lo que hace en las expediciones --}}
                 @if ($habilidad = \App\Support\Exploracion::habilidad($enVenta))
                 <p class="mt-1 text-xs text-gray-300"><b class="text-green-400">{{ $habilidad['nombre'] }}:</b> {{ $habilidad['porcentaje'] }}% más de chance de {{ $habilidad['texto'] }}</p>
                 @endif
                 @php $alcanza = $personaje->diamante >= $oferta['precio']; $precioMascota = number_format($oferta['precio'], 0, ',', '.'); @endphp
                 @if ($alcanza)
-                <x-confirmar :titulo="'¿Comprar ' . $enVenta->nombre . '?'" :texto="'Cuesta <b>' . $precioMascota . ' esmeraldas</b> y va a tu inventario.'" accion="comprarMascota" :parametros="[$claveMascota]" boton="Comprar" color="from-green-500 to-green-800">
+                <x-confirmar :titulo="'¿Comprar ' . $enVenta->nombre . '?'" :texto="'De nivel ' . $nivelMascota . '. Cuesta <b>' . $precioMascota . ' esmeraldas</b> y va a tu inventario.' . ($nivelMascota > $suNivel ? '<br><b>Te la vas a poder poner recién en el nivel ' . $nivelMascota . '.</b>' : '')" accion="comprarMascota" :parametros="[$claveMascota, (int) $nivelMascota]" boton="Comprar" color="from-green-500 to-green-800">
                     <x-slot:arriba><img src="{{ asset('storage/posts/' . $enVenta->imagen) }}" alt="" class="mx-auto my-2 h-24 w-24 object-contain"></x-slot:arriba>
                     <button type="button" wire:loading.attr="disabled" class="metal-boton mt-2 w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded text-sm font-bold text-white bg-gradient-to-b from-green-500 to-green-800 disabled:opacity-50">
                         Comprar <span class="flex items-center gap-1"><img src="{{ asset('images/diamante.png?v=3') }}" alt="Esmeraldas" class="h-4 w-4">{{ $precioMascota }}</span>

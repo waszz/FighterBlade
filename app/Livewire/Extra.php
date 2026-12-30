@@ -26,6 +26,8 @@ class Extra extends Component
     public $buffsExperienciaActivos = [];
     public $buffsOroActivos = [];
     public $buffsDropActivos = [];
+    // El nivel elegido para las mascotas: de 5 en 5, hasta 100
+    public $nivelMascota = 5;
     
 
     public function mount()
@@ -37,6 +39,7 @@ class Extra extends Component
         1500=> 150,
     ];
 
+      $this->nivelMascota = \App\Support\Botin::nivelDeZona((int) $this->personaje->nivel);
       $this->cargarSuperPociones();
       $this->cargarBuffs();
 
@@ -85,8 +88,13 @@ public function comprarGemas($tipo, $cantidad)
     $this->dispatch('statsActualizados');
 }
 
-// Mascotas por esmeraldas (App\Support\Mascota::EXTRAS), del nivel que puede usar
-public function comprarMascota($clave)
+public function updatedNivelMascota($nivel)
+{
+    $this->nivelMascota = \App\Support\Botin::nivelDeZona(is_numeric($nivel) ? (int) $nivel : (int) $this->personaje->nivel);
+}
+
+// Mascotas por esmeraldas (App\Support\Mascota::EXTRAS), del nivel que elija: cuestan lo mismo. Si es más alto que el suyo, la guarda hasta llegar
+public function comprarMascota($clave, $nivel = null)
 {
     $oferta = \App\Support\Mascota::enVenta()[$clave] ?? null;
     $personaje = Personaje::where('user_id', auth()->id())->find($this->personaje->id);
@@ -94,8 +102,10 @@ public function comprarMascota($clave)
         return;
     }
 
-    $mascota = \App\Support\Mascota::objeto($clave, (int) $personaje->nivel, $oferta['rareza']);
-    $mascota['nivel'] = min($mascota['nivel'], (int) $personaje->nivel);
+    $mascota = \App\Support\Mascota::objeto($clave, is_numeric($nivel) ? (int) $nivel : (int) $personaje->nivel, $oferta['rareza']);
+    if ($mascota['nivel'] === 5) {
+        $mascota['nivel'] = min(5, (int) $personaje->nivel); // las de nivel 5 se pueden usar desde el principio
+    }
     $error = \Illuminate\Support\Facades\DB::transaction(function () use ($personaje, $oferta, $mascota) {
         if (! $personaje->tieneLugar()) {
             return Personaje::MENSAJE_INVENTARIO_LLENO;
@@ -108,7 +118,7 @@ public function comprarMascota($clave)
     });
     $this->personaje->refresh();
 
-    session()->flash('mensaje', $error ?? "¡Compraste {$mascota['nombre']}! Está en tu inventario.");
+    session()->flash('mensaje', $error ?? "¡Compraste {$mascota['nombre']}! Está en tu inventario." . ($mascota['nivel'] > $personaje->nivel ? " Te la podés poner desde el nivel {$mascota['nivel']}." : ''));
     session()->flash('error', (bool) $error);
     $this->dispatch('statsActualizados');
 }

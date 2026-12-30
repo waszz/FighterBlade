@@ -190,7 +190,7 @@
             'Podés fundar un clan o pedir entrar a uno desde el Ranking de clanes. Los miembros comparten un inventario del clan y suman prestigio juntos.',
         ]],
         ['Extras', '✨', [
-            ['Comprar oro con esmeraldas.', 'Gemas para la Herrería.', 'Mascotas.', 'Cosméticos: efectos para tu burbuja del chat, tu nombre, tu aura, unas alas o una capa para tu personaje y tu fila en el ranking. Se compran una vez y los ponés o sacás cuando quieras. Los títulos y los marcos no se compran: se ganan explorando.', 'Pociones de Poder: común, rara y legendaria.', 'Buffs de experiencia, oro y drop.', 'Expedición rápida: las expediciones y los rastreos de caza duran menos.'],
+            ['Comprar oro con esmeraldas.', 'Gemas para la Herrería.', 'Mascotas, del nivel que elijas: cuestan lo mismo. Si es más alto que el tuyo, la guardás hasta llegar.', 'Cosméticos: efectos para tu burbuja del chat, tu nombre, tu aura, unas alas o una capa para tu personaje y tu fila en el ranking. Se compran una vez y los ponés o sacás cuando quieras. Los títulos y los marcos no se compran: se ganan explorando.', 'Pociones de Poder: común, rara y legendaria.', 'Buffs de experiencia, oro y drop.', 'Expedición rápida: las expediciones y los rastreos de caza duran menos.'],
         ]],
         ['Ranking', '🏆', [
             'En el Ranking ves a los mejores por pestañas: Nivel, Poder de Batalla, PvP, Arena, Expedición, Misiones, Torre, Clanes y los últimos Campeones (los que llegaron al nivel 100). Tocando a un jugador ves su personaje y las partes que tiene equipadas: tocá cada una para ver su nivel, su + y su poder.',
