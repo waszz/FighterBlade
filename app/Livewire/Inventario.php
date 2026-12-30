@@ -281,7 +281,7 @@ class Inventario extends Component
         $this->dispatch('success', ['message' => "Equipamiento {$equipamiento['nombre']} agregado al inventario."]);
     }
 
-    // Admin: su equipo exclusivo, legendario y de su nivel, con su capa y su mascota. Lo que ya tiene sube a su nivel y conserva los +
+    // Admin: su equipo exclusivo, legendario y de su nivel, con su capa, su mascota y su anillo. Lo que ya tiene sube a su nivel y conserva los +
     public function agregarExclusivoAdmin($clave)
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
@@ -294,6 +294,9 @@ class Inventario extends Component
         $piezas = array_map(fn ($tipo) => \App\Support\Equipamiento::pieza($clave, $tipo, (int) $personaje->nivel, 'legendario'), array_keys($equipamiento['objetos']));
         if ($conMascota = \App\Support\Mascota::tieneDibujos($equipamiento['mascota'])) {
             $piezas[] = \App\Support\Mascota::objeto($equipamiento['mascota'], (int) $personaje->nivel, 'legendario');
+        }
+        if ($anillo = \App\Support\Equipamiento::anillo($clave, (int) $personaje->nivel)) {
+            $piezas[] = $anillo;
         }
         foreach ($piezas as $pieza) {
             $pieza['nivel'] = min($pieza['nivel'], (int) $personaje->nivel);
@@ -316,7 +319,7 @@ class Inventario extends Component
         $this->modalAgregarParteAbierto = false;
         $this->actualizarObjetos();
         $this->dispatch('statsActualizados');
-        $this->dispatch('success', ['message' => "{$equipamiento['nombre']}: tenés las 6 piezas de tu nivel, su capa" . ($conMascota ? ' y su mascota.' : '.')]);
+        $this->dispatch('success', ['message' => "{$equipamiento['nombre']}: tenés las 6 piezas de tu nivel, " . collect(['su capa', $conMascota ? 'su mascota' : null, $anillo ? 'su anillo' : null])->filter()->join(', ', ' y ') . '.']);
     }
 
     // Admin: una mascota (App\Support\Mascota), para probarla

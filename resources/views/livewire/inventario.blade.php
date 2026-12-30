@@ -528,7 +528,7 @@
         </button>
 
         @foreach (array_filter(\App\Support\Equipamiento::TODOS, fn ($e) => ! empty($e['exclusivo'])) as $clave => $equipamiento)
-        <button wire:click="agregarExclusivoAdmin('{{ $clave }}')" wire:loading.attr="disabled" class="boton-metal mt-3 w-full">Mi equipo <span class="{{ $equipamiento['texto'] }}">{{ $equipamiento['nombre'] }}</span> con capa y mascota</button>
+        <button wire:click="agregarExclusivoAdmin('{{ $clave }}')" wire:loading.attr="disabled" class="boton-metal mt-3 w-full">Mi equipo <span class="{{ $equipamiento['texto'] }}">{{ $equipamiento['nombre'] }}</span> completo</button>
         @endforeach
         <p class="mt-4 mb-2 border-t border-white/10 pt-3 text-center text-xs text-gray-400">O las 6 piezas de un equipamiento, del nivel que podés usar:</p>
         <div class="grid grid-cols-2 gap-2">

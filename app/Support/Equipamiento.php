@@ -131,11 +131,11 @@ class Equipamiento
             'guantes' => 'Mangas del Alba', 'botas' => 'Botas del Alba', 'reliquia' => 'Pluma de Marfil',
         ]],
         // exclusivo: solo del admin, que lo saca de su inventario (Inventario::agregarExclusivoAdmin). No cae, no se vende ni aparece en las listas
-        'marcado' => ['nombre' => 'The Marked', 'texto' => 'text-violet-400', 'tela' => '#241f30', 'aparte' => true, 'exclusivo' => true, 'alas' => 'capa_marcado', 'mascota' => 'umbra', 'objetos' => [
+        'marcado' => ['nombre' => 'The Marked', 'texto' => 'text-violet-400', 'tela' => '#241f30', 'aparte' => true, 'exclusivo' => true, 'alas' => 'capa_marcado', 'mascota' => 'umbra', 'anillo' => 'Anillo de The Marked', 'objetos' => [
             'arma' => 'Lanza de The Marked', 'casco' => 'Yelmo de The Marked', 'armadura' => 'Coraza de The Marked',
             'guantes' => 'Guanteletes de The Marked', 'botas' => 'Botas de The Marked', 'reliquia' => 'Vórtice de The Marked',
         ]],
-        'elegido' => ['nombre' => 'The Chosen', 'texto' => 'text-amber-200', 'tela' => '#5c6478', 'aparte' => true, 'exclusivo' => true, 'alas' => 'capa_elegido', 'mascota' => 'aurum', 'objetos' => [
+        'elegido' => ['nombre' => 'The Chosen', 'texto' => 'text-amber-200', 'tela' => '#5c6478', 'aparte' => true, 'exclusivo' => true, 'alas' => 'capa_elegido', 'mascota' => 'aurum', 'anillo' => 'Anillo de The Chosen', 'objetos' => [
             'arma' => 'Lanza de The Chosen', 'casco' => 'Yelmo de The Chosen', 'armadura' => 'Coraza de The Chosen',
             'guantes' => 'Guanteletes de The Chosen', 'botas' => 'Botas de The Chosen', 'reliquia' => 'Sol de The Chosen',
         ]],
@@ -236,6 +236,19 @@ class Equipamiento
     }
 
     // Las piezas que son solo del admin no pueden pasar a otro jugador
+    // El anillo de un equipo exclusivo: vale lo que uno Legendario de la Torre. No cuenta para el bonus de las piezas. Null si falta su dibujo
+    public static function anillo(string $clave, int $nivel): ?array
+    {
+        $imagen = "botin/{$clave}-anillo.webp";
+        if (! self::esExclusivo($clave) || ! is_file(storage_path("app/public/posts/{$imagen}"))) {
+            return null;
+        }
+        $nombre = self::TODOS[$clave]['nombre'];
+
+        return ['nombre' => self::TODOS[$clave]['anillo'], 'imagen' => $imagen, 'rareza' => 'legendario', 'equipamiento' => $clave,
+            'descripcion' => "El anillo de {$nombre}. Suma Poder de Batalla y es solo tuyo."] + RecompensasTorre::joya($nivel, 'legendaria');
+    }
+
     public static function esExclusivo(?string $clave): bool
     {
         return ! empty(self::TODOS[$clave ?? '']['exclusivo']);
