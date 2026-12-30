@@ -391,30 +391,9 @@ class Torneo extends Model
         if (! $a->personaje || ! $b->personaje) {
             return null;
         }
-        $ciudad = $this->zonaDelTorneo(); // la misma zona para todas las peleas del torneo
-        $vista = array_merge(array_fill_keys(\App\Livewire\Explorar::VISTA_PELEA, false), $r['vista'] ?? [], ['recompensas' => []]);
-        $pelea = Pelea::create([
-            'personaje_id'  => $a->personaje_id,
-            'enemigo_id'    => $b->personaje_id,
-            'resultado'     => $r['ganador'] === 'a' ? 'victoria' : 'derrota',
-            'exp_ganada'    => 0,
-            'oro_ganado'    => 0,
-            'realizada_en'  => now(),
-            'ciudad_actual' => $ciudad?->nombre,
-            'datos_combate' => [
-                'origen' => 'torneo', 'torneo_id' => $this->id, 'enemigo_es_personaje' => true,
-                'rondas' => $r['rondas'], 'vista' => $vista,
-                'nombre_personaje' => $a->personaje->nombre, 'nombre_enemigo' => $b->personaje->nombre,
-                'danio_personaje' => $r['danio']['a'], 'danio_enemigo' => $r['danio']['b'],
-                'gif_personaje' => $a->post->gif, 'gif_enemigo' => $b->post->gif,
-                'post_personaje_id' => $a->post_id, 'post_enemigo_id' => $b->post_id,
-                'tipo_personaje' => $a->post->tipo ?: 'fisico', 'tipo_enemigo' => $b->post->tipo ?: 'fisico',
-                'poderes_personaje' => collect($pa)->pluck('nombre')->all(), 'poderes_enemigo' => collect($pb)->pluck('nombre')->all(),
-                'ciudad_id' => $ciudad?->id, 'escenario_mision' => null,
-                'exp_ganada' => 0, 'oro_ganado' => 0, 'diamante' => 0, 'drop' => null, 'minutos' => null,
-            ],
-        ]);
-        return $pelea->id;
+        // La misma zona para todas las peleas del torneo
+        return Pelea::guardarSimulada($a->personaje, $b->personaje, $r, $r['ganador'], $this->zonaDelTorneo(),
+            ['origen' => 'torneo', 'torneo_id' => $this->id], null, [$a->post, $b->post], [$pa, $pb])->id;
     }
 
     private function terminar(?TorneoParticipante $ganador): void

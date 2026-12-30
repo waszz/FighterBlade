@@ -64,7 +64,7 @@
     </h2>
     @if ($meAtacaronRep)
       <p class="-mt-1 mb-2 text-center text-xs font-bold text-sky-300">
-        {{ match ($datosRep['origen'] ?? null) { 'duelo' => '⚔️ Duelo', 'torneo' => '🏆 Torneo contra', default => '🛡️ Te atacó' } }} {{ $datosRep['nombre_personaje'] ?? $repeticion['personaje']->nombre }}
+        {{ match ($datosRep['origen'] ?? null) { 'duelo' => '⚔️ Duelo', 'torneo' => '🏆 Torneo contra', 'arena' => '🏟️ Arena: te atacó', default => '🛡️ Te atacó' } }} {{ $datosRep['nombre_personaje'] ?? $repeticion['personaje']->nombre }}
       </p>
     @endif
 

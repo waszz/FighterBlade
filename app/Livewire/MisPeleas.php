@@ -47,6 +47,13 @@ class MisPeleas extends Component
             return;
         }
 
+        // Las de la Arena, los dos que pelearon
+        $deArena = $peleaCompartidaId ? \App\Models\Pelea::where('ciudad_actual', \App\Models\Arena::MARCA)->find((int) $peleaCompartidaId) : null;
+        if ($deArena && in_array((int) $personajeId, [(int) $deArena->personaje_id, (int) $deArena->enemigo_id], true)) {
+            $this->peleaVistaId = $deArena->id;
+            return;
+        }
+
         // Pelea tocada en el chat: se muestra aunque sea de otro jugador, solo si de verdad se compartió
         // (o si es la de un duelo que pidió este personaje)
         $esDueloPropio = $peleaCompartidaId
@@ -69,8 +76,12 @@ class MisPeleas extends Component
     {
         $esPvp = fn ($pelea) => ! empty(($pelea->datos_combate ?? [])['enemigo_es_personaje']);
 
+        // Las de la Arena se ven desde la Arena
+        $sinArena = fn ($q) => $q->whereNull('ciudad_actual')->orWhere('ciudad_actual', '<>', \App\Models\Arena::MARCA);
+
         if ($this->pestana === 'pvp') {
             $this->peleas = Pelea::where(fn ($q) => $q->where('personaje_id', $this->personajeId)->orWhere('enemigo_id', $this->personajeId))
+                ->where($sinArena)
                 ->orderBy('realizada_en', 'desc')
                 ->take(300)
                 ->get()
@@ -82,6 +93,7 @@ class MisPeleas extends Component
         }
 
         $this->peleas = Pelea::where('personaje_id', $this->personajeId)
+            ->where($sinArena)
             ->orderBy('realizada_en', 'desc')
             ->take(300)
             ->get()

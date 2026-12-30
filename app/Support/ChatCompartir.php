@@ -13,7 +13,7 @@ class ChatCompartir
 {
     const NOMBRE_PARTE = ['equipo' => 'Equipo', 'entrenamiento' => 'Entrenamiento', 'accesorio' => 'Accesorio', 'joya' => 'Joya', 'comida' => 'Comida', 'cofre' => 'Cofre'];
 
-    const ORIGEN_PELEA = ['explorar' => 'Expedición', 'pvp' => 'PvP', 'mision' => 'Misión', 'torre' => 'Torre', 'caza' => 'Cacería'];
+    const ORIGEN_PELEA = ['explorar' => 'Expedición', 'pvp' => 'PvP', 'mision' => 'Misión', 'torre' => 'Torre', 'caza' => 'Cacería', 'arena' => 'Arena'];
 
     public static function objeto(Personaje $personaje, Objeto $objeto): Mensaje
     {

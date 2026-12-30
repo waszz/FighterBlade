@@ -260,6 +260,7 @@
                     ['seccion' => 'mercado', 'nombre' => 'Mercado'],
                     ['seccion' => 'forja', 'nombre' => 'Herrería'],
                     ['seccion' => 'actividades', 'nombre' => 'Actividades'],
+                    ['seccion' => 'arena', 'nombre' => 'Arena'],
                     ['seccion' => 'extra', 'nombre' => 'Extras'],
                 ];
                 $botonesMovilDer = [
@@ -334,7 +335,7 @@
                 {{-- Ícono arriba y nombre abajo; la sección abierta queda con el borde dorado. Personajes, Poderes y Equipos van en la ciudad, debajo de los usuarios de la zona --}}
                 <div class="flex flex-wrap justify-center items-center gap-1.5">
                     @foreach ([
-                        'inicio' => 'Ciudad', 'inventario' => 'Inventario', 'pase' => 'Pase', 'mercado' => 'Mercado', 'forja' => 'Herrería', 'actividades' => 'Actividades', 'viajar' => 'Viajar', 'clan' => 'Clan', 'ranking' => 'Ranking', 'casino' => 'Casino',
+                        'inicio' => 'Ciudad', 'inventario' => 'Inventario', 'pase' => 'Pase', 'mercado' => 'Mercado', 'forja' => 'Herrería', 'actividades' => 'Actividades', 'arena' => 'Arena', 'viajar' => 'Viajar', 'clan' => 'Clan', 'ranking' => 'Ranking', 'casino' => 'Casino',
                         'extra' => 'Extras', 'galeria' => 'Mis Personajes', 'peleas' => 'Mis Peleas', 'drops' => 'Mis Drops', 'calendario' => 'Calendario', 'torneo' => 'Torneo',
                     ] as $clave => $nombre)
                         <button type="button" wire:key="nav-{{ $clave }}" wire:click="cambiarSeccion('{{ $clave }}')"
@@ -390,6 +391,8 @@
                 @livewire('calendario', key('calendario-'.($reloadCounters['calendario'] ?? 0)))
                 @elseif ($seccion === 'torneo')
                 @livewire('torneo', ['personaje' => $personaje], key('torneo-'.($reloadCounters['torneo'] ?? 0)))
+                @elseif ($seccion === 'arena')
+                @livewire('arena', ['personaje' => $personaje], key('arena-'.($reloadCounters['arena'] ?? 0)))
                 @elseif ($seccion === 'guerra')
                 @livewire('guerra', ['personaje' => $personaje], key('guerra-'.($reloadCounters['guerra'] ?? 0)))
                 @elseif ($seccion === 'jefe')

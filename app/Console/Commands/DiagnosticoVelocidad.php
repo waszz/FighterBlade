@@ -54,7 +54,7 @@ class DiagnosticoVelocidad extends Command
         $lw = Livewire::test(JuegoInterfaz::class, ['personajeId' => $pj->id]);
         $this->line('Entrar al juego: ' . $ms($t) . ' ms');
 
-        foreach (['inicio', 'viajar', 'inventario', 'mercado', 'ranking', 'clan', 'misiones', 'torre', 'caza', 'mazmorra', 'calendario', 'torneo', 'jefe', 'peleas', 'drops', 'casino'] as $seccion) {
+        foreach (['inicio', 'viajar', 'inventario', 'mercado', 'ranking', 'clan', 'misiones', 'torre', 'caza', 'mazmorra', 'calendario', 'torneo', 'arena', 'jefe', 'peleas', 'drops', 'casino'] as $seccion) {
             DB::flushQueryLog();
             DB::enableQueryLog();
             $t = microtime(true);

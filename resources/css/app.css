@@ -948,3 +948,8 @@ button.podio-luchador:hover .marco-parte { translate: 0 -4px; }
     .runa-lugar[data-marca] { animation: runaGira .45s ease-out both; animation-delay: calc(var(--i) * .12s); }
     @keyframes runaGira { from { transform: rotateY(90deg); filter: brightness(2.5); } to { transform: none; filter: none; } }
 }
+
+/* Arena: los resultados de cada pelea aparecen de a uno */
+.arena-aparece { animation: arena-aparece .35s ease-out both; animation-delay: calc(var(--turno, 0) * .7s + .2s); }
+@keyframes arena-aparece { from { opacity: 0; transform: translateY(12px) scale(.97); } }
+@media (prefers-reduced-motion: reduce) { .arena-aparece { animation: none; } }

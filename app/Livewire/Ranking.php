@@ -59,6 +59,7 @@ const PESTANAS = [
     'nivel'      => ['Nivel', 'Nivel', 'extra', 'Los de mayor nivel'],
     'poder'      => ['Poder', 'Poder', 'entrenar', 'Los de mayor Poder de Batalla, con todo lo que llevan puesto'],
     'pvp'        => ['PvP', 'PvP', 'guerra', 'Peleas contra jugadores: ganadas y perdidas'],
+    'arena'      => ['Arena', 'Arena', 'arena', 'Los que más puntos tienen en la Arena, con su equipo de 5 sets'],
     'pve'        => ['Expedición', 'PvE', 'expedicion', 'Peleas de expedición: ganadas y perdidas'],
     'misiones'   => ['Misiones', 'Misiones', 'misiones', 'Los que más misiones completaron'],
     'torre'      => ['Torre', 'Torre', 'torre', 'Los que más alto llegaron en la Torre'],
@@ -83,6 +84,9 @@ public function render()
             ->sinAdmins()->sinBots()->orderByDesc('puntaje')->orderByDesc('ganadas')->take(50)->get(),
 
         'poder' => Personaje::whereIn('id', $primeros = array_keys(array_slice(Personaje::rankingPoder(), 0, 50, true)))->get()
+            ->sortBy(fn ($pj) => array_search($pj->id, $primeros))->values(),
+
+        'arena' => Personaje::whereIn('id', $primeros = \App\Models\Arena::ranking()->keys()->all())->get()
             ->sortBy(fn ($pj) => array_search($pj->id, $primeros))->values(),
 
         // PvE: solo exploraciones (misiones y torre tienen su pestaña)

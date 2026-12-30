@@ -13,6 +13,7 @@
             $misiones = $tipo === 'Misiones' ? \DB::table('mision_personaje')->selectRaw('personaje_id, COUNT(*) as c')->groupBy('personaje_id')->pluck('c', 'personaje_id') : [];
             $campeones = $tipo === 'Campeones' ? \DB::table('campeones')->pluck('alcanzado_en', 'personaje_id') : [];
             $poderes = $tipo === 'Poder' ? \App\Models\Personaje::rankingPoder() : [];
+            $puntosArena = $tipo === 'Arena' ? \App\Models\Arena::whereIn('personaje_id', $ranking->pluck('id'))->pluck('puntos', 'personaje_id') : [];
             $color = fn ($clase, $texto) => new \Illuminate\Support\HtmlString('<span class="' . $clase . '">' . e($texto) . '</span>');
             // Torre y Misiones ordenan primero por vuelta: se muestra desde la segunda
             $vuelta = fn ($v) => $v > 0 ? ' · Vuelta ' . ($v + 1) : '';
@@ -22,6 +23,7 @@
                 'Campeones' => $color('text-yellow-300', \Carbon\Carbon::parse($campeones[$pj->id] ?? now())->locale('es')->isoFormat('D MMM YYYY')),
                 'Misiones'  => $color('text-amber-300', ($n = $misiones[$pj->id] ?? 0) . ($n == 1 ? ' misión' : ' misiones') . $vuelta((int) $pj->misiones_vuelta)),
                 'Torre'     => $color('text-violet-300', 'Piso ' . ($pj->torre_piso ?? 0) . $vuelta((int) $pj->torre_vuelta)),
+                'Arena'     => \App\Livewire\Arena::datoRanking((int) ($puntosArena[$pj->id] ?? 0)),
                 'PvP'       => \App\Models\Personaje::ganadasPerdidas($pj->pvp_ganadas, $pj->pvp_perdidas),
                 default     => \App\Models\Personaje::ganadasPerdidas($pj->pve_ganadas, $pj->pve_perdidas),
             }, $pj->id === $miId));

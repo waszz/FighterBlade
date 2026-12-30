@@ -173,6 +173,10 @@
             'Podés atacar a otro jugador desde la lista de usuarios de la zona o desde el Ranking.',
             ['Los dos tienen que estar en la misma zona.', "Los dos tienen que ser nivel " . ($nivelMaxNovato + 1) . " o más.", 'Si le ganás, cobrás el 5% de la experiencia de tu nivel si la diferencia de nivel es de 5 o menos, y el 1,5% si es mayor.', 'Si te atacan y el otro pierde, esa experiencia la cobrás vos.', 'Si te atacan, vos también quedás en recuperación, igual que el que atacó.'],
         ]],
+        ['Arena', '🏟️', [
+            'Armás un equipo de ' . \App\Models\Arena::SETS . ' sets completos de los que tenés y los ponés en orden. Tu set 1 pelea contra el 1 del rival, el 2 contra el 2, y así: gana el primero que llega a ' . \App\Models\Arena::VICTORIAS . '.',
+            ['Cada set pelea con su propio poder: el de sus 3 partes (con su rareza, su + y el bonus de set) más el del nivel del set. Si lo mejorás en la Herrería, pega más fuerte. Tu nivel, tus anillos, tu botín, tus pociones y tu mascota no cuentan.', 'Para usar un set tenés que tener sus 3 partes y su nivel. Los lugares que te falten los ocupan sets prestados, que son más flojos.', 'Ves los sets del rival, pero no en qué orden los usa.', 'Tenés ' . \App\Models\Arena::PELEAS_POR_DIA . ' peleas por día. No gastás nada ni quedás recuperándote.', 'Ganarle a alguien con más puntos te da más. Tu equipo también te defiende cuando otro te ataca, y ahí ganás o perdés la mitad.', 'Las ligas son ' . collect(\App\Models\Arena::LIGAS)->reverse()->map(fn ($liga, $desde) => $desde ? "{$liga['nombre']} (desde {$desde})" : $liga['nombre'])->join(', ', ' y ') . '. Todos empiezan con ' . \App\Models\Arena::PUNTOS . ' puntos.'],
+        ]],
         ['Mercado', '🛒', [
             ['Sets completos para comprar con esmeraldas.', 'Pociones.', 'Objetos de la Semana: partes de sets, botín, piezas de equipamientos y una mascota. Son iguales para todos, de 5 niveles menos que el mejor jugador, y no cambian hasta que se renueva el mercado. Lo Raro se compra con oro, y lo Épico y la mascota, con esmeraldas.', 'Vendidos por jugadores: lo que otros pusieron a la venta. Para vender algo tuyo, tocalo en el inventario, poné el precio y elegí si lo cobrás en oro o en esmeraldas.'],
         ]],
@@ -189,7 +193,7 @@
             ['Comprar oro con esmeraldas.', 'Gemas para la Herrería.', 'Mascotas.', 'Cosméticos: efectos para tu burbuja del chat, tu nombre, tu aura, unas alas o una capa para tu personaje y tu fila en el ranking. Se compran una vez y los ponés o sacás cuando quieras. Los títulos y los marcos no se compran: se ganan explorando.', 'Pociones de Poder: común, rara y legendaria.', 'Buffs de experiencia, oro y drop.', 'Expedición rápida: las expediciones y los rastreos de caza duran menos.'],
         ]],
         ['Ranking', '🏆', [
-            'En el Ranking ves a los mejores por pestañas: Nivel, Poder de Batalla, PvP, Expedición, Misiones, Torre, Clanes y los últimos Campeones (los que llegaron al nivel 100). Tocando a un jugador ves su personaje y las partes que tiene equipadas: tocá cada una para ver su nivel, su + y su poder.',
+            'En el Ranking ves a los mejores por pestañas: Nivel, Poder de Batalla, PvP, Arena, Expedición, Misiones, Torre, Clanes y los últimos Campeones (los que llegaron al nivel 100). Tocando a un jugador ves su personaje y las partes que tiene equipadas: tocá cada una para ver su nivel, su + y su poder.',
         ]],
         ['Chat', '💬', [
             ['Chat general para hablar con todos.', 'Privados: tocá "Online" o el nombre de alguien para escribirle. La casilla ✉ te avisa cuántos mensajes sin leer tenés.', 'Podés subir GIFs y compartir objetos del inventario y peleas de Mis Peleas.'],
