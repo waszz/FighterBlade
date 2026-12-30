@@ -56,6 +56,13 @@ class Objeto extends Model
     const POCIONES_RECURSO = ['oro', 'diamante', 'esmeraldas'];
     const POCIONES_DE_UN_USO = ['oro', 'diamante', 'drop_partes'];
 
+    // De un equipo exclusivo del admin, o su mascota: no se vende ni va al clan
+    public function esExclusivo(): bool
+    {
+        return \App\Support\Equipamiento::esExclusivo($this->equipamiento)
+            || ($this->tipo === 'mascota' && ! empty(\App\Support\Mascota::TODAS[\App\Support\Mascota::de($this) ?? '']['exclusivo']));
+    }
+
     // Stats de una poción con sus usos: si trae menos de 5 usos totales se completan (1/1 → 5/5; una a medio usar
     // de 3/5 que se vende en el mercado queda como está)
     public static function conUsosDePocion(array $stats): array

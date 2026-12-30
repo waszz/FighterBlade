@@ -79,8 +79,9 @@ class Cosmeticos
         'capa_marfil'     => ['tipo' => 'alas', 'nombre' => 'Capa de Marfil',              'precio' => 300, 'dibujo' => 'capa-marfil'],
         'capa_tormenta'   => ['tipo' => 'alas', 'nombre' => 'Capa de la Tormenta',         'precio' => 350, 'dibujo' => 'capa-tormenta'],
         'capa_serafin'    => ['tipo' => 'alas', 'nombre' => 'Capa del Serafín',            'precio' => 350, 'dibujo' => 'capa-serafin'],
-        // Solo del admin: vienen con el equipo The Marked (App\Support\Equipamiento) y no salen en Extras para los demás
-        'alas_marcado'    => ['tipo' => 'alas', 'nombre' => 'Alas de The Marked',          'exclusivo' => true, 'dibujo' => 'marcado'],
+        // Solo del admin: vienen con sus equipos exclusivos (App\Support\Equipamiento) y no salen en Extras para los demás
+        'capa_marcado'    => ['tipo' => 'alas', 'nombre' => 'Capa de The Marked',          'exclusivo' => true, 'dibujo' => 'capa-marcado'],
+        'capa_elegido'    => ['tipo' => 'alas', 'nombre' => 'Capa de The Chosen',          'exclusivo' => true, 'dibujo' => 'capa-elegido'],
         // Ranking
         'ranking_fuego'    => ['tipo' => 'ranking', 'nombre' => 'Fila de fuego',    'precio' => 250, 'clase' => 'cos-ranking-fuego'],
         'ranking_hielo'    => ['tipo' => 'ranking', 'nombre' => 'Fila de hielo',    'precio' => 250, 'clase' => 'cos-ranking-hielo'],

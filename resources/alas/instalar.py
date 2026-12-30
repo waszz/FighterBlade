@@ -53,7 +53,7 @@ HOMBROS = {
     'capa-norte': ([(515, 640), (590, 605), (650, 608), (668, 625), (682, 650), (682, 668), (668, 680), (652, 676), (636, 683), (600, 694), (575, 690), (556, 694), (542, 708), (534, 722), (515, 722)], True, (664, 660), (284, 238), (.56, .8)),
 }
 # Las de ORIGINALES: a qué altura de las alas va la espalda, si no es la mitad (0 arriba, 1 abajo)
-ALTURA = {'marcado': .9}
+ALTURA = {}
 
 
 def ancho(cuadros):

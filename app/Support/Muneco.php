@@ -32,7 +32,7 @@ class Muneco
     // Lo que tapa el casco: con estos se ve toda la cabeza
     const CASCOS_ABIERTOS = ['ninja', 'dorado', 'karateka', 'z30', 'z55'];
     // Y estos tapan la cara entera: la cabeza no se dibuja
-    const CASCOS_CERRADOS = ['z25', 'z35', 'z40', 'z60', 'z70', 'z75', 'z80', 'z85', 'z90', 'z100', 'jinete', 'marcado'];
+    const CASCOS_CERRADOS = ['z25', 'z35', 'z40', 'z60', 'z70', 'z75', 'z80', 'z85', 'z90', 'z100', 'jinete', 'marcado', 'elegido'];
 
     // Armas sin un mango como el de las demás: traen su propia mano o tapan la del muñeco. Con otros guantes, la mano queda como está
     const SIN_MANGO = ['garras', 'hierro', 'karateka', 'patriota', 'sol', 'espectral', 'z30', 'jinete'];

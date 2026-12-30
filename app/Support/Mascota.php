@@ -41,6 +41,9 @@ class Mascota
         'glacial'    => ['nombre' => 'Águila Glacial', 'texto' => 'text-blue-300', 'sale' => 'jefe', 'clase' => 'mascota-suave mascota-ancha', 'talla' => 1.8, 'aparte' => true],
         'trol'       => ['nombre' => 'Trol de Hielo', 'texto' => 'text-teal-300', 'sale' => 'jefe', 'clase' => 'mascota-suave mascota-ancha', 'talla' => 1.8, 'aparte' => true],
         'ojito'      => ['nombre' => 'Ojo Errante', 'texto' => 'text-sky-300', 'sale' => 'caza', 'clase' => 'mascota-suave mascota-vuela', 'talla' => 1.5], // solo con trofeos (CanjeCaza)
+        // exclusivo: vienen con el equipo exclusivo del admin (Equipamiento, 'mascota'). No caen, no se venden ni aparecen en las listas
+        'umbra'      => ['nombre' => 'Umbra', 'texto' => 'text-violet-400', 'sale' => 'exclusivo', 'clase' => 'mascota-suave mascota-ancha', 'talla' => 1.8, 'aparte' => true, 'exclusivo' => true],
+        'aurum'      => ['nombre' => 'Aurum', 'texto' => 'text-amber-200', 'sale' => 'exclusivo', 'clase' => 'mascota-suave mascota-ancha', 'talla' => 1.8, 'aparte' => true, 'exclusivo' => true],
     ];
 
     // % de que salga una mascota en vez del botín: en la expedición [desde cuántos minutos => %] y en el jefe
@@ -77,13 +80,18 @@ class Mascota
         'trol'       => ['precio' => 3000, 'rareza' => 'epico'],
     ];
 
-    // Las de TODAS que tienen sus dibujos
+    // Las de TODAS que tienen sus dibujos, sin las exclusivas
     public static function disponibles(): array
     {
         static $disponibles = null;
 
-        return $disponibles ??= array_filter(self::TODAS, fn ($mascota, $clave) => empty($mascota['aparte'])
-            || (is_file(storage_path("app/public/mascotas/{$clave}.webp")) && is_file(storage_path("app/public/posts/botin/mascota-{$clave}.webp"))), ARRAY_FILTER_USE_BOTH);
+        return $disponibles ??= array_filter(self::TODAS, fn ($mascota, $clave) => empty($mascota['exclusivo']) && self::tieneDibujos($clave), ARRAY_FILTER_USE_BOTH);
+    }
+
+    public static function tieneDibujos(string $clave): bool
+    {
+        return empty(self::TODAS[$clave]['aparte'])
+            || (is_file(storage_path("app/public/mascotas/{$clave}.webp")) && is_file(storage_path("app/public/posts/botin/mascota-{$clave}.webp")));
     }
 
     public static function enVenta(): array

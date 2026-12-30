@@ -281,7 +281,7 @@ class Inventario extends Component
         $this->dispatch('success', ['message' => "Equipamiento {$equipamiento['nombre']} agregado al inventario."]);
     }
 
-    // Admin: su equipo exclusivo, legendario y de su nivel, con sus alas. Las piezas que ya tiene suben a su nivel y conservan los +
+    // Admin: su equipo exclusivo, legendario y de su nivel, con su capa y su mascota. Lo que ya tiene sube a su nivel y conserva los +
     public function agregarExclusivoAdmin($clave)
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
@@ -291,10 +291,13 @@ class Inventario extends Component
         }
 
         $equipamiento = \App\Support\Equipamiento::buscar($clave);
-        foreach (array_keys($equipamiento['objetos']) as $tipo) {
-            $pieza = \App\Support\Equipamiento::pieza($clave, $tipo, (int) $personaje->nivel, 'legendario');
+        $piezas = array_map(fn ($tipo) => \App\Support\Equipamiento::pieza($clave, $tipo, (int) $personaje->nivel, 'legendario'), array_keys($equipamiento['objetos']));
+        if ($conMascota = \App\Support\Mascota::tieneDibujos($equipamiento['mascota'])) {
+            $piezas[] = \App\Support\Mascota::objeto($equipamiento['mascota'], (int) $personaje->nivel, 'legendario');
+        }
+        foreach ($piezas as $pieza) {
             $pieza['nivel'] = min($pieza['nivel'], (int) $personaje->nivel);
-            $tiene = Objeto::where('personaje_id', $personaje->id)->where('equipamiento', $clave)->where('tipo', $tipo)->orderByDesc('forja')->first();
+            $tiene = Objeto::where('personaje_id', $personaje->id)->where('tipo', $pieza['tipo'])->where('imagen', $pieza['imagen'])->orderByDesc('forja')->first();
             if (! $tiene) {
                 \App\Support\Botin::dar($personaje, $pieza);
             } elseif ($tiene->nivel < $pieza['nivel']) {
@@ -313,7 +316,7 @@ class Inventario extends Component
         $this->modalAgregarParteAbierto = false;
         $this->actualizarObjetos();
         $this->dispatch('statsActualizados');
-        $this->dispatch('success', ['message' => "{$equipamiento['nombre']}: tenés las 6 piezas de tu nivel y sus alas."]);
+        $this->dispatch('success', ['message' => "{$equipamiento['nombre']}: tenés las 6 piezas de tu nivel, su capa" . ($conMascota ? ' y su mascota.' : '.')]);
     }
 
     // Admin: una mascota (App\Support\Mascota), para probarla
@@ -619,7 +622,7 @@ class Inventario extends Component
             session()->flash('error', '❌ Objeto no encontrado.');
             return;
         }
-        if (\App\Support\Equipamiento::esExclusivo($objeto->equipamiento)) {
+        if ($objeto->esExclusivo()) {
             $this->dispatch('error', ['message' => 'Este equipo es solo tuyo: no se puede guardar en el clan.']);
             return;
         }
@@ -1302,7 +1305,7 @@ class Inventario extends Component
         $error = match (true) {
             ! $objeto => 'Objeto no encontrado.',
             $objeto->tipo === 'cofre' => 'Los cofres no se pueden vender.',
-            \App\Support\Equipamiento::esExclusivo($objeto->equipamiento) => 'Este equipo es solo tuyo: no se puede vender.',
+            $objeto->esExclusivo() => 'Este equipo es solo tuyo: no se puede vender.',
             in_array($objeto->id, $this->personaje->fresh()->idsEquipados()) => 'Lo tenés puesto: desequipalo antes de venderlo.',
             ! $precio || $precio < 1 || $precio > Objeto::PRECIO_MAXIMO => 'Poné un precio entero, de 1 a ' . number_format(Objeto::PRECIO_MAXIMO, 0, ',', '.') . '.',
             ! isset(Objeto::MONEDAS[$this->monedaVenta]) => 'Elegí si lo vendés por oro o por esmeraldas.',

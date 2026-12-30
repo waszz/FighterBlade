@@ -528,7 +528,7 @@
         </button>
 
         @foreach (array_filter(\App\Support\Equipamiento::TODOS, fn ($e) => ! empty($e['exclusivo'])) as $clave => $equipamiento)
-        <button wire:click="agregarExclusivoAdmin('{{ $clave }}')" wire:loading.attr="disabled" class="boton-metal mt-3 w-full">Mi equipo <span class="{{ $equipamiento['texto'] }}">{{ $equipamiento['nombre'] }}</span> con alas</button>
+        <button wire:click="agregarExclusivoAdmin('{{ $clave }}')" wire:loading.attr="disabled" class="boton-metal mt-3 w-full">Mi equipo <span class="{{ $equipamiento['texto'] }}">{{ $equipamiento['nombre'] }}</span> con capa y mascota</button>
         @endforeach
         <p class="mt-4 mb-2 border-t border-white/10 pt-3 text-center text-xs text-gray-400">O las 6 piezas de un equipamiento, del nivel que podés usar:</p>
         <div class="grid grid-cols-2 gap-2">
@@ -599,14 +599,14 @@
       @else
       <button type="button" wire:click="equiparObjeto({{ $objetoSeleccionado->id }})" class="boton-metal boton-verde tarjeta-principal">Equipar</button>
       @endif
-      @if ($objetoSeleccionado->tipo !== 'cofre' && ! \App\Support\Equipamiento::esExclusivo($objetoSeleccionado->equipamiento))
+      @if ($objetoSeleccionado->tipo !== 'cofre' && ! $objetoSeleccionado->esExclusivo())
       @include('livewire.partials.vender-objeto', ['objeto' => $objetoSeleccionado])
       @endif
       <button type="button" wire:click="tirarObjetoDesdeModal({{ $objetoSeleccionado->id }})" class="boton-metal boton-rojo">Tirar{{ $objetoSeleccionado->tipo === 'comida' && $igualesAbierto > 1 ? ' una' : '' }}</button>
       @if ($objetoSeleccionado->tipo === 'comida' && $igualesAbierto > 1)
       <x-confirmar titulo="¿Tirar las {{ $igualesAbierto }}?" texto="Te dan el oro de cada una. No se puede deshacer." accion="tirarIguales" :parametros="[$objetoSeleccionado->id]" boton="Sí, tirar todas"><button type="button" class="boton-metal boton-rojo w-full">Tirar las {{ $igualesAbierto }}</button></x-confirmar>
       @endif
-      @if ($objetoSeleccionado->tipo !== 'cofre' && ! \App\Support\Equipamiento::esExclusivo($objetoSeleccionado->equipamiento))
+      @if ($objetoSeleccionado->tipo !== 'cofre' && ! $objetoSeleccionado->esExclusivo())
       <button type="button" wire:click="guardarEnClan({{ $objetoSeleccionado->id }})" class="boton-metal">Guardar en clan</button>
       @endif
       @endif

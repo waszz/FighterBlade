@@ -80,11 +80,11 @@ class Exploracion
 
     // Lo que sabe hacer cada mascota puesta: aumenta la chance de ese hallazgo según su rareza
     const HABILIDADES = [
-        'criatura'  => ['nombre' => 'Rastreador',      'texto' => 'encontrar criaturas',                       'mascotas' => ['gato', 'tigrillo', 'halcon', 'aguila', 'glacial', 'ojito']],
+        'criatura'  => ['nombre' => 'Rastreador',      'texto' => 'encontrar criaturas',                       'mascotas' => ['gato', 'tigrillo', 'halcon', 'aguila', 'glacial', 'ojito', 'umbra']],
         'cofre'     => ['nombre' => 'Buscatesoros',    'texto' => 'encontrar cofres',                          'mascotas' => ['kitsune', 'bulldog', 'cocodrilo', 'rex', 'renek']],
         'mineral'   => ['nombre' => 'Minero',          'texto' => 'encontrar minerales',                       'mascotas' => ['coloso', 'lobo', 'centella', 'mecanico', 'titan']],
         'hierbas'   => ['nombre' => 'Herborista',      'texto' => 'encontrar hierbas',                         'mascotas' => ['sapo', 'brasas', 'gorila', 'cabra', 'trol']],
-        'coleccion' => ['nombre' => 'Olfato antiguo',  'texto' => 'encontrar reliquias, tesoros y materiales', 'mascotas' => ['encadenado', 'dragoncito', 'grifo', 'escorpion', 'centauro', 'neon']],
+        'coleccion' => ['nombre' => 'Olfato antiguo',  'texto' => 'encontrar reliquias, tesoros y materiales', 'mascotas' => ['encadenado', 'dragoncito', 'grifo', 'escorpion', 'centauro', 'neon', 'aurum']],
     ];
     const HABILIDAD_RAREZA = ['comun' => 25, 'raro' => 35, 'epico' => 50, 'legendario' => 75]; // % más
 

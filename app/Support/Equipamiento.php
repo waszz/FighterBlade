@@ -131,9 +131,13 @@ class Equipamiento
             'guantes' => 'Mangas del Alba', 'botas' => 'Botas del Alba', 'reliquia' => 'Pluma de Marfil',
         ]],
         // exclusivo: solo del admin, que lo saca de su inventario (Inventario::agregarExclusivoAdmin). No cae, no se vende ni aparece en las listas
-        'marcado' => ['nombre' => 'The Marked', 'texto' => 'text-violet-400', 'tela' => '#241f30', 'aparte' => true, 'exclusivo' => true, 'alas' => 'alas_marcado', 'objetos' => [
+        'marcado' => ['nombre' => 'The Marked', 'texto' => 'text-violet-400', 'tela' => '#241f30', 'aparte' => true, 'exclusivo' => true, 'alas' => 'capa_marcado', 'mascota' => 'umbra', 'objetos' => [
             'arma' => 'Lanza de The Marked', 'casco' => 'Yelmo de The Marked', 'armadura' => 'Coraza de The Marked',
             'guantes' => 'Guanteletes de The Marked', 'botas' => 'Botas de The Marked', 'reliquia' => 'Vórtice de The Marked',
+        ]],
+        'elegido' => ['nombre' => 'The Chosen', 'texto' => 'text-amber-200', 'tela' => '#5c6478', 'aparte' => true, 'exclusivo' => true, 'alas' => 'capa_elegido', 'mascota' => 'aurum', 'objetos' => [
+            'arma' => 'Lanza de The Chosen', 'casco' => 'Yelmo de The Chosen', 'armadura' => 'Coraza de The Chosen',
+            'guantes' => 'Guanteletes de The Chosen', 'botas' => 'Botas de The Chosen', 'reliquia' => 'Sol de The Chosen',
         ]],
     ];
 
