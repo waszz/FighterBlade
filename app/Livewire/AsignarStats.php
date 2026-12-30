@@ -132,6 +132,7 @@ public function quitarEstado($nombreEstado)
             'Entrenado'        => (int) $pj->poder_entrenado,
             'Exploración'      => (int) $pj->poder_explorador,
             'Sets fusionados'  => (int) $pj->poder_fusion,
+            'Bestiario'        => (int) $pj->poder_cazador,
             'Partes del set'   => $equipo,
             'Set completo'     => $bonusSet,
             'Anillos'          => $joya,

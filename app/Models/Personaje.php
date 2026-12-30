@@ -269,10 +269,10 @@ protected $casts = [
     // Solo en memoria, no se guarda
     public ?array $statsFijos = null;
 
-    // Poder de Batalla propio, sin nada equipado: el de su nivel, el entrenado, el que ganó completando zonas y el de los sets que fusionó (ver App\Support\PoderBatalla, Exploracion y Herreria)
+    // Poder de Batalla propio, sin nada equipado: el de su nivel, el entrenado, el que ganó completando zonas, el de los sets que fusionó y el de su bestiario (ver App\Support\PoderBatalla, Exploracion, Herreria y Cazador)
     public function poderBase(): int
     {
-        return \App\Support\PoderBatalla::porNivel((int) $this->nivel) + (int) $this->poder_entrenado + (int) $this->poder_explorador + (int) $this->poder_fusion;
+        return \App\Support\PoderBatalla::porNivel((int) $this->nivel) + (int) $this->poder_entrenado + (int) $this->poder_explorador + (int) $this->poder_fusion + (int) $this->poder_cazador;
     }
 
     // Las 3 partes que lleva puestas, si son del mismo set; si no, null

@@ -657,6 +657,8 @@ button.pase-reclamar:hover { background: #16a34a; }
 .caza-bestia { position: absolute; bottom: -10px; left: 50%; z-index: 2; height: 235px; width: auto; max-width: none; translate: -50% 0; filter: drop-shadow(0 0 14px color-mix(in srgb, var(--luz, #fff) 55%, transparent)); }
 .caza-rara { filter: drop-shadow(0 0 10px #38bdf8) drop-shadow(0 0 26px rgba(56, 189, 248, .75)); }
 .caza-legendaria { filter: drop-shadow(0 0 10px #facc15) drop-shadow(0 0 30px rgba(250, 204, 21, .85)); }
+.caza-ancestral { filter: drop-shadow(0 0 10px #ef4444) drop-shadow(0 0 32px rgba(185, 28, 28, .95)); }
+.caza-sin-ver { filter: brightness(0) drop-shadow(0 0 6px color-mix(in srgb, var(--luz) 60%, transparent)); }
 .caza-sombra { bottom: 14px; height: 210px; filter: brightness(0) blur(var(--niebla)); opacity: .95; transform-origin: 50% 100%; scale: var(--cerca); animation: caza-acerca .7s ease-out, caza-respira 3.4s ease-in-out .7s infinite; }
 .caza-niebla { position: absolute; inset: 35% -30% -5%; z-index: 3; pointer-events: none; background: radial-gradient(40% 60% at 25% 70%, rgba(203, 213, 225, .3), transparent), radial-gradient(45% 55% at 70% 80%, rgba(203, 213, 225, .24), transparent), radial-gradient(35% 45% at 50% 55%, rgba(148, 163, 184, .18), transparent); animation: caza-niebla 13s ease-in-out infinite alternate; }
 .caza-aparece { animation: caza-aparece .8s cubic-bezier(.2, 1.4, .4, 1); }

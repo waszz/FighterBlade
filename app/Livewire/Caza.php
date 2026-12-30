@@ -2,17 +2,22 @@
 
 namespace App\Livewire;
 
+use App\Models\BestiaSemanal;
 use App\Models\Caza as CazaModel;
 use App\Models\Personaje;
 use App\Models\Post;
 use App\Support\CanjeCaza;
+use App\Support\Cazador;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
-// Cacería de Bestias: las reglas están en App\Models\Caza y los canjes en App\Support\CanjeCaza
+// Cacería de Bestias: las reglas están en App\Models\Caza, los canjes en App\Support\CanjeCaza, el bestiario y el rango en
+// App\Support\Cazador y la bestia de la semana en App\Models\BestiaSemanal
 class Caza extends Component
 {
+    const PESTANAS = ['caceria' => 'Cacería', 'semanal' => 'Bestia de la semana', 'bestiario' => 'Bestiario', 'canje' => 'Cambiar trofeos'];
+
     #[Locked]
     public $personajeId;
 
@@ -38,7 +43,7 @@ class Caza extends Component
 
     public function ver($pestana)
     {
-        $this->pestana = $pestana === 'canje' ? 'canje' : 'caceria';
+        $this->pestana = is_string($pestana) && isset(self::PESTANAS[$pestana]) ? $pestana : 'caceria';
     }
 
     private function mio(): ?Personaje
@@ -150,6 +155,50 @@ class Caza extends Component
         }
 
         $caza->update(['estado' => 'lista']);
+        $this->aPelear($personaje, $caza);
+    }
+
+    // La bestia de la semana se pelea directo, sin rastro. El intento se gasta al empezar
+    public function enfrentarSemanal()
+    {
+        $semana = BestiaSemanal::actual();
+        $r = DB::transaction(function () use ($semana) {
+            $personaje = $this->mio();
+            if (! $personaje) {
+                return 'Personaje no encontrado.';
+            }
+            if ($motivo = $this->motivoBloqueo($personaje)) {
+                return $motivo;
+            }
+            if ($semana->intentosDe($personaje->id)->count() >= BestiaSemanal::INTENTOS) {
+                return 'Ya usaste tus intentos de esta semana.';
+            }
+            $post = CazaModel::posts()[$semana->bestia] ?? null;
+            if (! $post) {
+                return 'Todavía no hay bestias para cazar.';
+            }
+
+            return [$personaje, CazaModel::create([
+                'personaje_id' => $personaje->id,
+                'post_id'      => $post->id,
+                'bestia'       => $semana->bestia,
+                'rareza'       => 'ancestral',
+                'nivel'        => max(1, (int) $personaje->nivel),
+                'pasos'        => [],
+                'estado'       => 'lista',
+                'semanal_id'   => $semana->id,
+            ])];
+        }, 3);
+
+        if (is_string($r)) {
+            $this->dispatch('error', ['message' => $r]);
+            return;
+        }
+        $this->aPelear(...$r);
+    }
+
+    private function aPelear(Personaje $personaje, CazaModel $caza): void
+    {
         $personaje->enemigo_actual_id = $caza->post_id;
         $personaje->save();
 
@@ -270,7 +319,11 @@ class Caza extends Component
             'peces'        => CazaModel::cuantosPeces($personaje),
             'recuperacion' => $personaje->segundosRecuperacion(),
             'proximaCarga' => CazaModel::segundosProximaCarga($personaje),
-            'vencidas'     => CazaModel::where('personaje_id', $personaje->id)->where('estado', 'ganada')->selectRaw('bestia, count(*) as veces')->groupBy('bestia')->pluck('veces', 'bestia'),
+            'vencidas'     => Cazador::vencidas($personaje->id),
+            'rango'        => Cazador::rango((int) $personaje->puntos_cazador),
+            'semana'       => $semana = $this->pestana === 'semanal' ? BestiaSemanal::actual() : null,
+            'intentos'     => $semana?->intentosDe($personaje->id),
+            'ranking'      => $semana?->ranking(),
             'sets'         => $sets,
             'set'          => $set,
         ]);

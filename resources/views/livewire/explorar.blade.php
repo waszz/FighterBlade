@@ -19,9 +19,9 @@
 
       {{-- Bestia de la cacería --}}
       @if ($enemigo && ($cazaVista = $this->cazaActiva()))
-        <div class="metal-panel px-3 py-1.5 rounded-lg text-sm font-bold text-center {{ $cazaVista->rareza === 'legendaria' ? 'border-amber-400 text-amber-200' : ($cazaVista->rareza === 'rara' ? 'border-sky-400 text-sky-200' : 'border-gray-400 text-gray-200') }}">
+        <div class="metal-panel px-3 py-1.5 rounded-lg text-sm font-bold text-center {{ $cazaVista->rareza === 'ancestral' ? 'border-red-500 text-red-300' : ($cazaVista->rareza === 'legendaria' ? 'border-amber-400 text-amber-200' : ($cazaVista->rareza === 'rara' ? 'border-sky-400 text-sky-200' : 'border-gray-400 text-gray-200')) }}">
           🎯 {{ $enemigo->titulo }} · {{ $cazaVista->rarezaInfo()['nombre'] }}
-          <x-trofeos :de="$cazaVista->trofeosAlGanar()" class="justify-center text-white" />
+          <x-trofeos :de="$cazaVista->trofeosAlGanar($personaje)" class="justify-center text-white" />
         </div>
       @endif
 

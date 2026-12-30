@@ -21,7 +21,7 @@ class ReinicioJuego
 
     // Se vacían enteras. Los objetos y los personajes van aparte (ver reiniciar)
     const TABLAS = [
-        'peleas', 'torneo_peleas', 'torneo_participantes', 'torneos', 'casino_tiradas', 'cazas', 'cacerias', 'desafios', 'estados_temporales',
+        'peleas', 'torneo_peleas', 'torneo_participantes', 'torneos', 'casino_tiradas', 'cazas', 'cacerias', 'bestias_semanales', 'desafios', 'estados_temporales',
         'exploracion_rapida', 'guerra_viajeros', 'guerras_clanes', 'inventario', 'objeto_personaje', 'clan_inventario', 'jefe_intentos', 'mazmorras',
         'mision_personaje', 'notificaciones_juego', 'pases', 'personaje_post_historial', 'transacciones', 'solicitud_clans',
         'clans', 'buffs', 'mensajes', 'descubrimientos', 'exploradores', 'profesiones', 'trabajos', 'minijuegos',

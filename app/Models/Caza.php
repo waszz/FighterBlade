@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\Botin;
+use App\Support\Cazador;
 use App\Support\Exploracion;
 use App\Support\Gemas;
 use App\Support\PoderesStats;
@@ -49,6 +50,8 @@ class Caza extends Model
         'comun'      => ['nombre' => 'Común',      'stats' => 0.85, 'oro' => 1.5, 'diamantes' => 0,  'chance' => 70, 'carnada' => 42, 'trofeos' => ['garra' => 3], 'aura' => null],
         'rara'       => ['nombre' => 'Rara',       'stats' => 1.0, 'oro' => 2,   'diamantes' => 0,  'chance' => 25, 'carnada' => 43, 'trofeos' => ['garra' => 5, 'colmillo' => 2], 'aura' => 'hielo'],
         'legendaria' => ['nombre' => 'Legendaria', 'stats' => 1.2,  'oro' => 3,   'diamantes' => 25, 'chance' => 5,  'carnada' => 15, 'trofeos' => ['garra' => 8, 'colmillo' => 5, 'piel' => 1], 'aura' => 'dorada'],
+        // La de la semana (BestiaSemanal): no sale en los rastros. La piel, solo la primera vez que se la vence en la semana
+        'ancestral'  => ['nombre' => 'Ancestral',  'stats' => 2.4,  'oro' => 4,   'diamantes' => 25, 'chance' => 0,  'carnada' => 0,  'trofeos' => ['garra' => 8, 'colmillo' => 4, 'piel' => 1], 'aura' => 'furia'],
     ];
 
     // columna: en personajes
@@ -237,13 +240,28 @@ class Caza extends Model
         return $conPoderes ? PoderesStats::aplicar($stats, PoderRival::poderes($this->post, $this->nivel)) : $stats;
     }
 
-    // Lo que deja si le ganan: [trofeo => cantidad]
-    public function trofeosAlGanar(): array
+    // Lo que deja si le gana ese personaje (su rango de cazador suma garras): [trofeo => cantidad]
+    public function trofeosAlGanar(?Personaje $personaje = null): array
     {
         $trofeos = $this->rarezaInfo()['trofeos'];
-        $trofeos['garra'] += $this->ruidos;
+        $trofeos['garra'] += $this->ruidos + ($personaje ? Cazador::rango((int) $personaje->puntos_cazador)['garras'] : 0);
+        if ($this->semanal_id && self::where('semanal_id', $this->semanal_id)->where('personaje_id', $this->personaje_id)->where('estado', 'ganada')->exists()) {
+            unset($trofeos['piel']);
+        }
 
         return $trofeos;
+    }
+
+    // Terminó la pelea. Con derrota o empate la bestia se escapa, pero a la de la semana igual le cuentan los puntos. Devuelve los avisos
+    public function terminar(string $resultado, int $danio, Personaje $personaje): array
+    {
+        $puntos = $this->semanal_id ? BestiaSemanal::puntos($danio, $this) : null;
+        $this->update(['estado' => $resultado === 'Victoria' ? 'ganada' : 'perdida', 'puntos' => $puntos]);
+
+        return [
+            ...($puntos === null ? [] : ["Hiciste {$puntos} puntos contra la bestia de la semana."]),
+            ...($resultado === 'Victoria' ? Cazador::actualizar($personaje) : []),
+        ];
     }
 
     public static function darTrofeos(Personaje $personaje, array $trofeos): void

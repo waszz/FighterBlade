@@ -1550,7 +1550,9 @@ if ($tieneSiempreEnPie) {
         $this->tiempoExploracion = $restante > 0 ? (int) ceil($restante) : null;
 
         // 🎯 Cacería: ganada solo con victoria; con derrota o empate la bestia se escapa
-        $this->cazaActiva()?->update(['estado' => $this->resultadoFinal === 'Victoria' ? 'ganada' : 'perdida']);
+        foreach ($this->cazaActiva()?->terminar((string) $this->resultadoFinal, (int) $this->totalDanioPersonaje, $this->personaje) ?? [] as $aviso) {
+            $this->dispatch('success', ['message' => $aviso]);
+        }
 
         // 📜 Misión: con victoria queda completada; si no, se puede volver a intentar
         if ($mision = $this->misionActiva()) {
@@ -3332,9 +3334,9 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
         $caza = $this->cazaActiva();
         if ($caza) {
             $infoRareza      = $caza->rarezaInfo();
-            $oro             = intval($oro * $infoRareza['oro']);
+            $oro             = intval($oro * $infoRareza['oro'] * (1 + \App\Support\Cazador::rango((int) $this->personaje->puntos_cazador)['oro'] / 100));
             $diamantesExtra += $infoRareza['diamantes'];
-            $trofeos         = $caza->trofeosAlGanar();
+            $trofeos         = $caza->trofeosAlGanar($this->personaje);
             Caza::darTrofeos($this->personaje, $trofeos);
             $caza->update(['trofeos' => $trofeos]);
         }
