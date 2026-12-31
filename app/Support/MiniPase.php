@@ -16,8 +16,8 @@ class MiniPase
     const CADA = 5;
     const GRANDE = 25;
 
-    // Oro: esto × el nivel del premio (el de las 5 misiones da 100; el del piso 100, 2.000)
-    const ORO_POR_NIVEL = 20;
+    // Oro: esto × el nivel del premio (el de las 5 misiones da 200; el del piso 100, 4.000)
+    const ORO_POR_NIVEL = 40;
 
     // % de que un premio común traiga gemas, de un tipo al azar
     const CHANCE_GEMAS = 50;

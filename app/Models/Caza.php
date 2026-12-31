@@ -156,7 +156,7 @@ class Caza extends Model
             1 => ['que' => 'garra', 'cantidad' => 1],
             2 => ['que' => 'gemas', 'tipo' => array_rand(Gemas::TIPOS), 'cantidad' => 1 + intdiv($nivel, 40)],
             3 => ['que' => 'hierbas', 'cantidad' => random_int(4, 8)],
-            4 => ['que' => 'oro', 'cantidad' => 60 + 8 * $nivel],
+            4 => ['que' => 'oro', 'cantidad' => 120 + 16 * $nivel],
         };
     }
 

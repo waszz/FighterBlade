@@ -107,7 +107,7 @@ class MisionesSeeder extends SetsSeeder
     ];
 
     // Premio: oro = nivel del rival × ORO_POR_NIVEL; diamantes suben parejo de DIAMANTES_PRIMERA a DIAMANTES_ULTIMA
-    const ORO_POR_NIVEL = 17.5;
+    const ORO_POR_NIVEL = 35;
     const DIAMANTES_PRIMERA = 20;
     const DIAMANTES_ULTIMA = 200;
 

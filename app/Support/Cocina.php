@@ -16,7 +16,7 @@ class Cocina
     const CORTES = ['comun' => 2, 'raro' => 3, 'epico' => 5, 'legendario' => 10];
     const CORTES_POR_RANGO = 25; // %
 
-    const PRECIO_PEZ = ['comun' => 15, 'raro' => 35, 'epico' => 90, 'legendario' => 350]; // oro al venderlo en vez de cortarlo
+    const PRECIO_PEZ = ['comun' => 30, 'raro' => 70, 'epico' => 180, 'legendario' => 700]; // oro al venderlo en vez de cortarlo
 
     const MAXIMO_GUARDADAS = 99; // de cada comida
 

@@ -45,27 +45,27 @@ class Actividades
     const PROFESIONES = [
         'herrero' => [
             'nombre' => 'Ayudante de herrero', 'color' => 'orange', 'mascota' => 'mineral', 'texto' => 'Conseguís gemas para forjar en la Herrería.',
-            'rinde' => ['gemas' => 0.7, 'oro' => 30], 'raro' => ['piedra', 1.5, 'una piedra protectora'],
+            'rinde' => ['gemas' => 0.7, 'oro' => 60], 'raro' => ['piedra', 1.5, 'una piedra protectora'],
             'trabajos' => ['Avivar el fuego', 'Limpiar minerales', 'Afilar espadas', 'Turno en la fragua', 'Templar acero fino', 'Forjar para el rey'], 'encargo' => 'La armadura del capitán',
         ],
         'pescador' => [
             'nombre' => 'Pescador', 'color' => 'sky', 'mascota' => 'criatura', 'texto' => 'Los peces van a tu inventario: los cortás para cocinar comidas y pociones, o los vendés. También completás la colección.',
-            'rinde' => ['peces' => 0.8, 'oro' => 30], 'raro' => ['cofre', 1.5, 'un cofre hundido'], 'fondo' => ['esmeraldas', 1.5, self::ESMERALDAS . ' esmeraldas del fondo del mar'],
+            'rinde' => ['peces' => 0.8, 'oro' => 60], 'raro' => ['cofre', 1.5, 'un cofre hundido'], 'fondo' => ['esmeraldas', 1.5, self::ESMERALDAS . ' esmeraldas del fondo del mar'],
             'trabajos' => ['Pescar en la orilla', 'Tirar las redes', 'Salir en bote', 'Jornada en alta mar', 'Pesca nocturna', 'Aguas profundas'], 'encargo' => 'El banquete del puerto',
         ],
         'alquimista' => [
             'nombre' => 'Alquimista', 'color' => 'green', 'mascota' => 'hierbas', 'texto' => 'Juntás hierbas para preparar pociones en la Cocina.',
-            'rinde' => ['hierbas' => 1.3, 'oro' => 30], 'raro' => ['pocion', 2, 'una Poción de Poder'],
+            'rinde' => ['hierbas' => 1.3, 'oro' => 60], 'raro' => ['pocion', 2, 'una Poción de Poder'],
             'trabajos' => ['Moler raíces', 'Juntar hierbas', 'Cuidar el caldero', 'Destilar toda la noche', 'Cultivar flores raras', 'La gran destilación'], 'encargo' => 'El remedio urgente',
         ],
         'comerciante' => [
             'nombre' => 'Comerciante', 'color' => 'yellow', 'mascota' => 'cofre', 'texto' => 'Hacés encargos y ganás oro.',
-            'rinde' => ['oro' => 120], 'raro' => ['esmeraldas', 2, self::ESMERALDAS . ' esmeraldas'],
+            'rinde' => ['oro' => 240], 'raro' => ['esmeraldas', 2, self::ESMERALDAS . ' esmeraldas'],
             'trabajos' => ['Llevar un paquete', 'Atender el puesto', 'Regatear en la feria', 'Cuidar una caravana', 'Negociar con nobles', 'La ruta de la seda'], 'encargo' => 'Una entrega secreta',
         ],
         'explorador' => [
             'nombre' => 'Explorador', 'color' => 'teal', 'mascota' => 'coleccion', 'texto' => 'Buscás hallazgos de la zona donde estás y algunos materiales.',
-            'rinde' => ['hallazgos' => 0.1, 'hierbas' => 0.4, 'gemas' => 0.15, 'oro' => 30], 'raro' => ['botin', 1.5, 'un objeto de la zona'],
+            'rinde' => ['hallazgos' => 0.1, 'hierbas' => 0.4, 'gemas' => 0.15, 'oro' => 60], 'raro' => ['botin', 1.5, 'un objeto de la zona'],
             'trabajos' => ['Recorrer el camino', 'Dibujar un mapa', 'Seguir unas huellas', 'Entrar a las ruinas', 'Buscar un templo perdido', 'Más allá del mapa'], 'encargo' => 'La expedición perdida',
         ],
     ];

@@ -59,8 +59,8 @@ class Exploracion
 
     // Completar una zona
     const PODER_POR_ZONA = 2;
-    const ORO_ZONA = 300;
-    const ORO_ZONA_POR_NIVEL = 40;
+    const ORO_ZONA = 600;
+    const ORO_ZONA_POR_NIVEL = 80;
 
     // Misiones de explorador: progresan solas. metas: cada una da el premio del mismo número en PREMIOS
     const MISIONES = [
@@ -71,11 +71,11 @@ class Exploracion
         'reliquias'    => ['nombre' => 'Encontrar reliquias',    'imagen' => 'hallazgos/20-0-5.webp', 'metas' => [1, 5, 12, 25, 41]],
     ];
     const PREMIOS = [
-        ['oro' => 200,   'hierbas' => 5,  'piedras' => 0, 'esmeraldas' => 0],
-        ['oro' => 600,   'hierbas' => 10, 'piedras' => 1, 'esmeraldas' => 0],
-        ['oro' => 1500,  'hierbas' => 15, 'piedras' => 2, 'esmeraldas' => 25],
-        ['oro' => 4000,  'hierbas' => 25, 'piedras' => 3, 'esmeraldas' => 50],
-        ['oro' => 10000, 'hierbas' => 40, 'piedras' => 5, 'esmeraldas' => 100],
+        ['oro' => 400,   'hierbas' => 5,  'piedras' => 0, 'esmeraldas' => 0],
+        ['oro' => 1200,  'hierbas' => 10, 'piedras' => 1, 'esmeraldas' => 0],
+        ['oro' => 3000,  'hierbas' => 15, 'piedras' => 2, 'esmeraldas' => 25],
+        ['oro' => 8000,  'hierbas' => 25, 'piedras' => 3, 'esmeraldas' => 50],
+        ['oro' => 20000, 'hierbas' => 40, 'piedras' => 5, 'esmeraldas' => 100],
     ];
 
     // Lo que sabe hacer cada mascota puesta: aumenta la chance de ese hallazgo según su rareza

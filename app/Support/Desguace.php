@@ -9,8 +9,8 @@ use App\Models\Objeto;
 class Desguace
 {
     // Oro: (base + nivel × esto) × la rareza
-    const ORO_BASE = 20;
-    const ORO_POR_NIVEL = 4;
+    const ORO_BASE = 40;
+    const ORO_POR_NIVEL = 8;
 
     // De la forja vuelve esta parte del oro y de las gemas que cuesta llegar a su + sin fallar ninguna
     const VUELVE_FORJA = 20;

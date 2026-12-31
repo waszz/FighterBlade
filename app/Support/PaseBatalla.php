@@ -31,8 +31,8 @@ class PaseBatalla
     const PUNTOS_EXPEDICION_MAX = 30;
 
     // Oro de un premio: esto × el nivel del jugador
-    const ORO_NORMAL = 10;
-    const ORO_PREMIUM = 25;
+    const ORO_NORMAL = 20;
+    const ORO_PREMIUM = 50;
 
     // Gemas de los niveles comunes
     const GEMAS_NORMAL = 1;

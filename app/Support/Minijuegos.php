@@ -78,9 +78,9 @@ class Minijuegos
     private static function oro(string $juego, int $nivel, string $profesion): int
     {
         return match (true) {
-            $juego === 'memoria' => 40 + 25 * $nivel,
-            $juego === 'ganzuas' => 30 + 20 * $nivel,
-            $juego === 'reflejos' && $profesion === 'pescador' => 10 * $nivel,
+            $juego === 'memoria' => 80 + 50 * $nivel,
+            $juego === 'ganzuas' => 60 + 40 * $nivel,
+            $juego === 'reflejos' && $profesion === 'pescador' => 20 * $nivel,
             default => 0,
         };
     }

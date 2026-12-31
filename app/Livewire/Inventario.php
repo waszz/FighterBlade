@@ -950,7 +950,7 @@ class Inventario extends Component
         }
 
         $nivel = $objeto->nivel ?? 1;
-        return 10 + ($nivel * 2); // Ajustá la fórmula si querés otro valor
+        return 20 + ($nivel * 4); // Ajustá la fórmula si querés otro valor
     }
 
 // Confirmar tirar (uno o varios)

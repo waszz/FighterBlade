@@ -28,8 +28,8 @@ class Mazmorra extends Model
         'pesadilla' => ['nombre' => 'Pesadilla', 'icono' => '🔴', 'stats' => 1.5,  'premio' => 3, 'esmeraldas' => 400],
     ];
     const FACTOR_JEFE = 1.15;         // el jefe pega un poco más que los enemigos de su dificultad
-    const ORO_ENEMIGO_POR_NIVEL = 7; // oro de un enemigo = nivel × esto × premio
-    const ORO_JEFE_POR_NIVEL = 21;
+    const ORO_ENEMIGO_POR_NIVEL = 14; // oro de un enemigo = nivel × esto × premio
+    const ORO_JEFE_POR_NIVEL = 42;
     const CHANCE_POCION = 30;         // % de que un enemigo tire una poción
 
     protected $table = 'mazmorras';

@@ -3217,7 +3217,7 @@ foreach (['personaje', 'enemigo'] as $tipoAbsorvedor) {
             }
         }
 
-        // Oro por zona: El Comienzo (nivel 0) da 28 y sube 4 por nivel (zona 25: 128, zona 100: 428)
+        // Oro por zona: El Comienzo (nivel 0) da 50 y sube 8 por nivel (zona 25: 250, zona 100: 850)
         $oroBase        = self::ORO_ZONA_INICIAL + self::ORO_POR_NIVEL_ZONA * (int) ($this->ciudadActual->nivel ?? 0);
         $oro            = $oroBase;
         $diamantesExtra = 0;
@@ -3897,8 +3897,8 @@ if ($poderesPersonaje->contains('SUERTUDO')) {
     // 🌱 Zona inicial (El Comienzo, la ciudad de nivel 0): exploraciones cortas y variantes que sueltan una parte fija
     const MINUTOS_ZONA_INICIAL = 2;
     const MINUTOS_ZONA_INICIAL_RAPIDA = 1;
-    const ORO_ZONA_INICIAL = 28; // oro por expedición en El Comienzo
-    const ORO_POR_NIVEL_ZONA = 4; // lo que suma cada nivel de la zona
+    const ORO_ZONA_INICIAL = 50; // oro por expedición en El Comienzo
+    const ORO_POR_NIVEL_ZONA = 8; // lo que suma cada nivel de la zona
 
     public function esZonaInicial(): bool
     {

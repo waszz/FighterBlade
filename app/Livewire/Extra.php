@@ -34,9 +34,9 @@ class Extra extends Component
 {
     
     $this->costos = [
-        250 => 50,
-        500=> 100,
-        1500=> 150,
+        500 => 50,
+        1000 => 100,
+        3000 => 150,
     ];
 
       $this->nivelMascota = \App\Support\Botin::nivelDeZona((int) $this->personaje->nivel);

@@ -14,8 +14,8 @@ class RecompensasTorre
 {
     const MULTIPLICADOR_EXP = 1.5;
 
-    // Oro de cada piso: nivel del piso × esto (el piso 1, nivel 5, da 35; el último, nivel 100, da 700)
-    const ORO_POR_NIVEL = 7;
+    // Oro de cada piso: nivel del piso × esto (el piso 1, nivel 5, da 70; el último, nivel 100, da 1.400)
+    const ORO_POR_NIVEL = 14;
 
     public static function oro(int $nivel): int
     {
